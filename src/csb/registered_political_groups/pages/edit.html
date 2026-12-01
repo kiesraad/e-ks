@@ -68,7 +68,7 @@
     <button type="submit" class="button lg" name="action" value="save">{{ "action.save"|trans }}</button>
     {% if let Some(group) = group %}
       <a class="button tertiary-destructive icon-trash"
-         href="{{ group.delete_path() }}">{{ "action.delete"|trans }}</a>
+         href="{{ overlay.forward(group.delete_path() ) }}">{{ "action.delete"|trans }}</a>
     {% endif %}
   </div>
 {% endblock %}

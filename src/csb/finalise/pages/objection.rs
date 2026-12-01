@@ -109,13 +109,14 @@ pub async fn update_objection_submit(
 pub async fn delete_objection(
     CsbDeleteObjectionPath { id }: CsbDeleteObjectionPath,
     main_store: CsbMainStore,
+    Query(query): Query<QueryParamState>,
 ) -> Result<Response, AppError> {
     // Deleting an objection that is already gone is a stale form, not a change.
     main_store.get_objection(id)?;
     main_store
         .update(CsbMainAction::DeleteObjection(id))
         .await?;
-    Ok(redirect_success(CsbFinalisePath))
+    Ok(query.redirect_or(CsbFinalisePath))
 }
 
 #[cfg(test)]
@@ -256,12 +257,13 @@ mod tests {
             "objection text that should appear in the textarea",
         )
         .await;
+        let redirect_to = "/csb/audit-log?event_type=objection";
 
         let response = update_objection(
             CsbUpdateObjectionPath { id },
             CsbContext::new_test(),
             main_store,
-            query(),
+            Query(QueryParamState::redirect_to(redirect_to.to_owned())),
         )
         .await
         .expect("Page render response");
@@ -273,7 +275,11 @@ mod tests {
         assert!(body.contains("<textarea"));
         assert!(!body.contains("data-create"));
         assert!(body.contains("objection text that should appear in the textarea</textarea>"));
-        assert!(body.contains(&CsbDeleteObjectionPath { id }.to_string()));
+        assert!(body.contains(&format!(
+            "formaction=\"{}?&#38;redirect_to={}&#38;overlay=true\"",
+            CsbDeleteObjectionPath { id },
+            urlencoding::encode(redirect_to)
+        )));
     }
 
     #[tokio::test]
@@ -346,15 +352,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn delete_objection_deletes() {
+    async fn delete_objection_deletes_and_redirects_to_the_origin() {
         let main_store = CsbMainStore::new_for_test();
         let id = add_objection_to_store(&main_store, "objection text").await;
 
-        let response = delete_objection(CsbDeleteObjectionPath { id }, main_store.clone())
-            .await
-            .expect("Delete objection response");
+        let response = delete_objection(
+            CsbDeleteObjectionPath { id },
+            main_store.clone(),
+            Query(QueryParamState::overlay(
+                Some("/csb/audit-log?event_type=objection".to_owned()),
+                false,
+            )),
+        )
+        .await
+        .expect("Delete objection response");
 
-        assert_redirect(response).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "/csb/audit-log?event_type=objection&success=true&overlay=true"
+        );
 
         assert!(main_store.get_all_objections().is_empty());
     }
@@ -366,6 +383,7 @@ mod tests {
                 id: ObjectionId::new(),
             },
             CsbMainStore::new_for_test(),
+            query(),
         )
         .await;
 

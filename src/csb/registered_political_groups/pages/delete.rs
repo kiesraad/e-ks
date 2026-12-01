@@ -7,7 +7,7 @@ use crate::{
     csb::registered_political_groups::paths::{
         CsbDeleteRegisteredPoliticalGroupPath, CsbRegisteredPoliticalGroupsPath,
     },
-    filters, redirect_success,
+    filters,
     structs::csb::RegisteredPoliticalGroup,
 };
 
@@ -41,20 +41,21 @@ pub async fn delete(
 pub async fn delete_submit(
     CsbDeleteRegisteredPoliticalGroupPath { id }: CsbDeleteRegisteredPoliticalGroupPath,
     main_store: CsbMainStore,
+    Query(query): Query<QueryParamState>,
 ) -> Result<Response, AppError> {
     // Deleting a group that is already gone is a stale form, not a change.
     main_store.get_registered_political_group(id)?;
     main_store
         .update(CsbMainAction::DeleteRegisteredPoliticalGroup(id))
         .await?;
-    Ok(redirect_success(CsbRegisteredPoliticalGroupsPath))
+    Ok(query.redirect_or(CsbRegisteredPoliticalGroupsPath))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::store::StoreData;
-    use axum::http::StatusCode;
+    use axum::http::{StatusCode, header};
 
     use crate::{
         csb::registered_political_groups::pages::edit::store_with,
@@ -71,7 +72,10 @@ mod tests {
             CsbDeleteRegisteredPoliticalGroupPath { id: group.id },
             CsbContext::new_test(),
             store,
-            Query(QueryParamState::default()),
+            Query(QueryParamState::overlay(
+                Some("/csb/audit-log?event_type=registered_political_group".to_owned()),
+                false,
+            )),
         )
         .await
         .unwrap();
@@ -80,10 +84,11 @@ mod tests {
         let body = response_body_string(response).await;
         assert!(body.contains("Delete Weg Partij"));
         assert!(body.contains("Are you sure you want to delete the political group “Weg Partij“?"));
+        assert!(body.contains("href=\"/csb/audit-log?event_type=registered_political_group\""));
     }
 
     #[tokio::test]
-    async fn delete_submit_removes_the_group_and_redirects_to_the_list() {
+    async fn delete_submit_removes_the_group_and_redirects_to_the_origin() {
         let group = sample_registered_political_group("Weg Partij", 1, 1);
         let kept = sample_registered_political_group("Blijft", 2, 1);
         let store = store_with(&[group.clone(), kept]).await;
@@ -91,11 +96,19 @@ mod tests {
         let response = delete_submit(
             CsbDeleteRegisteredPoliticalGroupPath { id: group.id },
             store.clone(),
+            Query(QueryParamState::overlay(
+                Some("/csb/audit-log?event_type=registered_political_group".to_owned()),
+                false,
+            )),
         )
         .await
         .unwrap();
 
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "/csb/audit-log?event_type=registered_political_group&success=true&overlay=true"
+        );
         let groups = store.registered_political_groups();
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].appellation.to_string(), "Blijft");
@@ -110,6 +123,7 @@ mod tests {
                 id: RegisteredPoliticalGroupId::new(),
             },
             store.clone(),
+            Query(QueryParamState::default()),
         )
         .await;
 

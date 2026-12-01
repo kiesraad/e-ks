@@ -260,12 +260,13 @@ mod tests {
     async fn edit_prefills_the_form_and_offers_deletion() {
         let group = sample_registered_political_group("Bestaande Partij", 777, 3);
         let store = store_with(std::slice::from_ref(&group)).await;
+        let redirect_to = "/csb/audit-log?event_type=registered_political_group";
 
         let response = edit(
             CsbEditRegisteredPoliticalGroupPath { id: group.id },
             CsbContext::new_test(),
             store,
-            Query(QueryParamState::default()),
+            Query(QueryParamState::redirect_to(redirect_to.to_owned())),
         )
         .await
         .unwrap();
@@ -278,8 +279,9 @@ mod tests {
         assert!(body.contains("value=\"777\""));
         assert!(body.contains("value=\"3\""));
         assert!(body.contains(&format!(
-            "href=\"/csb/registered-political-groups/{}/delete\"",
-            group.id
+            "href=\"/csb/registered-political-groups/{}/delete?&#38;redirect_to={}&#38;overlay=true\"",
+            group.id,
+            urlencoding::encode(redirect_to)
         )));
     }
 
