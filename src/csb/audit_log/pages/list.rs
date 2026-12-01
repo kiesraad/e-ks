@@ -207,6 +207,7 @@ fn collect_entries(
     main_store: &CsbMainStore,
     filter: &CsbAuditLogFilterTarget,
     locale: Locale,
+    redirect_to: &str,
 ) -> Result<Vec<CsbAuditLogEntry>, AppError> {
     let active_event_type = filter.event_type.map(|event_type| event_type.0);
     let active_search = filter.search.as_deref().map(String::as_str);
@@ -228,6 +229,7 @@ fn collect_entries(
             store: main_store,
             streams: import_stores,
             locale,
+            redirect_to,
         };
         let data = main_store.snapshot();
         filter_events(
@@ -280,6 +282,13 @@ pub async fn csb_audit_log<S: AppRequestState>(
         .await?;
 
     let import_stream_labels = stream_labels(&import_stores, &pre_submission_stores, locale);
+    let pagination = Pagination {
+        per_page: PER_PAGE,
+        ..pagination
+    };
+    let filter_suffix = filter.as_query_suffix();
+    let requested_url = format!("{CsbAuditLogPath}{}{filter_suffix}", pagination.as_query());
+
     // An invalid filter matches nothing; the form shows what is wrong with it.
     let (all_entries, filter) = match filter.clone().validate_create() {
         Ok(valid) => (
@@ -289,18 +298,14 @@ pub async fn csb_audit_log<S: AppRequestState>(
                 &main_store,
                 &valid,
                 locale,
+                &requested_url,
             )?,
             FormData::new_with_data(filter),
         ),
         Err(form) => (Vec::new(), form),
     };
 
-    let total = all_entries.len();
-    let pagination = Pagination {
-        per_page: PER_PAGE,
-        ..pagination
-    }
-    .set_total(total);
+    let pagination = pagination.set_total(all_entries.len());
 
     let entries = all_entries
         .into_iter()
@@ -309,10 +314,8 @@ pub async fn csb_audit_log<S: AppRequestState>(
         .collect();
 
     let return_url = format!(
-        "{}{}{}",
-        CsbAuditLogPath,
-        pagination.url(pagination.page, pagination.per_page),
-        filter.data.as_query_suffix()
+        "{CsbAuditLogPath}{}{filter_suffix}",
+        pagination.url(pagination.page, pagination.per_page)
     );
 
     Ok(HtmlTemplate(

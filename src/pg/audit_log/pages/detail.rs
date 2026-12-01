@@ -4,6 +4,7 @@ use crate::{
 };
 use askama::Template;
 use axum::response::IntoResponse;
+use axum_extra::routing::TypedPath;
 
 use crate::{
     AppError, Context, EventHashPrefix, HtmlTemplate, Overlay, PgEvent, PgStore, PgStoreData,
@@ -29,7 +30,7 @@ struct AuditLogDetailTemplate {
 }
 
 pub async fn audit_log_detail(
-    AuditLogDetailPath { event_id }: AuditLogDetailPath,
+    path @ AuditLogDetailPath { event_id }: AuditLogDetailPath,
     context: Context,
     store: PgStore,
     Query(query): Query<QueryParamState>,
@@ -45,9 +46,16 @@ pub async fn audit_log_detail(
 
     // The stream as it stood before the event: what its changes are read against.
     let mut replayed = replay_until(&store, data.events(), event_id - 1);
+    let redirect_to = if let Some(url) = query.redirect_url() {
+        path.with_query_params(QueryParamState::redirect_to(url.to_owned()))
+            .to_string()
+    } else {
+        path.to_string()
+    };
     let links = PgLinks {
         stream_id: store.stream_id,
         data: &data,
+        redirect_to: &redirect_to,
     };
     let detail = AuditLogDetail::from_event(&replayed, target, locale, &links);
 
@@ -289,6 +297,7 @@ mod tests {
         list.append_candidate(&store, person_id).await?;
 
         let target_event_id = store.snapshot().events().last().unwrap().event_id;
+        let list_url = "/audit-log?page=2&per_page=20&event_type=candidate_list";
 
         let response = audit_log_detail(
             AuditLogDetailPath {
@@ -296,7 +305,7 @@ mod tests {
             },
             Context::new_test_without_db(),
             store,
-            Query(QueryParamState::default()),
+            Query(QueryParamState::redirect_to(list_url.to_owned())),
         )
         .await
         .unwrap()
@@ -309,9 +318,16 @@ mod tests {
             body.contains(&format!("<abbr title=\"{full_id}\">")),
             "expected abbreviated link with full id in title; body: {body}"
         );
+        let event_url = format!(
+            "/audit-log/{target_event_id}?&redirect_to={}",
+            urlencoding::encode(list_url)
+        );
         assert!(
-            body.contains(&format!("href=\"/persons/{full_id}/update\"")),
-            "expected a link to the person's page"
+            body.contains(&format!(
+                "href=\"/persons/{full_id}/update?&#38;redirect_to={}\"",
+                urlencoding::encode(&event_url)
+            )),
+            "expected the person overlay to return to this event and preserve the list URL"
         );
         assert!(
             body.contains(&person_name),

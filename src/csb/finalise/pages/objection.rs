@@ -103,7 +103,7 @@ pub async fn update_objection_submit(
     main_store
         .update(CsbMainAction::UpdateObjection(objection))
         .await?;
-    Ok(redirect_success(CsbFinalisePath))
+    Ok(query.redirect_or(CsbFinalisePath))
 }
 
 pub async fn delete_objection(
@@ -292,21 +292,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn update_objection_submit_redirects() {
+    async fn update_objection_submit_redirects_to_the_origin() {
         let main_store = CsbMainStore::new_for_test();
         let id = add_objection_to_store(&main_store, "old_text").await;
+        let redirect_to = "/csb/audit-log?event_type=objection";
 
         let response = update_objection_submit(
             CsbUpdateObjectionPath { id },
             CsbContext::new_test(),
             main_store.clone(),
-            query(),
+            Query(QueryParamState::redirect_to(redirect_to.to_owned())),
             form("new text"),
         )
         .await
         .expect("Form submit");
 
-        assert_redirect(response).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "/csb/audit-log?event_type=objection&success=true"
+        );
 
         let objections = main_store.get_all_objections();
         assert_eq!(objections.len(), 1);
