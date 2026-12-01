@@ -49,6 +49,7 @@ pub fn router<S: AppRequestState>() -> Router<S> {
         .typed_get(delete::delete)
         .typed_post(delete::delete_submit)
         .typed_get(general_information::overview)
+        .typed_get(paper_corrections::paper_correction_warning)
         .typed_post(paper_corrections::start_paper_corrections::<S>)
         .typed_post(paper_corrections::stop_paper_corrections::<S>)
         .typed_get(candidate_list::overview)

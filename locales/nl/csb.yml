@@ -280,6 +280,9 @@ paper_corrections:
   start: Ga naar gegevens
   stop: Terug naar onderzoek
   title: Papieren correcties
+  warning_text_1: Er zijn al verzuimen toegevoegd voor deze politieke groepering. Papieren correcties toevoegen in deze situatie kan leiden tot onverwacht gedrag in de applicatie.
+  warning_text_2: Weet u zeker dat u door wilt gaan?
+  warning_title: Doorgaan met papieren correcties
 pre_submission:
   download_title: Overzicht voor de politieke groepering
   explanation: "Controleer de kandidatenlijsten die politieke groeperingen vóór de dag van kandidaatstelling aanleveren tegen de BRP, zodat zij fouten vóór de officiële inlevering kunnen herstellen."
