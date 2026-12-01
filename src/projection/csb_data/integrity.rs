@@ -60,8 +60,6 @@ fn narrow(omission: &mut Omission, data: &PgStoreData, event_time: UtcDateTime) 
             });
             !lists.is_empty() && data.persons.contains_key(person)
         }
-        // Legacy: no districts means all of them.
-        OmissionCategory::DeclarationsOfSupport(districts) if districts.is_empty() => true,
         OmissionCategory::DeclarationsOfSupport(districts) => {
             districts.retain(|district| {
                 data.candidate_lists
@@ -286,13 +284,10 @@ mod tests {
         let utrecht = sample_omission(OmissionCategory::DeclarationsOfSupport(vec![
             ElectoralDistrict::Utrecht,
         ]));
-        // Legacy: no districts means all of them.
-        let legacy = sample_omission(OmissionCategory::DeclarationsOfSupport(Vec::new()));
         let data = imported.replay(
             vec![
                 CsbAction::CreateOmission(all.clone()),
                 CsbAction::CreateOmission(utrecht.clone()),
-                CsbAction::CreateOmission(legacy.clone()),
             ],
             vec![
                 PgEvent::UpdateCandidateListDistricts {
@@ -308,7 +303,6 @@ mod tests {
             OmissionCategory::DeclarationsOfSupport(vec![ElectoralDistrict::Groningen])
         );
         assert!(!data.omissions.contains_key(&utrecht.id));
-        assert_eq!(data.omissions[&legacy.id].category, legacy.category);
     }
 
     #[test]
