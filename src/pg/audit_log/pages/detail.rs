@@ -171,6 +171,8 @@ mod tests {
         let store = PgStore::new_for_test();
         let person = sample_person(PersonId::new());
         person.create(&store).await?;
+        let person_id = person.id;
+        let person_name = person.name.display();
 
         let response = audit_log_detail(
             AuditLogDetailPath { event_id: 1 },
@@ -185,6 +187,9 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = response_body_string(response).await;
         assert!(body.contains("Created person"));
+        assert!(body.contains(&format!(
+            "{person_name} <a href=\"/persons/{person_id}/update?&#38;redirect_to=%2Faudit-log%2F1\">(see subject page)</a>"
+        )));
         assert!(body.contains("diff-table"));
         // Additions are marked with text as well as a glyph, and inserted values
         // are marked up as insertions.

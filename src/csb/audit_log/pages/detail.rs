@@ -591,7 +591,7 @@ mod tests {
         );
         let body = response_body_string(response).await;
         assert!(body.contains(&format!(
-            "href=\"/csb/finalise/objection/update/{id}?&#38;redirect_to={}\"",
+            "href=\"/csb/finalise/objection/update/{id}?&#38;redirect_to={}\">see subject page</a>",
             urlencoding::encode(&event_url)
         )));
 

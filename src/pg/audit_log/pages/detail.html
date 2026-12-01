@@ -15,15 +15,7 @@
       <dd>
         {{ detail.entry.created_at|datetime_seconds }}
       </dd>
-      {% if !detail.entry.details.is_empty() %}
-        <dt>{{ "audit_log.fields.details"|trans }}</dt>
-        <dd>
-          {{ detail.entry.details }}
-        </dd>
-      {% endif %}
-      {% if let Some(subject) = detail.entry.subject %}
-        {{ subject_id::subject_rows(subject) }}
-      {% endif %}
+      {{ subject_id::subject_rows(detail.entry.subject, detail.entry.details) }}
       <dt>{{ "audit_log.event.hash"|trans }}</dt>
       <dd>
         <code>{{ hash }}</code>

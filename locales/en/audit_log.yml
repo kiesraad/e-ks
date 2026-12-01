@@ -88,8 +88,8 @@ detail:
     kind_candidate_list: Candidate list
     kind_declarations_of_support: Declarations of support
     part: Part
-  subject_events: All events of this subject
-  subject_link: Subject page
+  subject_events: see all events for this subject
+  subject_link: see subject page
   values:
     bool_false: "No"
     bool_true: "Yes"

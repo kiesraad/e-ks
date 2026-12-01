@@ -88,8 +88,8 @@ detail:
     kind_candidate_list: Kandidatenlijst
     kind_declarations_of_support: Ondersteunings\u00ADverklaringen
     part: Onderdeel
-  subject_events: Alle gebeurtenissen van dit subject
-  subject_link: Subjectpagina
+  subject_events: zie alle gebeurtenissen van dit subject
+  subject_link: zie subjectpagina
   values:
     bool_false: Nee
     bool_true: Ja
