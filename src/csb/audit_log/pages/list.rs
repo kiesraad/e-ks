@@ -597,7 +597,7 @@ mod tests {
         let body = response_body_string(response).await;
         assert!(body.contains("<table"));
         assert!(body.contains("<td>Signed in</td>"));
-        assert!(body.contains("<td>Main CSB stream</td>"));
+        assert!(body.contains("<td class=\"break-anywhere\">Main CSB stream</td>"));
         assert!(!body.contains("<td>Set finished state</td>"));
 
         Ok(())

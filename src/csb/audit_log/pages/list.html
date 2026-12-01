@@ -22,7 +22,9 @@
           {% for (stream_id, label) in import_streams %}
             {% let stream_id_str = stream_id.to_string() %}
             <option value="{{ stream_id_str }}"
-                    {% if filter.data.stream == stream_id_str %}selected{% endif %}>{{ label }}</option>
+                    {% if filter.data.stream == stream_id_str %}selected{% endif %}>
+              {{ label|truncate(60) }}
+            </option>
           {% endfor %}
         </select>
         {% include "pg/common/components/audit_log_event_type_filter.html" %}
@@ -59,7 +61,7 @@
             <tr class="clickable">
               <td>{{ entry.event_id }}</td>
               <td>{{ entry.created_at|datetime_seconds }}</td>
-              <td>{{ entry.stream_label }}</td>
+              <td class="break-anywhere">{{ entry.stream_label }}</td>
               <td>{{ entry.user }}</td>
               <td>{{ entry.description }}</td>
               <td class="subject-id">{% if let Some(subject) = entry.subject %}{{ subject_id::subject_id(subject) }}{% endif %}</td>

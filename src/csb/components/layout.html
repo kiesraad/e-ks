@@ -9,7 +9,7 @@
       {% if is_translatable %}
         {{ name|trans }}
       {% else %}
-        {{ name }}
+        {{ name|truncate(40) }}
       {% endif %}
     </a>
   </li>

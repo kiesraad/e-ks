@@ -25,7 +25,7 @@
           <tbody>
             {% for pg in political_groups %}
               <tr class="clickable">
-                <td>{{ pg.csb_appellation() }}</td>
+                <td class="break-anywhere">{{ pg.csb_appellation() }}</td>
                 <td>
                   {% if pg.omission_count == 0 %}
                     <div class="status approved">{{ "csb.recovery.no_omissions"|trans }}</div>

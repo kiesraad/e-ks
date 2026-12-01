@@ -129,6 +129,11 @@ body {
   overflow-wrap: break-word;
 }
 
+/* Also lets a table cell or flex item shrink below its longest word. */
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
+
 .nowrap {
   text-wrap: nowrap;
 }

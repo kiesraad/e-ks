@@ -43,7 +43,7 @@
           <tbody>
             {% for pg in unfinished_political_groups %}
               <tr class="clickable">
-                <td>{{ pg.csb_appellation() }}</td>
+                <td class="break-anywhere">{{ pg.csb_appellation() }}</td>
                 <td>
                   <div class="status-list">
                     <div class="status in-progress">{{ "csb.status.in_progress"|trans }}</div>
@@ -77,7 +77,7 @@
           <tbody>
             {% for pg in finished_political_groups %}
               <tr class="clickable">
-                <td>{{ pg.csb_appellation() }}</td>
+                <td class="break-anywhere">{{ pg.csb_appellation() }}</td>
                 <td>
                   <div class="status-list">
                     <div class="status finished">{{ "csb.group.finished"|trans }}</div>
