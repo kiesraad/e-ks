@@ -557,8 +557,10 @@ mod tests {
 
         assert_eq!(first, long);
         assert_ne!(second, first);
+        let pdf = second.with_file_type(FileType::Pdf).to_string();
         let second = second.to_string();
         assert!(second.ends_with("a-2.docx"));
         assert_eq!(second.chars().count(), 100);
+        assert_eq!(pdf.strip_suffix(".pdf"), second.strip_suffix(".docx"));
     }
 }
