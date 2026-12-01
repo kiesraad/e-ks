@@ -102,6 +102,7 @@ ignore = [
     { id = "RUSTSEC-2026-0548", reason = "zip 8.6 pulled transitively by docx-rs (via textris-pdf); affects ZipStreamReader / read_zipfile_from_stream header consistency, which docx-rs does not use. Its reader uses ZipArchive instead. Revisit when docx-rs moves to zip >= 9.0.5." },
     { id = "RUSTSEC-2026-0374", reason = "basic-toml (unmaintained) pulled transitively by askama_derive via the `config` feature, which we need for askama.toml. Only used at compile time by the proc-macro to parse our own askama.toml, so it never runs in the binary. Revisit when askama-rs/askama#594 is resolved." },
     { id = "RUSTSEC-2026-0543", reason = "chrono (unmaintained) is no longer a direct dependency, we use jiff. It is still pulled transitively by eml-nl (date types in its API) and by tsp-ltv (via bergshamra-keys, XML-DSig/XML-Enc). Revisit when eml-nl and bergshamra move off chrono." },
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 (via bergshamra-keys, ed25519-dalek 2) is only affected with the AVX-512 backend, which on 4.x needs a nightly compiler. Our builds use stable. 4.x has no fix. Revisit when bergshamra-keys moves to ed25519-dalek 3." },
 ]
 
 [sources]
