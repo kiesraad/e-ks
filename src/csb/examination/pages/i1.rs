@@ -59,7 +59,7 @@ pub async fn gen_i1_docx<S: AppRequestState>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::DOCX_CONTENT_TYPE;
+    use crate::core::FileType;
     use axum::{
         body::to_bytes,
         http::{StatusCode, header},
@@ -119,7 +119,7 @@ mod tests {
         let headers = response.headers();
         assert_eq!(
             headers.get(header::CONTENT_TYPE).expect("content type"),
-            DOCX_CONTENT_TYPE
+            FileType::Docx.content_type()
         );
         assert_eq!(
             headers

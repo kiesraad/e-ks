@@ -32,6 +32,7 @@
         {% endif %}
       </fieldset>
       {% for error in filter|error("search") %}<span class="error">{{ error }}</span>{% endfor %}
+      {% for error in filter|error("event_type") %}<span class="error">{{ error }}</span>{% endfor %}
       {% for error in filter|error("stream") %}<span class="error">{{ error }}</span>{% endfor %}
     </form>
   </section>

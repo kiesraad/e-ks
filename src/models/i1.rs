@@ -12,7 +12,11 @@ use super::{
     layout::markdown_document,
     markdown::{filters, model_template},
 };
-use crate::{AppError, core::ModelLocale, structs::csb::HearingDetails};
+use crate::{
+    AppError,
+    core::{DownloadFileName, FileType, ModelLocale},
+    structs::csb::HearingDetails,
+};
 
 #[derive(Debug)]
 pub struct I1 {
@@ -48,7 +52,7 @@ impl Pdf for I1 {
         markdown_document(I1Template(self), ModelLocale::Nl)
     }
 
-    fn filename(&self) -> String {
-        "i1-proces-verbaal.pdf".to_string()
+    fn filename(&self) -> DownloadFileName {
+        DownloadFileName::new("i1-proces-verbaal", FileType::Pdf)
     }
 }

@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use askama::Template;
 use axum::{extract::State, response::IntoResponse};
 
@@ -12,7 +14,7 @@ use crate::{
         structs::CsbAuditLogEntry,
     },
     filters,
-    form::FormData,
+    form::{FormData, ValidationError},
     pagination::Pagination,
     projection::CsbStream,
     store::{StoreData, StoreEvent},
@@ -123,9 +125,10 @@ pub struct CsbAuditLogFilter {
     #[serde(default)]
     #[serde(skip_serializing_if = "String::is_empty")]
     pub stream: String,
+    #[validate(parse = "CsbAuditLogEventType", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub event_type: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub event_type: String,
     #[validate(parse = "AuditLogSearch", optional)]
     #[serde(default)]
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -136,8 +139,20 @@ pub struct CsbAuditLogFilter {
 #[derive(Default, Clone)]
 pub struct CsbAuditLogFilterTarget {
     stream: Option<StreamId>,
-    event_type: Option<String>,
+    event_type: Option<CsbAuditLogEventType>,
     search: Option<AuditLogSearch>,
+}
+
+/// A category or event type offered by [`EVENT_TYPES_BY_CATEGORY`].
+#[derive(Clone, Copy)]
+pub struct CsbAuditLogEventType(&'static str);
+
+impl FromStr for CsbAuditLogEventType {
+    type Err = ValidationError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        EventTypeCategory::find_key(EVENT_TYPES_BY_CATEGORY, value).map(Self)
+    }
 }
 
 impl CsbAuditLogFilter {
@@ -146,9 +161,7 @@ impl CsbAuditLogFilter {
     }
 
     pub fn is_active(&self) -> bool {
-        !self.stream.is_empty()
-            || self.event_type.as_deref().is_some_and(|s| !s.is_empty())
-            || !self.search.is_empty()
+        !self.stream.is_empty() || !self.event_type.is_empty() || !self.search.is_empty()
     }
 }
 
@@ -195,7 +208,7 @@ fn collect_entries(
     filter: &CsbAuditLogFilterTarget,
     locale: Locale,
 ) -> Result<Vec<CsbAuditLogEntry>, AppError> {
-    let active_event_type = filter.event_type.as_deref().filter(|s| !s.is_empty());
+    let active_event_type = filter.event_type.map(|event_type| event_type.0);
     let active_search = filter.search.as_deref().map(String::as_str);
 
     let entries = if let Some(stream_id) = filter.stream {
@@ -417,7 +430,7 @@ mod tests {
             state,
             Query(CsbAuditLogFilter {
                 stream: stream_id.to_string(),
-                event_type: Some("brp_lookup".to_string()),
+                event_type: "brp_lookup".to_string(),
                 ..Default::default()
             }),
         )
@@ -640,7 +653,7 @@ mod tests {
             state,
             Query(CsbAuditLogFilter {
                 stream: import_stream_id.to_string(),
-                event_type: Some("set_finished".to_string()),
+                event_type: "set_finished".to_string(),
                 ..Default::default()
             }),
         )
@@ -694,6 +707,10 @@ mod tests {
                 stream: "not-a-stream".to_string(),
                 ..Default::default()
             },
+            CsbAuditLogFilter {
+                event_type: "not_an_event_type".to_string(),
+                ..Default::default()
+            },
         ] {
             let main_store = CsbMainStore::new_for_test();
             main_store.update(CsbMainAction::Login).await?;
@@ -724,7 +741,7 @@ mod tests {
             main_store,
             state,
             Query(CsbAuditLogFilter {
-                event_type: Some("system".to_string()),
+                event_type: "system".to_string(),
                 ..Default::default()
             }),
         )
@@ -744,7 +761,7 @@ mod tests {
             main_store,
             AppState::new_for_tests().await,
             Query(CsbAuditLogFilter {
-                event_type: Some("login".to_string()),
+                event_type: "login".to_string(),
                 ..Default::default()
             }),
         )

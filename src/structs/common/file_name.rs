@@ -1,4 +1,4 @@
-const MAX_FILE_NAME_LEN: usize = 255;
+use crate::core::MAX_FILE_NAME_LEN;
 
 crate::transparent_string! {
     /// The name of a file a user uploaded, as the browser reported it. It is

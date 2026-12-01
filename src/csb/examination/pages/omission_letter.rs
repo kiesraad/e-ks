@@ -4,7 +4,6 @@ use askama::Template;
 use axum::{
     body::Body,
     extract::State,
-    http::HeaderValue,
     response::{IntoResponse, Response},
 };
 use tokio::io::{DuplexStream, duplex};
@@ -13,7 +12,7 @@ use tokio_util::io::ReaderStream;
 use crate::{
     AppError, AppRequestState, Context, CsbContext, CsbMainStore, CsbStore, CsbStoreData,
     ElectionConfig, HtmlTemplate,
-    core::{ModelLocale, ZipResponseWriter},
+    core::{DownloadFileName, FileType, ModelLocale, ZipResponseWriter},
     csb::examination::{
         extractors::CsbPoliticalGroup,
         pages::{
@@ -24,11 +23,10 @@ use crate::{
     },
     filters,
     models::{
-        Pdf, csb_model_inputs::omission_letter_sections, documents::ZIP_CONTENT_TYPE,
-        inputs::Person, omission_letter::OmissionLetter,
+        Pdf, csb_model_inputs::omission_letter_sections, inputs::Person,
+        omission_letter::OmissionLetter,
     },
     projection::WithCorrections,
-    utils::no_cache_headers,
 };
 
 #[derive(Template)]
@@ -149,11 +147,11 @@ pub async fn gen_omission_letters_zip<S: AppRequestState>(
         letters.push(omission_letter_model(&data, election)?);
     }
 
-    let filename = format!("verzuimbrieven-{}.zip", election.filename_slug());
-    let headers = no_cache_headers::generate_attachment_headers(
-        &filename,
-        HeaderValue::from_static(ZIP_CONTENT_TYPE),
-    )?;
+    let filename = DownloadFileName::new(
+        &format!("verzuimbrieven-{}", election.filename_slug()),
+        FileType::Zip,
+    );
+    let headers = filename.attachment_headers()?;
 
     let (reader, writer) = duplex(64 * 1024);
     let body = Body::from_stream(ReaderStream::new(reader));
@@ -173,32 +171,33 @@ async fn write_letters_zip(
     writer: DuplexStream,
 ) -> Result<(), AppError> {
     let mut zipper = ZipResponseWriter::new(writer);
-    let mut stems = HashSet::new();
+    let mut used = HashSet::new();
 
     for letter in letters {
-        let stem = unique_stem(&mut stems, &letter.filename());
-        zipper
-            .add_file(&format!("{stem}.pdf"), &letter.generate_bytes().await?)
-            .await?;
+        // Deduplicated on the longer `.docx` name, so the PDF shares its stem.
+        let docx = unique_name(&mut used, letter.docx_filename());
         zipper
             .add_file(
-                &format!("{stem}.docx"),
-                &letter.generate_docx_bytes().await?,
+                None,
+                &docx.with_file_type(FileType::Pdf),
+                &letter.generate_bytes().await?,
             )
+            .await?;
+        zipper
+            .add_file(None, &docx, &letter.generate_docx_bytes().await?)
             .await?;
     }
 
     zipper.finish().await
 }
 
-/// The entry name without extension, made unique within the archive: groups
-/// can share a slug (two blank lists are both `verzuimbrief`).
-fn unique_stem(used: &mut HashSet<String>, pdf_filename: &str) -> String {
-    let stem = pdf_filename.strip_suffix(".pdf").unwrap_or(pdf_filename);
-    let mut candidate = stem.to_string();
+/// `name`, made unique within the archive by appending `-2`, `-3`, … to its
+/// stem: groups can share a slug (two blank lists are both `verzuimbrief`).
+fn unique_name(used: &mut HashSet<DownloadFileName>, name: DownloadFileName) -> DownloadFileName {
+    let mut candidate = name.clone();
     let mut n = 2;
     while !used.insert(candidate.clone()) {
-        candidate = format!("{stem}-{n}");
+        candidate = name.with_suffix(&format!("-{n}"));
         n += 1;
     }
     candidate
@@ -208,7 +207,6 @@ fn unique_stem(used: &mut HashSet<String>, pdf_filename: &str) -> String {
 mod tests {
     use super::*;
     use crate::{
-        models::DOCX_CONTENT_TYPE,
         structs::{candidate_lists::CandidateListId, persons::PersonId},
         test_utils::{sample_candidate_list, sample_person},
     };
@@ -371,7 +369,7 @@ mod tests {
         let headers = response.headers().clone();
         assert_eq!(
             headers.get(header::CONTENT_TYPE).expect("content type"),
-            DOCX_CONTENT_TYPE
+            FileType::Docx.content_type()
         );
         assert_eq!(
             headers
@@ -546,5 +544,21 @@ mod tests {
         assert!(body.starts_with(b"%PDF"), "body is not a PDF");
 
         Ok(())
+    }
+
+    /// A suffix survives a name at the length limit, so deduplication ends.
+    #[test]
+    fn unique_name_keeps_its_suffix_at_the_length_limit() {
+        let mut used = HashSet::new();
+        let long = DownloadFileName::new(&"a".repeat(200), FileType::Docx);
+
+        let first = unique_name(&mut used, long.clone());
+        let second = unique_name(&mut used, long.clone());
+
+        assert_eq!(first, long);
+        assert_ne!(second, first);
+        let second = second.to_string();
+        assert!(second.ends_with("a-2.docx"));
+        assert_eq!(second.chars().count(), 100);
     }
 }

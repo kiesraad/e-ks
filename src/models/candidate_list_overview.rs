@@ -14,7 +14,10 @@ use super::{
     layout::markdown_document,
     markdown::{filters, model_template},
 };
-use crate::{AppError, ElectoralDistrict, core::ModelLocale};
+use crate::{
+    AppError, ElectoralDistrict,
+    core::{DownloadFileName, FileType, ModelLocale},
+};
 
 #[derive(Debug)]
 pub struct CandidateListOverview {
@@ -56,8 +59,8 @@ impl Pdf for CandidateListOverview {
         markdown_document(CandidateListOverviewTemplate(self), ModelLocale::Nl)
     }
 
-    fn filename(&self) -> String {
-        "Overzicht_Kandidatenlijsten.pdf".to_string()
+    fn filename(&self) -> DownloadFileName {
+        DownloadFileName::new("Overzicht_Kandidatenlijsten", FileType::Pdf)
     }
 }
 

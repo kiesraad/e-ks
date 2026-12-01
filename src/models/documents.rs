@@ -18,18 +18,17 @@ use super::{
 };
 use crate::{
     AppError, Context, ElectionConfig, PgStore, PgStoreData,
-    core::{ModelLocale, ZipResponseWriter},
+    core::{DownloadFileName, FileType, ModelLocale, ZipResponseWriter},
     store::StoreData,
     structs::{
         candidate_lists::{CandidateListId, FullCandidateList},
         common::{HasSeverity, Severity},
         list_designation::{ListDesignation, ListDesignationKind},
     },
-    utils::{format_hash, no_cache_headers},
+    utils::format_hash,
 };
 use axum::{
     body::Body,
-    http::HeaderValue,
     response::{IntoResponse, Response},
 };
 use eks_utils::slugify_teletex;
@@ -37,8 +36,6 @@ use textris_pdf::build::Bundle;
 use tokio::io::duplex;
 use tokio_util::io::ReaderStream;
 use tracing::error;
-
-pub const ZIP_CONTENT_TYPE: &str = "application/zip";
 
 pub struct DocumentData {
     pub list_id: CandidateListId,
@@ -58,7 +55,7 @@ pub struct DocumentData {
 }
 
 impl DocumentData {
-    pub fn archive_filename(&self) -> String {
+    pub fn archive_filename(&self) -> DownloadFileName {
         let election_slug = self.election.filename_slug();
         let version = self.model_data.event_id;
 
@@ -68,11 +65,12 @@ impl DocumentData {
             slugify_teletex(&self.model_data.appellation, true)
         };
 
-        if self.model_data.locale == ModelLocale::Fry {
-            format!("{name_slug}-{election_slug}-v{version}-fry.zip")
+        let stem = if self.model_data.locale == ModelLocale::Fry {
+            format!("{name_slug}-{election_slug}-v{version}-fry")
         } else {
-            format!("{name_slug}-{election_slug}-v{version}.zip")
-        }
+            format!("{name_slug}-{election_slug}-v{version}")
+        };
+        DownloadFileName::new(&stem, FileType::Zip)
     }
 
     /// Get a list of `NameAuthorisation` with the right number of authorisations based on
@@ -218,7 +216,7 @@ impl DocumentData {
         data: &PgStoreData,
         context: &Context,
         locale: ModelLocale,
-    ) -> Result<(Vec<Self>, String), AppError> {
+    ) -> Result<(Vec<Self>, DownloadFileName), AppError> {
         let list_ids = data
             .get_candidate_lists()
             .into_iter()
@@ -253,21 +251,21 @@ impl DocumentData {
     /// from `event_store` when serving documents for a past event.
     pub async fn serve_download(
         bundles: Vec<Self>,
-        filename: String,
+        filename: DownloadFileName,
         download_path: String,
         event_store: &PgStore,
         document_data: &PgStoreData,
     ) -> Result<Response, AppError> {
         tracing::info!(
-            filename,
-            content_type = ZIP_CONTENT_TYPE,
+            %filename,
+            content_type = filename.file_type().content_type(),
             lists = document_data.get_candidate_list_count(),
             "file download served",
         );
 
         event_store
             .update(crate::PgEvent::DownloadFile {
-                file_name: filename.clone(),
+                file_name: filename.to_string(),
                 download_path,
             })
             .await?;
@@ -277,12 +275,9 @@ impl DocumentData {
 
     pub fn to_zip_response(
         bundles: Vec<Self>,
-        filename: String,
+        filename: DownloadFileName,
     ) -> Result<impl IntoResponse, AppError> {
-        let headers = no_cache_headers::generate_attachment_headers(
-            &filename,
-            HeaderValue::from_static(ZIP_CONTENT_TYPE),
-        )?;
+        let headers = filename.attachment_headers()?;
 
         let (reader, writer) = duplex(64 * 1024);
         let body = Body::from_stream(ReaderStream::new(reader));
@@ -310,13 +305,15 @@ impl DocumentData {
         Ok((headers, body).into_response())
     }
 
-    /// Render a model and add it to the zip under the given path.
+    /// Render a model and add it to the zip under its file name.
     async fn add_model<T: Pdf>(
         writer: &mut ZipResponseWriter<tokio::io::DuplexStream>,
-        path: &str,
+        folder: Option<&str>,
         model: T,
     ) -> Result<(), AppError> {
-        writer.add_file(path, &model.generate_bytes().await?).await
+        writer
+            .add_file(folder, &model.filename(), &model.generate_bytes().await?)
+            .await
     }
 
     async fn write_zip(
@@ -331,7 +328,7 @@ impl DocumentData {
             list_submitter: self.list_submitter.clone(),
             substitute_submitters: self.substitute_submitters.clone(),
         };
-        Self::add_model(writer, &self.zip_path(h1.filename()), h1).await?;
+        Self::add_model(writer, self.folder_name.as_deref(), h1).await?;
 
         if self.list_designation != ListDesignation::Blank {
             let h3 = H3 {
@@ -341,21 +338,22 @@ impl DocumentData {
                 list_submitter: self.list_submitter.clone(),
                 name_authorisations: self.name_authorisations.clone(),
             };
-            Self::add_model(writer, &self.zip_path(h3.filename()), h3).await?;
+            Self::add_model(writer, self.folder_name.as_deref(), h3).await?;
         }
 
         if !self.previously_seated {
             let h4 = H4 {
                 common: self.model_data.clone(),
             };
-            Self::add_model(writer, &self.zip_path(h4.filename()), h4).await?;
+            Self::add_model(writer, self.folder_name.as_deref(), h4).await?;
         }
 
         self.write_h9s(writer).await?;
 
         writer
             .add_file(
-                &self.zip_path("eml210.eml.xml".to_string()),
+                self.folder_name.as_deref(),
+                &DownloadFileName::new("eml210", FileType::EmlXml),
                 &self.nomination,
             )
             .await?;
@@ -378,6 +376,7 @@ impl DocumentData {
             ),
         };
 
+        let h9_path = self.zip_path(h9_folder.to_string());
         let mut h9_bundle = Bundle::new();
         h9_bundle.title(h9_bundle_title);
 
@@ -387,17 +386,22 @@ impl DocumentData {
                 electoral_districts: self.electoral_districts.clone(),
                 detailed_candidate: candidate.clone(),
             };
-            let path = self.zip_path(format!("{h9_folder}/{}", h9.filename()));
+            let filename = h9.filename();
             let document = h9.document()?;
             h9_bundle.push(&document);
             let bytes = render_blocking(move || document.render(fonts())).await?;
-            writer.add_file(&path, &bytes).await?;
+            writer.add_file(Some(&h9_path), &filename, &bytes).await?;
         }
 
         if !h9_bundle.documents().is_empty() {
-            let path = self.zip_path(format!("{h9_folder}.pdf"));
             let bytes = render_blocking(move || h9_bundle.render(fonts())).await?;
-            writer.add_file(&path, &bytes).await?;
+            writer
+                .add_file(
+                    self.folder_name.as_deref(),
+                    &DownloadFileName::new(h9_folder, FileType::Pdf),
+                    &bytes,
+                )
+                .await?;
         }
 
         Ok(())

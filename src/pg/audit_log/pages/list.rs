@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use askama::Template;
 use axum::response::IntoResponse;
 
@@ -7,7 +9,7 @@ use crate::{
     AppError, Context, Event, HtmlTemplate, PgStore, Query,
     audit_log::{AuditLogEntry, PgLinks, paths::AuditLogPath},
     filters,
-    form::FormData,
+    form::{FormData, ValidationError},
     pagination::Pagination,
     store::StoreData,
     structs::{audit_log::EventTypeCategory, common::AuditLogSearch},
@@ -95,9 +97,10 @@ pub const EVENT_TYPES_BY_CATEGORY: &[EventTypeCategory] = &[
 #[derive(Debug, Default, Clone, serde::Deserialize, serde::Serialize, Validate)]
 #[validate(target = "AuditLogFilterTarget")]
 pub struct AuditLogFilter {
+    #[validate(parse = "AuditLogEventType", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub event_type: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub event_type: String,
     #[validate(parse = "AuditLogSearch", optional)]
     #[serde(default)]
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -107,13 +110,25 @@ pub struct AuditLogFilter {
 /// The validated [`AuditLogFilter`].
 #[derive(Default, Clone)]
 pub struct AuditLogFilterTarget {
-    event_type: Option<String>,
+    event_type: Option<AuditLogEventType>,
     search: Option<AuditLogSearch>,
 }
 
+/// A category or event type offered by [`EVENT_TYPES_BY_CATEGORY`].
+#[derive(Clone, Copy)]
+pub struct AuditLogEventType(&'static str);
+
+impl FromStr for AuditLogEventType {
+    type Err = ValidationError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        EventTypeCategory::find_key(EVENT_TYPES_BY_CATEGORY, value).map(Self)
+    }
+}
+
 impl AuditLogFilterTarget {
-    fn event_type(&self) -> Option<&str> {
-        self.event_type.as_deref().filter(|s| !s.is_empty())
+    fn event_type(&self) -> Option<&'static str> {
+        self.event_type.map(|event_type| event_type.0)
     }
 
     fn search(&self) -> Option<&str> {
@@ -128,7 +143,7 @@ impl AuditLogFilter {
     }
 
     pub fn is_active(&self) -> bool {
-        self.event_type.as_deref().is_some_and(|s| !s.is_empty()) || !self.search.is_empty()
+        !self.event_type.is_empty() || !self.search.is_empty()
     }
 }
 
@@ -369,7 +384,7 @@ mod tests {
                 ..Default::default()
             },
             Query(AuditLogFilter {
-                event_type: Some("person".to_string()),
+                event_type: "person".to_string(),
                 search: String::new(),
             }),
         )
@@ -402,7 +417,7 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: Some("person".to_string()),
+                event_type: "person".to_string(),
                 search: String::new(),
             }),
         )
@@ -432,7 +447,7 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: Some("delete_person".to_string()),
+                event_type: "delete_person".to_string(),
                 search: String::new(),
             }),
         )
@@ -473,7 +488,7 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: Some("person".to_string()),
+                event_type: "person".to_string(),
                 search: String::new(),
             }),
         )
@@ -555,7 +570,7 @@ mod tests {
 
         let filtered = |event_type: &str| {
             Query(AuditLogFilter {
-                event_type: Some(event_type.to_string()),
+                event_type: event_type.to_string(),
                 search: String::new(),
             })
         };
@@ -608,7 +623,7 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: None,
+                event_type: String::new(),
                 search: name.clone(),
             }),
         )
@@ -624,28 +639,36 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_invalid_search_shows_an_error_and_no_entries() -> Result<(), AppError> {
-        let store = PgStore::new_for_test();
-        sample_political_group().update(&store).await?;
-
-        let response = audit_log(
-            AuditLogPath {},
-            Context::new_test_without_db(),
-            store,
-            Pagination::default(),
-            Query(AuditLogFilter {
-                event_type: None,
+    async fn an_invalid_filter_shows_an_error_and_no_entries() -> Result<(), AppError> {
+        for filter in [
+            AuditLogFilter {
+                event_type: String::new(),
                 search: "a".repeat(201),
-            }),
-        )
-        .await
-        .unwrap()
-        .into_response();
+            },
+            AuditLogFilter {
+                event_type: "not_an_event_type".to_string(),
+                search: String::new(),
+            },
+        ] {
+            let store = PgStore::new_for_test();
+            sample_political_group().update(&store).await?;
 
-        assert_eq!(response.status(), StatusCode::OK);
-        let body = response_body_string(response).await;
-        assert!(body.contains(r#"<span class="error">"#));
-        assert!(!body.contains("<td>Updated political group</td>"));
+            let response = audit_log(
+                AuditLogPath {},
+                Context::new_test_without_db(),
+                store,
+                Pagination::default(),
+                Query(filter),
+            )
+            .await
+            .unwrap()
+            .into_response();
+
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = response_body_string(response).await;
+            assert!(body.contains(r#"<span class="error">"#));
+            assert!(!body.contains("<td>Updated political group</td>"));
+        }
 
         Ok(())
     }

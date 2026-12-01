@@ -293,7 +293,7 @@ mod tests {
     fn validate_create_rejects_invalid_names_at_their_input() {
         let form = HearingDetailsForm {
             chair: "Vera\tVoorzitter".to_string(),
-            signers: signers(&["Jan Klaassen", "", &"a".repeat(201)]),
+            signers: signers(&["Jan Klaassen", "", &"a".repeat(201), "💩"]),
             ..valid_form()
         };
 
@@ -308,6 +308,7 @@ mod tests {
                     "signers.2".to_string(),
                     ValidationError::ValueTooLong(201, 200)
                 ),
+                ("signers.3".to_string(), ValidationError::InvalidValue),
             ]
         );
     }

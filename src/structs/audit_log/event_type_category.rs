@@ -6,6 +6,21 @@ pub struct EventTypeCategory {
     pub event_types: &'static [&'static str],
 }
 
+impl EventTypeCategory {
+    /// The category or event type key in `table` equal to `value`.
+    pub fn find_key(
+        table: &'static [Self],
+        value: &str,
+    ) -> Result<&'static str, crate::form::ValidationError> {
+        table
+            .iter()
+            .flat_map(|category| std::iter::once(&category.key).chain(category.event_types))
+            .copied()
+            .find(|key| *key == value)
+            .ok_or(crate::form::ValidationError::InvalidValue)
+    }
+}
+
 /// Assert `table` offers every literal key returned by a `fn key(&self)` in
 /// `sources`, so no event becomes unfilterable. Scans the source because the
 /// event enums carry data and can't be enumerated.

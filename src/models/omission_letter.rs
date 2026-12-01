@@ -13,7 +13,10 @@ use super::{
     layout::markdown_document,
     markdown::{filters, model_template},
 };
-use crate::{AppError, core::ModelLocale};
+use crate::{
+    AppError,
+    core::{DownloadFileName, FileType, ModelLocale},
+};
 
 #[derive(Debug)]
 pub struct OmissionLetter {
@@ -125,18 +128,19 @@ impl Pdf for OmissionLetter {
         markdown_document(OmissionLetterTemplate(self), ModelLocale::Nl)
     }
 
-    fn filename(&self) -> String {
+    fn filename(&self) -> DownloadFileName {
         // Slugifying drops the empty parts, so a blank list (no appellation)
         // still gets a name.
         let slug = slugify_teletex(
             &format!("{} {}", self.appellation, self.election_code),
             true,
         );
-        if slug.is_empty() {
-            "verzuimbrief.pdf".to_string()
+        let stem = if slug.is_empty() {
+            "verzuimbrief".to_string()
         } else {
-            format!("verzuimbrief-{slug}.pdf")
-        }
+            format!("verzuimbrief-{slug}")
+        };
+        DownloadFileName::new(&stem, FileType::Pdf)
     }
 }
 

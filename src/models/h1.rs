@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     AppError,
-    core::{ElectionType, ModelLocale},
+    core::{DownloadFileName, ElectionType, FileType, ModelLocale},
     structs::list_designation::ListDesignation,
 };
 
@@ -36,11 +36,12 @@ impl Pdf for H1 {
         }
     }
 
-    fn filename(&self) -> String {
-        match self.common.locale {
-            ModelLocale::Nl => "h1-kandidatenlijst.pdf".to_string(),
-            ModelLocale::Fry => "h1-kandidatelist.pdf".to_string(),
-        }
+    fn filename(&self) -> DownloadFileName {
+        let stem = match self.common.locale {
+            ModelLocale::Nl => "h1-kandidatenlijst",
+            ModelLocale::Fry => "h1-kandidatelist",
+        };
+        DownloadFileName::new(stem, FileType::Pdf)
     }
 }
 

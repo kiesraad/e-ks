@@ -1,14 +1,10 @@
 use std::{borrow::Cow, fmt::Display};
 
-use axum::{
-    body::Body,
-    http::{HeaderValue, Response},
-    response::IntoResponse,
-};
+use axum::{body::Body, http::Response, response::IntoResponse};
 use csv::{IntoInnerError, Reader, ReaderBuilder, StringRecord, Trim, Writer, WriterBuilder};
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{AppError, Locale, OptionStringExt, trans, utils::no_cache_headers};
+use crate::{AppError, Locale, OptionStringExt, core::DownloadFileName, trans};
 
 /// Most errors reported for one upload. Every failing row becomes a translated
 /// message held in memory and rendered, so a file of nothing but broken rows
@@ -198,7 +194,7 @@ fn format_deserialize_error(
 
 pub struct Csv<T> {
     pub records: Vec<T>,
-    pub filename: String,
+    pub filename: DownloadFileName,
     pub headers: Option<Vec<&'static str>>,
 }
 
@@ -233,10 +229,7 @@ impl<T: Serialize> Csv<T> {
 
         let size = data.len();
 
-        let headers = no_cache_headers::generate_attachment_headers(
-            self.filename.as_str(),
-            HeaderValue::from_static("text/csv"),
-        )?;
+        let headers = self.filename.attachment_headers()?;
 
         Ok(((headers, data).into_response(), size))
     }
@@ -482,6 +475,8 @@ impl<T: DeserializeOwned> Csv<T> {
 mod tests {
     use super::*;
     use serde::Deserialize;
+
+    use crate::core::FileType;
 
     #[derive(Debug, Deserialize)]
     struct TestRecord {
@@ -834,7 +829,7 @@ mod tests {
     #[test]
     fn export_output_round_trips_through_import() {
         let csv = Csv {
-            filename: "out.csv".to_string(),
+            filename: DownloadFileName::new("out", FileType::Csv),
             headers: Some(vec!["voorletters", "achternaam"]),
             records: vec![Person {
                 voorletters: "'=H.".to_string(),
@@ -908,7 +903,7 @@ mod tests {
         }
 
         let csv = Csv {
-            filename: "out.csv".to_string(),
+            filename: DownloadFileName::new("out", FileType::Csv),
             headers: Some(vec!["name", "note"]),
             records: vec![
                 Row {

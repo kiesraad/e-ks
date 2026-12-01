@@ -4,7 +4,7 @@ use async_zip::{
 use jiff::Timestamp;
 use tokio::io::AsyncWrite;
 
-use crate::{AppError, constants::DEFAULT_TIMEZONE};
+use crate::{AppError, constants::DEFAULT_TIMEZONE, core::DownloadFileName};
 
 /// Regular file, `rw-r--r--`
 const FILE_MODE: u16 = 0o100_644;
@@ -23,8 +23,18 @@ impl<W: AsyncWrite + Unpin> ZipResponseWriter<W> {
         }
     }
 
-    pub async fn add_file(&mut self, name: &str, data: &[u8]) -> Result<(), AppError> {
-        let builder = ZipEntryBuilder::new(name.into(), Compression::Deflate)
+    /// Add `name` to the archive, inside `folder` when given.
+    pub async fn add_file(
+        &mut self,
+        folder: Option<&str>,
+        name: &DownloadFileName,
+        data: &[u8],
+    ) -> Result<(), AppError> {
+        let path = match folder {
+            Some(folder) => format!("{folder}/{name}"),
+            None => name.to_string(),
+        };
+        let builder = ZipEntryBuilder::new(path.into(), Compression::Deflate)
             .unix_permissions(FILE_MODE)
             .last_modification_date(self.modified);
 
@@ -64,6 +74,8 @@ fn zip_date_time(now: Timestamp) -> ZipDateTime {
 mod tests {
     use super::*;
     use async_zip::base::read1::seek::ZipArchiveReader;
+
+    use crate::core::FileType;
     use futures_lite::io::Cursor;
 
     #[test]
@@ -84,7 +96,9 @@ mod tests {
     async fn entries_are_readable_and_dated() -> Result<(), AppError> {
         let mut bytes = Vec::new();
         let mut zipper = ZipResponseWriter::new(&mut bytes);
-        zipper.add_file("a.txt", b"a").await?;
+        zipper
+            .add_file(None, &DownloadFileName::new("a", FileType::Text), b"a")
+            .await?;
         zipper.finish().await?;
 
         let zip = ZipArchiveReader::open(Cursor::new(bytes))
