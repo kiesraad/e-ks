@@ -1,5 +1,4 @@
 {% extends "pg/common/components/overlay.html" %}
-{% import "pg/common/components/macros.html" as macros %}
 {% import "pg/common/components/diff_table.html" as diff %}
 {% import "pg/common/components/subject_id.html" as subject_id %}
 {% set close_action = AuditLogPath.to_string() %}
@@ -36,19 +35,18 @@
       {{ diff::table(detail.changes) }}
     {% endif %}
     {% if !("paper_correction_mode"|value_true) %}
-      {% if !is_downloadable_state %}
-        <p class="font-italic mb-md">{{ "audit_log.documents.no_download"|trans }}</p>
-      {% endif %}
-      {% if frisian_export_allowed %}
-        <div>{{ "common.languages.dutch"|trans }}:</div>
-      {% endif %}
-      {{ macros::download_button("audit_log.documents.download"|trans, download_path_nl, is_downloadable_state, detail.entry.event_id) }}
-      {% if frisian_export_allowed %}
-        <div class="mt-md">{{ "common.languages.frisian"|trans }}:</div>
-        {{ macros::download_button("Dokuminten downloade", download_path_fry, is_downloadable_state, detail.entry.event_id) }}
-      {% endif %}
+      {% let downloadable = is_downloadable_state %}
+      <div class="card download-card {% if !downloadable %}disabled{% endif %}">
+        <div class="download-card-text">
+          <p class="download-card-title">{{ "audit_log.documents.download_title"|trans }}</p>
+          <p>{{ "audit_log.documents.download_description"|trans }}</p>
+        </div>
+        {% let download_variant = "secondary" %}
+        {% let download_label = "{} (v{})"|format("action.download_zip"|trans, detail.entry.event_id) %}
+        {% include "pg/common/components/download_buttons.html" %}
+        {% if !downloadable %}<p class="font-italic mb-md">{{ "audit_log.documents.no_download"|trans }}</p>{% endif %}
+      </div>
     {% endif %}
   </div>
 {% endblock %}
-{% block overlay_actions %}
-{% endblock %}
+{% block overlay_actions %}{% endblock %}
