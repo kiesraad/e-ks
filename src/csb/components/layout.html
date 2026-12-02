@@ -5,7 +5,8 @@
 {% endblock %}
 {% macro breadcrumb(href, name, is_translatable=true) %}
   <li class="breadcrumb">
-    <a href="{{ href }}">
+    <a href="{{ href }}"
+       {% if !is_translatable %}title="{{ name }}"{% endif %}>
       {% if is_translatable %}
         {{ name|trans }}
       {% else %}

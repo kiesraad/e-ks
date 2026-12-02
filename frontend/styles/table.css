@@ -112,6 +112,7 @@ td.truncate {
 
   .col-initials {
     width: 11%;
+    min-width: 7.5rem;
   }
 
   .col-first-name,
@@ -122,6 +123,7 @@ td.truncate {
   /* Room for the row icon and the chevron. */
   .col-actions {
     width: 6rem;
+    min-width: 6rem;
   }
 }
 
