@@ -101,7 +101,7 @@ detail:
     empty: (empty)
     omission_pending: Pending
 documents:
-  download_description: Note that the documents you download here do not include any later changes made after this change.
+  download_description: Note that the documents you download here do not include any changes made after this change.
   download_title: Download the documents as they were immediately after this change
   no_download: This version was not in a state where downloading documents was possible.
 empty: No events have been recorded yet that meet the filter criteria.
