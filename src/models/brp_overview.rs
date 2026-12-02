@@ -15,7 +15,10 @@ use super::{
     layout::markdown_document,
     markdown::{filters, model_template},
 };
-use crate::{AppError, core::ModelLocale};
+use crate::{
+    AppError,
+    core::{DownloadFileName, FileType, ModelLocale},
+};
 
 #[derive(Debug)]
 pub struct BrpOverview {
@@ -86,18 +89,19 @@ impl Pdf for BrpOverview {
         markdown_document(BrpOverviewTemplate(self), ModelLocale::Nl)
     }
 
-    fn filename(&self) -> String {
+    fn filename(&self) -> DownloadFileName {
         // Slugifying drops the empty parts, so a group without an appellation
         // still gets a name.
         let slug = slugify_teletex(
             &format!("{} {}", self.appellation, self.election_code),
             true,
         );
-        if slug.is_empty() {
-            "brp-overzicht.pdf".to_string()
+        let stem = if slug.is_empty() {
+            "brp-overzicht".to_string()
         } else {
-            format!("brp-overzicht-{slug}.pdf")
-        }
+            format!("brp-overzicht-{slug}")
+        };
+        DownloadFileName::new(&stem, FileType::Pdf)
     }
 }
 

@@ -12,7 +12,7 @@ use super::{
 };
 use crate::{
     AppError,
-    core::{ElectionType, ModelLocale},
+    core::{DownloadFileName, ElectionType, FileType, ModelLocale},
 };
 
 #[derive(Debug)]
@@ -33,11 +33,12 @@ impl Pdf for H9 {
         }
     }
 
-    fn filename(&self) -> String {
-        format!(
-            "h9-{}-{}.pdf",
+    fn filename(&self) -> DownloadFileName {
+        let stem = format!(
+            "h9-{}-{}",
             self.detailed_candidate.candidate.position,
             slugify_teletex(&self.detailed_candidate.candidate.last_name, true),
-        )
+        );
+        DownloadFileName::new(&stem, FileType::Pdf)
     }
 }

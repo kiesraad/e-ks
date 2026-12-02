@@ -11,7 +11,10 @@ use super::{
     markdown::{filters, model_template},
 };
 use crate::{
-    AppError, core::ModelLocale, models::layout::eml_hash_document, structs::csb::HearingDetails,
+    AppError,
+    core::{DownloadFileName, FileType, ModelLocale},
+    models::layout::eml_hash_document,
+    structs::csb::HearingDetails,
 };
 
 #[derive(Debug, Default)]
@@ -119,12 +122,12 @@ impl Pdf for I4 {
         )
     }
 
-    fn filename(&self) -> String {
-        if self.document_status.is_final() {
-            "Model_I4_Proces_Verbaal.pdf"
+    fn filename(&self) -> DownloadFileName {
+        let stem = if self.document_status.is_final() {
+            "Model_I4_Proces_Verbaal"
         } else {
-            "Model_I4_Proces_Verbaal_Concept.pdf"
-        }
-        .to_string()
+            "Model_I4_Proces_Verbaal_Concept"
+        };
+        DownloadFileName::new(stem, FileType::Pdf)
     }
 }

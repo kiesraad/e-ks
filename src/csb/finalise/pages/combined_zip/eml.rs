@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     AppError, CsbMainStore, CsbStoreData, CsbStream, ElectionConfig, ElectoralDistrict,
+    core::{DownloadFileName, FileType},
     csb::{
         examination::extractors::CsbPoliticalGroup,
         finalise::{numbering::ListNumbering, pages::combined_zip::Files},
@@ -70,7 +71,10 @@ pub(super) async fn eml230_files(
         eml230c(&election, &numbered_groups)?
             .map(|eml| {
                 vec![(
-                    format!("Totaallijsten_{}.eml.xml", election_id.value()),
+                    DownloadFileName::new(
+                        &format!("Totaallijsten_{}", election_id.value()),
+                        FileType::EmlXml,
+                    ),
                     eml,
                 )]
             })
@@ -83,10 +87,10 @@ pub(super) async fn eml230_files(
 pub(super) fn eml230b_filename(
     election: &ElectionConfig,
     district: Option<ElectoralDistrict>,
-) -> Result<String, AppError> {
-    Ok(format!(
-        "{}.eml.xml",
-        candidate_lists_stem(election, district)?
+) -> Result<DownloadFileName, AppError> {
+    Ok(DownloadFileName::new(
+        &candidate_lists_stem(election, district)?,
+        FileType::EmlXml,
     ))
 }
 
@@ -120,11 +124,14 @@ pub(super) fn eml110a_files(main_store: &CsbMainStore) -> Result<Files, AppError
     )?;
     let hash = eml_hash(&eml110a);
 
-    let filename = format!("Verkiezingsdefinitie_{}.eml.xml", election_id.value());
+    let stem = format!("Verkiezingsdefinitie_{}", election_id.value());
 
     Ok(vec![
-        (filename.clone(), eml110a),
-        (format!("{filename}.hashcode.txt"), hash.into_bytes()),
+        (DownloadFileName::new(&stem, FileType::EmlXml), eml110a),
+        (
+            DownloadFileName::new(&format!("{stem}.eml.xml.hashcode"), FileType::Text),
+            hash.into_bytes(),
+        ),
     ])
 }
 
@@ -239,8 +246,14 @@ mod tests {
         let (eml230bs, eml230c) = eml230_files(state.csb_store_registry(), &main_store).await?;
 
         assert_eq!(eml230bs.len(), 1);
-        assert_eq!(eml230bs[0].0, "Kandidatenlijsten_PS2027_Groningen.eml.xml");
-        assert_eq!(eml230c[0].0, "Totaallijsten_PS2027_Groningen.eml.xml");
+        assert_eq!(
+            eml230bs[0].0.to_string(),
+            "Kandidatenlijsten_PS2027_Groningen.eml.xml"
+        );
+        assert_eq!(
+            eml230c[0].0.to_string(),
+            "Totaallijsten_PS2027_Groningen.eml.xml"
+        );
         let xml = String::from_utf8(eml230bs[0].1.clone()).unwrap();
         assert!(xml.contains(r#"<ContestIdentifier Id="geen"/>"#));
         assert!(xml.contains("Kiesraad Demo"));
@@ -263,10 +276,13 @@ mod tests {
         let (eml230bs, eml230c) = eml230_files(state.csb_store_registry(), &main_store).await?;
 
         // Only the district the group's list covers gets a 230b file
-        assert_eq!(eml230c[0].0, "Totaallijsten_PS2027_Limburg.eml.xml");
+        assert_eq!(
+            eml230c[0].0.to_string(),
+            "Totaallijsten_PS2027_Limburg.eml.xml"
+        );
         assert_eq!(eml230bs.len(), 1);
         assert_eq!(
-            eml230bs[0].0,
+            eml230bs[0].0.to_string(),
             "Kandidatenlijsten_PS2027_Limburg_Maastricht.eml.xml"
         );
         let xml = String::from_utf8(eml230bs[0].1.clone()).unwrap();
@@ -309,15 +325,21 @@ mod tests {
     #[test]
     fn filename_uses_election_id_and_district() {
         assert_eq!(
-            eml230b_filename(&ElectionConfig::EK27, Some(ElectoralDistrict::Drenthe)).unwrap(),
+            eml230b_filename(&ElectionConfig::EK27, Some(ElectoralDistrict::Drenthe))
+                .unwrap()
+                .to_string(),
             "Kandidatenlijsten_EK2027_Drenthe.eml.xml"
         );
         assert_eq!(
-            eml230b_filename(&ElectionConfig::EK27, Some(ElectoralDistrict::Fryslan)).unwrap(),
+            eml230b_filename(&ElectionConfig::EK27, Some(ElectoralDistrict::Fryslan))
+                .unwrap()
+                .to_string(),
             "Kandidatenlijsten_EK2027_Fryslan.eml.xml"
         );
         assert_eq!(
-            eml230b_filename(&ElectionConfig::PS27(Province::Groningen), None).unwrap(),
+            eml230b_filename(&ElectionConfig::PS27(Province::Groningen), None)
+                .unwrap()
+                .to_string(),
             "Kandidatenlijsten_PS2027_Groningen.eml.xml"
         );
         // The only district of an election is left out
@@ -326,7 +348,8 @@ mod tests {
                 &ElectionConfig::PS27(Province::Groningen),
                 Some(ElectoralDistrict::PsGroningen)
             )
-            .unwrap(),
+            .unwrap()
+            .to_string(),
             "Kandidatenlijsten_PS2027_Groningen.eml.xml"
         );
         assert_eq!(
@@ -334,7 +357,8 @@ mod tests {
                 &ElectionConfig::PS27(Province::Limburg),
                 Some(ElectoralDistrict::PsMaastricht)
             )
-            .unwrap(),
+            .unwrap()
+            .to_string(),
             "Kandidatenlijsten_PS2027_Limburg_Maastricht.eml.xml"
         );
     }

@@ -65,7 +65,7 @@ impl Example {
 fn example<T: Pdf>(name: &'static str, model: T) -> Example {
     Example {
         name,
-        filename: model.filename(),
+        filename: model.filename().to_string(),
         document: model.document().expect("build example document"),
     }
 }

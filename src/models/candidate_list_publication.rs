@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     AppError,
-    core::{AnyLocale, ModelLocale},
+    core::{AnyLocale, DownloadFileName, FileType, ModelLocale},
     structs::{csb::HearingDetails, persons::Person},
 };
 
@@ -66,7 +66,7 @@ impl Pdf for CandidateListPublication {
         markdown_document(CandidateListPublicationTemplate(self), ModelLocale::Nl)
     }
 
-    fn filename(&self) -> String {
-        "Publicatie_Kandidatenlijsten.pdf".to_string()
+    fn filename(&self) -> DownloadFileName {
+        DownloadFileName::new("Publicatie_Kandidatenlijsten", FileType::Pdf)
     }
 }

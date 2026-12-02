@@ -3,7 +3,7 @@ use textris_pdf::build::Textris;
 
 use crate::{
     AppError,
-    core::ModelLocale,
+    core::{DownloadFileName, FileType, ModelLocale},
     models::{
         Pdf,
         candidate_list_publication::NumberedList,
@@ -40,7 +40,7 @@ impl Pdf for CandidateListPerDistrict {
         )
     }
 
-    fn filename(&self) -> String {
-        format!("{}.pdf", self.file_stem)
+    fn filename(&self) -> DownloadFileName {
+        DownloadFileName::new(&self.file_stem, FileType::Pdf)
     }
 }

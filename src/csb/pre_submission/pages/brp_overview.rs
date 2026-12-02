@@ -160,7 +160,7 @@ mod tests {
 
     use crate::{
         CsbAction, CsbStore,
-        models::{DOCX_CONTENT_TYPE, MARKDOWN_CONTENT_TYPE},
+        core::FileType,
         structs::{
             brp::{BrpFindingKind, BrpStatus, BrpValue},
             candidate_lists::CandidateListId,
@@ -324,7 +324,7 @@ mod tests {
         let headers = response.headers().clone();
         assert_eq!(
             headers.get(header::CONTENT_TYPE).expect("content type"),
-            DOCX_CONTENT_TYPE
+            FileType::Docx.content_type()
         );
         assert_eq!(
             headers
@@ -357,7 +357,7 @@ mod tests {
         let headers = response.headers().clone();
         assert_eq!(
             headers.get(header::CONTENT_TYPE).expect("content type"),
-            MARKDOWN_CONTENT_TYPE
+            FileType::Markdown.content_type()
         );
         assert_eq!(
             headers

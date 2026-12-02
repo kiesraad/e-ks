@@ -4,7 +4,7 @@ use axum::response::Response;
 use crate::{
     AppError, PgEvent, PgStore,
     candidate_lists::{CSV_HEADERS, CandidateRecordCsv, pages::CandidateListExportPath},
-    core::Csv,
+    core::{Csv, DownloadFileName, FileType},
 };
 
 pub async fn export_candidate_list(
@@ -19,7 +19,10 @@ pub async fn export_candidate_list(
 
     let list_id = full_list.list.id;
     let short_id = &list_id.to_string()[..8];
-    let file_name = format!("{short_id}-{}.csv", full_list.list.districts_codes());
+    let file_name = DownloadFileName::new(
+        &format!("{short_id}-{}", full_list.list.districts_codes()),
+        FileType::Csv,
+    );
     let records = full_list
         .candidates
         .into_iter()
@@ -37,7 +40,7 @@ pub async fn export_candidate_list(
 
     tracing::info!(
         file_name = %file_name,
-        content_type = "text/csv",
+        content_type = file_name.file_type().content_type(),
         size_bytes = file_size,
         "file download served",
     );
@@ -46,7 +49,7 @@ pub async fn export_candidate_list(
     if has_records {
         store
             .update(PgEvent::ExportCsv {
-                file_name,
+                file_name: file_name.to_string(),
                 file_size,
                 list_id,
             })

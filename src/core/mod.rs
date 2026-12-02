@@ -3,6 +3,7 @@ mod csb_access;
 mod csb_username;
 mod csb_webauthn;
 mod csv;
+mod download_file_name;
 
 pub mod election;
 mod locale;
@@ -30,6 +31,7 @@ pub use csb_username::CsbUsername;
 pub(crate) use csb_webauthn::test_support as csb_webauthn_test_support;
 pub use csb_webauthn::{CredentialId, CsbWebauthnConfig};
 pub use csv::{Csv, CsvError, reader_from_bytes};
+pub use download_file_name::{DownloadFileName, FileType, MAX_FILE_NAME_LEN};
 pub use election::{ElectionConfig, ElectionType, ElectoralDistrict, Province, WaterCouncil};
 pub use locale::Locale;
 pub use model_locale::{AnyLocale, ModelLocale};
