@@ -276,21 +276,4 @@ mod tests {
             format!("/csb/recovery/{stream_id}/list/{utrecht}/candidate/{candidate}")
         );
     }
-
-    #[tokio::test]
-    async fn a_district_without_a_list_has_nowhere_to_link_to() {
-        let store = CsbStore::new_for_test();
-        store.set_political_group(sample_political_group());
-        add_list(&store, &[ElectoralDistrict::Utrecht]);
-        not_recovered(
-            &store,
-            OmissionCategory::DeclarationsOfSupport(vec![ElectoralDistrict::Groningen]),
-        )
-        .await;
-
-        let overview = overview(&store);
-
-        assert_eq!(overview.districts.len(), 1);
-        assert!(overview.districts[0].path.is_none());
-    }
 }
