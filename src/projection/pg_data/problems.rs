@@ -80,6 +80,10 @@ impl AllProblems {
 
         let list_submitter =
             Self::find_list_submitter_problems(data, &mut general, &mut info_problems);
+        info_problems.extend(
+            ListSubmitter::get_duplicate_substitute_problem(data.get_substitute_submitters())
+                .map(EntityInfoProblems::AnyProblem),
+        );
         let substitute_submitters =
             Self::find_substitute_submitter_problems(data, &mut info_problems);
 
@@ -308,6 +312,28 @@ mod tests {
         sample_candidate_list(CandidateListId::new())
             .create(store)
             .await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn duplicate_substitute_submitters_warn_until_resolved() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        add_submitters(&store).await?;
+        let (_, infos) = AllProblems::find_general_problems(&store.snapshot());
+        let problem =
+            EntityInfoProblems::AnyProblem(InfoProblems::PossibleDuplicateSubstituteSubmitters);
+        assert!(!infos.contains(&problem));
+
+        let mut second = sample_list_submitter(ListSubmitterId::new());
+        second.create_substitute(&store).await?;
+        let all = AllProblems::find_all(&store.snapshot(), store.election)?;
+        assert!(all.info_problems.contains(&problem));
+        assert_eq!(problem.severity(), Severity::Info);
+
+        second.name.initials = Some("A.B.".parse().expect("initials"));
+        second.update_substitute(&store).await?;
+        let (_, infos) = AllProblems::find_general_problems(&store.snapshot());
+        assert!(!infos.contains(&problem));
         Ok(())
     }
 

@@ -315,6 +315,7 @@ impl PotentialProblems {
 pub enum InfoProblems {
     NoPreviousElectionResults,
     NoSubstituteSubmitter,
+    PossibleDuplicateSubstituteSubmitters,
     NoListDesignation,
     VeryOldDateOfBirth,
     NoInitials,
@@ -336,6 +337,9 @@ impl InfoProblems {
             }
             InfoProblems::NoSubstituteSubmitter => {
                 trans!("problems.no_substitute_submitter", *locale)
+            }
+            InfoProblems::PossibleDuplicateSubstituteSubmitters => {
+                trans!("problems.possible_duplicate_substitute_submitters", *locale)
             }
             InfoProblems::NoListDesignation => trans!("problems.no_designation_type", *locale),
             InfoProblems::NoPreviousElectionResults => {

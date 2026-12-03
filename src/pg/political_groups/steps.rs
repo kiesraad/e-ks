@@ -4,7 +4,7 @@ use axum_extra::routing::TypedPath;
 use crate::{
     AppError, PgStore, QueryParamState,
     structs::{
-        common::{HasSeverity, PotentialProblems, Problematic, Severity},
+        common::{HasSeverity, InfoProblems, PotentialProblems, Problematic, Severity},
         list_submitters::{ListSubmitter, SubmitterRole},
         name_authorisations::NameAuthorisation,
         political_groups::PoliticalGroup,
@@ -155,6 +155,11 @@ impl PoliticalGroupSteps {
                     .highest_severity(),
             )
             .chain(substitute_submitters.is_empty().then_some(Severity::Info))
+            .chain(
+                ListSubmitter::get_duplicate_substitute_problem(substitute_submitters)
+                    .as_ref()
+                    .map(InfoProblems::severity),
+            )
             .max()
         {
             None => "ok",

@@ -9,7 +9,9 @@ use crate::{
     AppError, Context, HtmlTemplate, PgStore, QueryParamState, filters,
     political_groups::{PoliticalGroupStep, PoliticalGroupSteps},
     structs::{
-        common::HasSeverity, list_submitters::ListSubmitter, name_authorisations::NameAuthorisation,
+        common::{HasSeverity, InfoProblems},
+        list_submitters::ListSubmitter,
+        name_authorisations::NameAuthorisation,
     },
 };
 
@@ -20,6 +22,7 @@ use super::ListSubmitterViewPath;
 struct ListSubmitterViewTemplate {
     list_submitter: ListSubmitter,
     substitute_submitters: Vec<ListSubmitter>,
+    duplicate_substitute_problem: Option<InfoProblems>,
     steps: PoliticalGroupSteps,
 }
 
@@ -39,6 +42,9 @@ pub async fn view_list_submitter(
     Ok(HtmlTemplate(
         ListSubmitterViewTemplate {
             list_submitter,
+            duplicate_substitute_problem: ListSubmitter::get_duplicate_substitute_problem(
+                &substitute_submitters,
+            ),
             substitute_submitters,
             steps,
         },
@@ -77,6 +83,34 @@ mod tests {
         let body = response_body_string(response).await;
         assert!(body.contains(submitter.name.last_name.as_str()));
 
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn view_list_submitter_warns_about_duplicate_substitutes() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        sample_list_submitter(ListSubmitterId::new())
+            .update(&store)
+            .await?;
+        for _ in 0..2 {
+            sample_list_submitter(ListSubmitterId::new())
+                .create_substitute(&store)
+                .await?;
+        }
+        let steps = PoliticalGroupSteps::new(&store, false, PoliticalGroupStep::ListSubmitter)?;
+        assert_eq!(steps.submitters_state, "info");
+
+        let response = view_list_submitter(
+            ListSubmitterViewPath {},
+            Context::new_test_without_db(),
+            store,
+            Query(QueryParamState::default()),
+        )
+        .await?
+        .into_response();
+        let body = response_body_string(response).await;
+        assert!(body.contains("Multiple substitute submitters have the same name."));
+        assert!(body.contains("alert alert-info"));
         Ok(())
     }
 
