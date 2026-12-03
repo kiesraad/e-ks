@@ -55,6 +55,8 @@ rate_limit:
   cap_message: "Het maximale aantal wijzigingen voor dit account is bereikt. U kunt alles wat u heeft ingevoerd nog bekijken, maar nieuwe wijzigingen kunnen niet meer worden opgeslagen."
   downloads_message: Te veel downloads in korte tijd. Wacht even voordat u het opnieuw probeert.
   events_message: Te veel wijzigingen in korte tijd. Wacht even voordat u het opnieuw probeert.
+  name_authorisations_message: "Dit account bevat al het maximum van {} statutaire namen. Verwijder statutaire namen die u niet meer nodig heeft voordat u nieuwe toevoegt."
+  name_authorisations_title: Maximum aantal statutaire namen bereikt
   persons_message: "Dit account bevat al het maximum van {} personen. Verwijder personen die u niet meer nodig heeft voordat u nieuwe toevoegt."
   persons_title: Maximum aantal personen bereikt
   substitute_submitters_message: "Dit account bevat al het maximum van {} vervangers voor het herstel van verzuimen. Verwijder vervangers die u niet meer nodig heeft voordat u nieuwe toevoegt."

@@ -44,6 +44,9 @@ pub const MAX_CANDIDATE_LISTS: usize = 25;
 /// hold; the audit log looks each one up with a scan of the collection.
 pub const MAX_SUBSTITUTE_SUBMITTERS: usize = 20;
 
+/// Hard cap on the name authorisations one political group's stream may hold.
+pub const MAX_NAME_AUTHORISATIONS: usize = 20;
+
 /// Path of the Haal Centraal "personen" resource as the test stub serves it,
 /// mirroring the `personen-mock` container; `BRP_URL` names it in full.
 #[cfg(test)]
