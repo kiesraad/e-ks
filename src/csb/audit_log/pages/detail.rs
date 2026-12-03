@@ -1,5 +1,6 @@
 use askama::Template;
 use axum::{extract::State, response::IntoResponse};
+use axum_extra::routing::TypedPath;
 
 use crate::{
     AppError, AppRequestState, Context, CsbContext, CsbMainStore, CsbMainStoreData, CsbStoreData,
@@ -452,7 +453,7 @@ fn stream_event_detail(
 }
 
 pub async fn csb_audit_log_detail<S: AppRequestState>(
-    CsbAuditLogDetailPath {
+    path @ CsbAuditLogDetailPath {
         stream_id,
         event_id,
     }: CsbAuditLogDetailPath,
@@ -467,10 +468,17 @@ pub async fn csb_audit_log_detail<S: AppRequestState>(
             .csb_store_registry()
             .stores_for_election(context.election)
             .await?;
+        let redirect_to = if let Some(url) = query.redirect_url() {
+            path.with_query_params(QueryParamState::redirect_to(url.to_owned()))
+                .to_string()
+        } else {
+            path.to_string()
+        };
         let links = CsbMainLinks {
             store: &main_store,
             streams: &import_stores,
             locale,
+            redirect_to: &redirect_to,
         };
         CsbEventDetail::find::<CsbMainStoreData>(
             main_store.snapshot().events(),
@@ -546,6 +554,46 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = response_body_string(response).await;
         assert!(body.contains("Signed in"));
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn objection_overlay_link_returns_to_the_audit_event() -> Result<(), AppError> {
+        use crate::structs::csb::{Objection, ObjectionId};
+
+        let main_store = CsbMainStore::new_for_test();
+        let id = ObjectionId::new();
+        main_store
+            .update(CsbMainAction::AddObjection(Objection {
+                id,
+                objection_text: "Test objection".parse().unwrap(),
+            }))
+            .await?;
+
+        let list_url = "/csb/audit-log?per_page=20&event_type=objection";
+        let response = csb_audit_log_detail(
+            CsbAuditLogDetailPath {
+                stream_id: CSB_MAIN_STREAM_ID,
+                event_id: 1,
+            },
+            CsbContext::new_test(),
+            main_store,
+            State(AppState::new_for_tests().await),
+            Query(QueryParamState::redirect_to(list_url.to_owned())),
+        )
+        .await?
+        .into_response();
+
+        let event_url = format!(
+            "/csb/audit-log/{CSB_MAIN_STREAM_ID}/1?&redirect_to={}",
+            urlencoding::encode(list_url)
+        );
+        let body = response_body_string(response).await;
+        assert!(body.contains(&format!(
+            "href=\"/csb/finalise/objection/update/{id}?&#38;redirect_to={}\">see subject page</a>",
+            urlencoding::encode(&event_url)
+        )));
 
         Ok(())
     }

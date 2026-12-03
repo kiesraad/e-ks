@@ -88,8 +88,8 @@ detail:
     kind_candidate_list: Kandidatenlijst
     kind_declarations_of_support: Ondersteunings\u00ADverklaringen
     part: Onderdeel
-  subject_events: Alle gebeurtenissen van dit subject
-  subject_link: Subjectpagina
+  subject_events: zie alle gebeurtenissen van dit subject
+  subject_link: zie subjectpagina
   values:
     bool_false: Nee
     bool_true: Ja
@@ -101,7 +101,8 @@ detail:
     empty: (leeg)
     omission_pending: In afwachting
 documents:
-  download: Documenten downloaden
+  download_description: Wijzigingen die hierna zijn gemaakt zijn geen onderdeel van de documenten wanneer u ze hier downloadt.
+  download_title: Download hier de documenten van het moment na deze wijziging
   no_download: In deze versie was het downloaden van documenten niet mogelijk.
 empty: Er zijn nog geen gebeurtenissen vastgelegd die voldoen aan de filter criteria.
 event:

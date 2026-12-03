@@ -1,0 +1,14 @@
+{% let download_paths = [(download_path_nl.as_str(), false), (download_path_fry.as_str(), true)] %}
+<div class="step-downloads">
+  {% for (href, is_frisian) in download_paths if !is_frisian || frisian_export_allowed %}
+    <div class="step-download">
+      {% if is_frisian %}
+        <div>{{ "common.languages.frisian"|trans }}:</div>
+      {% else if frisian_export_allowed %}
+        <div>{{ "common.languages.dutch"|trans }}:</div>
+      {% endif %}
+      <a {% if downloadable %}href="{{ href }}"{% else %}disabled aria-disabled="true"{% endif %}
+         class="button {{ download_variant }} icon-download{% if !downloadable %} disabled{% endif %}">{{ download_label }}</a>
+    </div>
+  {% endfor %}
+</div>

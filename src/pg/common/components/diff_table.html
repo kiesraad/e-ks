@@ -21,7 +21,7 @@
       {% endif %}
       {% if !c.text.is_empty() %}
         {% if let Some(href) = entity.href %}
-          <a href="{{ href }}">{{ c.text }}</a>
+          <a class="entity-name" href="{{ href }}">{{ c.text }}</a>
         {% else %}
           <span>{{ c.text }}</span>
         {% endif %}

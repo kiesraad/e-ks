@@ -174,10 +174,17 @@ pub async fn audit_log(
     let active_event_type = valid.as_ref().and_then(AuditLogFilterTarget::event_type);
     let active_search = valid.as_ref().and_then(AuditLogFilterTarget::search);
 
+    let pagination = Pagination {
+        per_page: PER_PAGE,
+        ..pagination
+    };
+    let filter_suffix = filter.data.as_query_suffix();
+    let requested_url = format!("{AuditLogPath}{}{filter_suffix}", pagination.as_query());
     let data = store.snapshot();
     let links = PgLinks {
         stream_id: store.stream_id,
         data: &data,
+        redirect_to: &requested_url,
     };
 
     // Convert all events to entries, applying event_type filter early
@@ -199,13 +206,7 @@ pub async fn audit_log(
         })
         .collect();
 
-    let total = all_entries.len();
-
-    let pagination = Pagination {
-        per_page: PER_PAGE,
-        ..pagination
-    }
-    .set_total(total);
+    let pagination = pagination.set_total(all_entries.len());
 
     let entries: Vec<AuditLogEntry> = all_entries
         .into_iter()
@@ -214,10 +215,8 @@ pub async fn audit_log(
         .collect();
 
     let return_url = format!(
-        "{}{}{}",
-        AuditLogPath,
-        pagination.url(pagination.page, pagination.per_page),
-        filter.data.as_query_suffix()
+        "{AuditLogPath}{}{filter_suffix}",
+        pagination.url(pagination.page, pagination.per_page)
     );
 
     Ok(HtmlTemplate(
@@ -398,6 +397,10 @@ mod tests {
         assert!(
             body.contains(&format!("redirect_to={encoded}")),
             "expected detail links to encode the paginated, filtered return URL"
+        );
+        assert!(
+            body.contains(&format!("/update?&#38;redirect_to={encoded}\"")),
+            "expected subject links to return to the paginated, filtered list"
         );
 
         Ok(())

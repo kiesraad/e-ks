@@ -24,13 +24,6 @@
     </div>
   </div>
 {% endmacro error_card %}
-{% macro download_button(label, href, downloadable, version) %}
-  {% if downloadable %}
-    <a href="{{ href }}" class="button secondary icon-download">{{ label }} (v{{ version }})</a>
-  {% else %}
-    <a class="button secondary icon-download disabled" aria-disabled="true">{{ label }} (v{{ version }})</a>
-  {% endif %}
-{% endmacro download_button %}
 {% macro back_link(back_href, back_text) %}
   <a class="back-nav" href="{{ back_href }}">
     <span class="back-keyword">{{ "action.back"|trans }}</span>

@@ -201,6 +201,8 @@ impl QueryParamState {
 
         if !url.contains('?') {
             url.push_str("?&success=true");
+        } else if !url.contains("success=true") {
+            url.push_str("&success=true");
         }
 
         // Keep the overlay marker across the redirect so a save that lands on
@@ -277,12 +279,12 @@ mod tests {
             ..Default::default()
         };
         let loc = location(state.redirect_or_preserving_initial("/fallback"));
-        assert_eq!(loc, "/foo?initial=true");
+        assert_eq!(loc, "/foo?initial=true&success=true");
 
         // default path already carries initial=true
         let state = QueryParamState::initial();
         let loc = location(state.redirect_or_preserving_initial("/bar?initial=true"));
-        assert_eq!(loc, "/bar?initial=true");
+        assert_eq!(loc, "/bar?initial=true&success=true");
     }
 
     #[test]
@@ -362,7 +364,7 @@ mod tests {
         };
         assert_eq!(
             location(state.redirect_or("/fallback")),
-            "/foo?bar=1&overlay=true"
+            "/foo?bar=1&success=true&overlay=true"
         );
 
         // but not duplicated when already present
@@ -373,7 +375,7 @@ mod tests {
         };
         assert_eq!(
             location(state.redirect_or("/fallback")),
-            "/foo?overlay=true"
+            "/foo?overlay=true&success=true"
         );
 
         // without the flag nothing is appended
@@ -382,5 +384,12 @@ mod tests {
             location(state.redirect_or("/fallback")),
             "/fallback?&success=true"
         );
+    }
+
+    #[test]
+    fn redirect_or_preserves_existing_success_flag() {
+        let target = "/audit-log?page=2&success=true";
+        let state = QueryParamState::redirect_to(target.to_owned());
+        assert_eq!(location(state.redirect_or("/fallback")), target);
     }
 }

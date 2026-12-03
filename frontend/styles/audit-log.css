@@ -89,6 +89,15 @@ table.diff-table {
     color: var(--red-700);
   }
 
+  :is(ins, del) .entity-name {
+    color: inherit;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+
   .empty-value {
     color: var(--gray-500);
   }

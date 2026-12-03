@@ -4,7 +4,6 @@ use crate::{
     PgStoreData, StreamId,
     audit_log::AuditLogPath,
     candidate_lists::ViewCandidateListPath,
-    persons::UpdatePersonPath,
     structs::{
         audit_log::{Subject, SubjectLink, SubjectLinks},
         list_submitters::ListSubmitter,
@@ -17,6 +16,7 @@ use crate::{
 pub struct PgLinks<'a> {
     pub stream_id: StreamId,
     pub data: &'a PgStoreData,
+    pub redirect_to: &'a str,
 }
 
 impl PgLinks<'_> {
@@ -24,15 +24,17 @@ impl PgLinks<'_> {
         let data = self.data;
         match subject {
             Subject::PoliticalGroupStream(_) => Some(PoliticalGroup::update_path().to_string()),
-            Subject::ListSubmitter(_) => Some(ListSubmitter::update_path().to_string()),
+            Subject::ListSubmitter(_) => {
+                Some(ListSubmitter::update_path_from(self.redirect_to).to_string())
+            }
             Subject::SubstituteSubmitter(id) => data
                 .get_substitute_submitter(id)
                 .ok()
-                .map(|s| s.substitute_update_path().to_string()),
+                .map(|s| s.substitute_update_path_from(self.redirect_to).to_string()),
             Subject::Person(person_id) => data
                 .get_person(person_id)
-                .is_ok()
-                .then(|| UpdatePersonPath { person_id }.to_string()),
+                .ok()
+                .map(|person| person.update_path_from(self.redirect_to).to_string()),
             Subject::CandidateList(list_id) => data
                 .get_candidate_list(list_id)
                 .is_ok()
@@ -40,7 +42,7 @@ impl PgLinks<'_> {
             Subject::NameAuthorisation(id) => data
                 .get_name_authorisation(id)
                 .ok()
-                .map(|na| na.update_path().to_string()),
+                .map(|na| na.update_path_from(self.redirect_to).to_string()),
             // Committee items have no page in this part of the app.
             Subject::PoliticalGroup
             | Subject::Omission(_)
@@ -81,11 +83,18 @@ mod tests {
         let links = PgLinks {
             stream_id: store.stream_id,
             data: &data,
+            redirect_to: "/audit-log",
         };
 
         let link = links.link(Subject::Person(person.id));
         assert_eq!(link.id_full, Some(person.id.to_string()));
-        assert_eq!(link.href, Some(format!("/persons/{}/update", person.id)));
+        assert_eq!(
+            link.href,
+            Some(format!(
+                "/persons/{}/update?&redirect_to=%2Faudit-log",
+                person.id
+            ))
+        );
         assert_eq!(
             link.events_href,
             Some(format!("/audit-log?search={}", person.id))
@@ -103,6 +112,7 @@ mod tests {
         let link = PgLinks {
             stream_id: store.stream_id,
             data: &data,
+            redirect_to: "/audit-log",
         }
         .link(Subject::PoliticalGroup);
 
