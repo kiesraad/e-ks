@@ -34,6 +34,40 @@ pub struct PgStoreData {
     pub(super) events: Vec<StoreEvent<PgEvent>>,
 }
 
+/// The same data, whatever events led to it.
+impl PartialEq for PgStoreData {
+    fn eq(&self, other: &Self) -> bool {
+        let Self {
+            political_group,
+            persons,
+            candidate_lists,
+            name_authorisations,
+            list_submitter,
+            substitute_submitters,
+            events: _,
+        } = self;
+        let same_person = |person: &Person| {
+            other.persons.get(&person.id).is_some_and(|theirs| {
+                *person
+                    == Person {
+                        updated_at: person.updated_at,
+                        ..theirs.clone()
+                    }
+            })
+        };
+
+        *political_group == other.political_group
+            && *candidate_lists == other.candidate_lists
+            && *name_authorisations == other.name_authorisations
+            && *list_submitter == other.list_submitter
+            && *substitute_submitters == other.substitute_submitters
+            && persons.len() == other.persons.len()
+            && persons.values().all(same_person)
+    }
+}
+
+impl Eq for PgStoreData {}
+
 impl StoreData for PgStoreData {
     type Event = PgEvent;
 
