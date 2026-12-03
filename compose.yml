@@ -1,6 +1,6 @@
 services:
   psql:
-    image: postgres:18-alpine@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     command: ["postgres", "-c", "log_min_messages=fatal"]
     environment:
       POSTGRES_USER: eks
@@ -16,7 +16,7 @@ services:
     networks: [default]
 
   personen-mock:
-    image: ghcr.io/brp-api/personen-mock:2.7.0-latest@sha256:d8baa99c89a18a6ea7fec5b9a41c32e520eefdfa362b48227c9cf6b222660dbf
+    image: ghcr.io/brp-api/personen-mock:2.7.0-latest@sha256:50c13464763660224867bd593012df51ef10e73ec83094c11786da330ee5915d
     environment:
       - ASPNETCORE_ENVIRONMENT=Release
       - ASPNETCORE_URLS=http://+:5010
