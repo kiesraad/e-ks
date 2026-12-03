@@ -66,9 +66,8 @@ impl PotentialProblems {
             | PotentialProblems::TooFewAuthorizedNames { .. } => NameAuthorisation::create_path()
                 .with_query_params(QueryParamState::redirect_to(FinalisePath.to_string()))
                 .to_string(),
-            PotentialProblems::TooManyAuthorizedNames { .. } => {
-                NameAuthorisation::list_path().to_string()
-            }
+            PotentialProblems::TooManyAuthorizedNames { .. }
+            | PotentialProblems::DuplicateLegalNames => NameAuthorisation::list_path().to_string(),
             _ => PoliticalGroup::update_path().to_string(),
         }
     }

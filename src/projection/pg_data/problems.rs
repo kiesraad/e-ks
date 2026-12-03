@@ -69,6 +69,9 @@ impl AllProblems {
                     list_designation,
                     name_authorisations.len(),
                 ));
+                general.extend(NameAuthorisation::get_duplicate_name_problem(
+                    name_authorisations.iter().copied(),
+                ));
                 let (problems, infos) = Self::find_name_authorisation_problems(name_authorisations);
                 info_problems.extend(infos);
                 problems
@@ -384,10 +387,12 @@ mod tests {
 
         let (problems, _) = AllProblems::find_general_problems(&store.snapshot());
 
-        assert_eq!(problems.general.len(), 1);
         assert_eq!(
-            problems.general[0],
-            PotentialProblems::TooManyAuthorizedNames { count: 1 }
+            problems.general,
+            vec![
+                PotentialProblems::TooManyAuthorizedNames { count: 1 },
+                PotentialProblems::DuplicateLegalNames,
+            ]
         );
 
         Ok(())
@@ -416,6 +421,37 @@ mod tests {
             problems.general[0],
             PotentialProblems::TooFewAuthorizedNames { count: 1 }
         );
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn combined_duplicate_statutory_names_warn_until_resolved() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        add_submitters(&store).await?;
+        let mut group = store.snapshot().get_political_group().clone();
+        group.list_designation = Some(ListDesignation::Combined {
+            registrations: Vec::new(),
+        });
+        group.update(&store).await?;
+
+        let first = sample_name_authorisation(NameAuthorisationId::new());
+        let mut second = sample_name_authorisation(NameAuthorisationId::new());
+        second.legal_name = first.legal_name.to_uppercase().parse().expect("legal name");
+        first.create(&store).await?;
+        second.create(&store).await?;
+
+        let (problems, _) = AllProblems::find_general_problems(&store.snapshot());
+        assert_eq!(
+            problems.general,
+            vec![PotentialProblems::DuplicateLegalNames]
+        );
+        assert_eq!(problems.general[0].severity(), Severity::Warn);
+
+        second.legal_name = "Another party".parse().expect("legal name");
+        second.update(&store).await?;
+        let (problems, _) = AllProblems::find_general_problems(&store.snapshot());
+        assert!(problems.general.is_empty());
 
         Ok(())
     }

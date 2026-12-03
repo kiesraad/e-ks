@@ -118,11 +118,15 @@ impl PoliticalGroupSteps {
                 .iter()
                 .map(PotentialProblems::severity)
                 .max();
+        let duplicate_severity = NameAuthorisation::get_duplicate_name_problem(name_authorisations)
+            .as_ref()
+            .map(PotentialProblems::severity);
 
         match name_authorisations
             .iter()
             .filter_map(|na| na.get_problems(()).highest_severity())
             .chain(size_severity)
+            .chain(duplicate_severity)
             .max()
         {
             None => "ok",

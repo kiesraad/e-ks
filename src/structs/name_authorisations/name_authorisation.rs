@@ -35,6 +35,17 @@ impl Problematic<()> for NameAuthorisation {
 }
 
 impl NameAuthorisation {
+    pub fn get_duplicate_name_problem<'a>(
+        name_authorisations: impl IntoIterator<Item = &'a Self>,
+    ) -> Option<PotentialProblems> {
+        let mut seen = std::collections::HashSet::new();
+        name_authorisations
+            .into_iter()
+            .filter(|na| !na.legal_name.is_empty())
+            .any(|na| !seen.insert(na.legal_name.to_lowercase()))
+            .then_some(PotentialProblems::DuplicateLegalNames)
+    }
+
     pub fn get_size_problems(
         list_designation: Option<ListDesignationKind>,
         name_authorisation_count: usize,

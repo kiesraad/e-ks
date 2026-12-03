@@ -4,6 +4,7 @@ candidate_too_young_long: kandidaat te jong om met verkiezing mee te doen
 candidates_with_problems: "{} kandidaten met problemen"
 candidates_with_problems_one: 1 kandidaat met problemen
 duplicate_districts: Dubbele kieskringen
+duplicate_legal_names: Dubbele statutaire namen
 incomplete_address: Adres onvolledig
 legend:
   error: Niet inleverbaar
