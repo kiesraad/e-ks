@@ -79,8 +79,7 @@ impl From<ListSubmitter> for ListSubmitterData {
     }
 }
 
-#[derive(Default, Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(test, derive(PartialEq))]
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ListSubmitter {
     pub id: ListSubmitterId,
     pub name: FullName,

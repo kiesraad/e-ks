@@ -11,8 +11,7 @@ use serde::{Deserialize, Serialize};
 
 id_newtype!(pub struct NameAuthorisationId);
 
-#[derive(Default, Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(test, derive(PartialEq))]
+#[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NameAuthorisation {
     pub id: NameAuthorisationId,
     pub name: FullName,

@@ -14,8 +14,8 @@ use crate::{
 pub struct PaperCorrectionsOverview {
     /// Lists first, then districts, then candidates; each in page order.
     pub items: Vec<PaperCorrection>,
-    /// Whether paper corrections also changed what the items do not show,
-    /// like a candidate's initials or the submitter's address.
+    /// Whether the corrected data differs from the import without an item to
+    /// show for it, like a candidate's initials or the submitter's address.
     pub has_other_corrections: bool,
 }
 
@@ -226,10 +226,9 @@ impl CsbStoreData {
         items.extend(diff.district_items());
         items.extend(diff.candidate_items());
 
-        // Corrections that cancel out, like a list added and deleted again,
-        // are still corrections.
-        let has_other_corrections =
-            self.has_paper_corrected_values() || (items.is_empty() && self.has_paper_corrections());
+        let has_other_corrections = items.is_empty()
+            && self.has_paper_corrections()
+            && self.pg(WithCorrections::None) != self.pg(WithCorrections::Paper);
 
         PaperCorrectionsOverview {
             items,
@@ -278,6 +277,24 @@ mod tests {
         let id = person.id;
         store.add_person(person);
         id
+    }
+
+    /// A store whose projections start out the same, as after an import.
+    fn imported_store() -> CsbStore {
+        let store = CsbStore::new_for_test();
+        let imported = store.snapshot().pg(WithCorrections::None).clone();
+        store.set_list_submitter(
+            WithCorrections::Paper,
+            imported.get_list_submitter().clone(),
+        );
+        store
+    }
+
+    async fn paper_correct(store: &CsbStore, event: PgEvent) {
+        store
+            .update(CsbAction::PaperCorrectedUpdate(Box::new(event)))
+            .await
+            .unwrap();
     }
 
     #[test]
@@ -450,8 +467,42 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_list_added_and_deleted_again_still_counts() {
-        let store = CsbStore::new_for_test();
+    async fn a_value_corrected_back_is_no_correction() {
+        let store = imported_store();
+        let person = sample_person(PersonId::new());
+        store.add_person(person.clone());
+        add_list(&store, &[ElectoralDistrict::Utrecht], &[person.id]);
+        let mut corrected = person.clone();
+        corrected.name.initials = Some("A.B.".parse().unwrap());
+        for person in [corrected, person] {
+            paper_correct(&store, PgEvent::UpdatePerson(Box::new(person))).await;
+        }
+
+        assert!(overview(&store).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_district_added_and_removed_again_is_no_correction() {
+        let store = imported_store();
+        let list = add_list(&store, &[ElectoralDistrict::Utrecht], &[]);
+        let added = BTreeSet::from([ElectoralDistrict::Utrecht, ElectoralDistrict::Drenthe]);
+        for electoral_districts in [added, list.electoral_districts] {
+            paper_correct(
+                &store,
+                PgEvent::UpdateCandidateListDistricts {
+                    list_id: list.id,
+                    electoral_districts,
+                },
+            )
+            .await;
+        }
+
+        assert!(overview(&store).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_list_added_and_deleted_again_is_no_correction() {
+        let store = imported_store();
         let list = sample_candidate_list(CandidateListId::new());
         for event in [
             PgEvent::CreateCandidateList(Box::new(list.clone())),
@@ -463,10 +514,7 @@ mod tests {
                 .unwrap();
         }
 
-        let overview = overview(&store);
-
-        assert!(overview.items.is_empty());
-        assert!(overview.has_other_corrections);
+        assert!(overview(&store).is_empty());
     }
 
     #[tokio::test]

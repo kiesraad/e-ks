@@ -66,13 +66,6 @@ impl CsbStoreData {
         self.paper_corrections().next().is_some()
     }
 
-    /// Whether paper corrections changed more than which lists, districts and
-    /// candidates there are: that much shows by comparing the projections.
-    pub fn has_paper_corrected_values(&self) -> bool {
-        self.paper_corrections()
-            .any(|event| !only_adds_or_removes(event))
-    }
-
     pub fn get_omission(&self, omission_id: OmissionId) -> Result<&Omission, AppError> {
         self.omissions
             .get(&omission_id)
@@ -408,22 +401,6 @@ impl CsbStoreData {
                 .retain(|candidate| !candidate.problems.is_empty());
             problems
         })
-    }
-}
-
-/// Whether an app event only adds or removes a list, district or candidate.
-fn only_adds_or_removes(event: &PgEvent) -> bool {
-    match event {
-        PgEvent::CreateCandidateList(_)
-        | PgEvent::DeleteCandidateList(_)
-        | PgEvent::UpdateCandidateListDistricts { .. }
-        | PgEvent::AddCandidateToCandidateList { .. }
-        | PgEvent::RemoveCandidateFromCandidateList { .. }
-        | PgEvent::CreatePerson(_)
-        | PgEvent::CreatePersonPersonalData { .. }
-        | PgEvent::DeletePerson { .. } => true,
-        PgEvent::ImportCandidates(import) => import.updated_persons.is_empty(),
-        _ => false,
     }
 }
 
