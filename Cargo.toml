@@ -119,7 +119,7 @@ syn = "3.0"
 
 [package]
 name = "eks"
-version = "1.0.0-alpha"
+version = "1.0.0-alpha.2"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
