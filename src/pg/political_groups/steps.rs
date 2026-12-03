@@ -118,7 +118,10 @@ impl PoliticalGroupSteps {
                 .iter()
                 .map(PotentialProblems::severity)
                 .max();
-        let duplicate_severity = NameAuthorisation::get_duplicate_name_problem(name_authorisations)
+
+        let duplicate_severity = (list_designation != Some(ListDesignationKind::Blank))
+            .then(|| NameAuthorisation::get_duplicate_name_problem(name_authorisations))
+            .flatten()
             .as_ref()
             .map(PotentialProblems::severity);
 
