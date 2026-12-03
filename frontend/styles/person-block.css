@@ -9,10 +9,18 @@ a.person-block {
   border: 1px solid var(--gray-200);
   border-radius: var(--rounded-default);
   padding: var(--space-6);
+  padding-right: var(--space-12);
   width: 100%;
   max-width: 32rem;
   color: var(--text-color-body);
   text-decoration: none;
+
+  /* Also clear the severity icon. */
+  &.info,
+  &.warning,
+  &.error {
+    padding-right: var(--space-24);
+  }
 
   &.info:after,
   &.warning:after,
