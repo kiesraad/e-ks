@@ -10,6 +10,7 @@
 
   td.drag-handle {
     width: 4rem;
+    min-width: 3rem;
     padding: 0;
     user-select: none;
 

@@ -145,8 +145,12 @@ header {
   a.back-nav {
     display: block;
     width: var(--container-size);
+    max-width: 100%;
     margin-bottom: var(--space-sm);
     color: var(--gray-600);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
     > * {
       vertical-align: middle;
@@ -214,6 +218,19 @@ header {
     h1 {
       display: flex;
       align-items: center;
+      overflow-wrap: anywhere;
+    }
+
+    /* Plain text titles are cut off after two lines. */
+    h1:not(:has(.button, .candidate-number)) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      /* Room for descenders, the line height is 1. */
+      padding-bottom: 0.1em;
+      margin-bottom: -0.1em;
     }
 
     h1 .button {
@@ -227,6 +244,7 @@ header {
 
     div:first-child {
       flex: 1;
+      min-width: 0;
     }
 
     .subtitle {
