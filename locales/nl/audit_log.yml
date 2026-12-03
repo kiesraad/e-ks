@@ -101,7 +101,7 @@ detail:
     empty: (leeg)
     omission_pending: In afwachting
 documents:
-  download_description: Wijzigingen die hierna zijn gemaakt zijn geen onderdeel van de documenten wanneer u ze hier download.
+  download_description: Wijzigingen die hierna zijn gemaakt zijn geen onderdeel van de documenten wanneer u ze hier downloadt.
   download_title: Download hier de documenten van het moment na deze wijziging
   no_download: In deze versie was het downloaden van documenten niet mogelijk.
 empty: Er zijn nog geen gebeurtenissen vastgelegd die voldoen aan de filter criteria.
