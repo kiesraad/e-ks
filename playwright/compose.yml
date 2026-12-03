@@ -52,7 +52,7 @@ services:
     networks: [pw_network]
 
   personen-mock:
-    image: ghcr.io/brp-api/personen-mock:2.7.0-latest@sha256:d8baa99c89a18a6ea7fec5b9a41c32e520eefdfa362b48227c9cf6b222660dbf
+    image: ghcr.io/brp-api/personen-mock:2.7.0-latest@sha256:50c13464763660224867bd593012df51ef10e73ec83094c11786da330ee5915d
     environment:
       ASPNETCORE_ENVIRONMENT: Release
       ASPNETCORE_URLS: http://+:5010
