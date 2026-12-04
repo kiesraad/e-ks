@@ -199,8 +199,8 @@ pub mod tests {
         assert_eq!(
             seen,
             vec![
+                Some("Kandidaat en gemachtigde"),
                 Some("Handtekeningen en ID bewijzen"),
-                Some("Over kandidaat en gemachtigde"),
                 Some("Datum ondertekening en kandidatenlijst"),
             ]
         );
