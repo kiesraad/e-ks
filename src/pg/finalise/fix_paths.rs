@@ -66,9 +66,8 @@ impl PotentialProblems {
             | PotentialProblems::TooFewAuthorizedNames { .. } => NameAuthorisation::create_path()
                 .with_query_params(QueryParamState::redirect_to(FinalisePath.to_string()))
                 .to_string(),
-            PotentialProblems::TooManyAuthorizedNames { .. } => {
-                NameAuthorisation::list_path().to_string()
-            }
+            PotentialProblems::TooManyAuthorizedNames { .. }
+            | PotentialProblems::DuplicateLegalNames => NameAuthorisation::list_path().to_string(),
             _ => PoliticalGroup::update_path().to_string(),
         }
     }
@@ -81,6 +80,9 @@ impl EntityInfoProblems {
                 ListSubmitter::substitute_create_path()
                     .with_query_params(QueryParamState::redirect_to(FinalisePath.to_string()))
                     .to_string()
+            }
+            EntityInfoProblems::AnyProblem(InfoProblems::PossibleDuplicateSubstituteSubmitters) => {
+                ListSubmitter::view_path().to_string()
             }
             EntityInfoProblems::AnyProblem(InfoProblems::NoListDesignation) => {
                 ListDesignation::update_path().to_string()
@@ -123,6 +125,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[expect(clippy::too_many_lines)]
     fn entity_info_fix_paths_lead_to_the_expected_destinations() {
         use EntityInfoProblems::{
             AnyProblem, NameAuthorisation, Person, Submitter, SubstituteSubmitter,
@@ -140,6 +143,10 @@ mod tests {
             (
                 from_finalise(ListSubmitter::substitute_create_path()),
                 AnyProblem(InfoProblems::NoSubstituteSubmitter),
+            ),
+            (
+                ListSubmitter::view_path().to_string(),
+                AnyProblem(InfoProblems::PossibleDuplicateSubstituteSubmitters),
             ),
             (
                 ListDesignation::update_path().to_string(),

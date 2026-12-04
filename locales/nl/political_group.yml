@@ -16,6 +16,8 @@ basic_information_political_group: Gegevens politieke groepering
 blank_list_warning: U gebruikt een blanco lijst. Wijzigingen die u hier maakt hebben geen effect.
 delete_name_authorisation_warning_text: Weet u zeker dat u dit wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.
 delete_substitute_submitter_warning_text: Weet u zeker dat u deze vervanger voor het herstel van verzuimen wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.
+duplicate_legal_names_warning: Dezelfde statutaire naam is meer dan één keer ingevoerd. Controleer de namen en verbeter of verwijder de dubbele namen.
+duplicate_substitute_submitters_warning: Meerdere vervangers voor het herstel van verzuimen hebben dezelfde naam. Controleer of dezelfde persoon meer dan één keer is ingevoerd en verbeter of verwijder dubbele invoer.
 edit_legal_name: Statutaire naam en gemachtigde aanpassen
 edit_list_submitter: Gegevens lijstinleveraar aanpassen
 edit_substitute_submitter: Gegevens vervangers voor het herstel van verzuimen aanpassen

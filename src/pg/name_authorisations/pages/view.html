@@ -28,6 +28,9 @@
           {% endif %}
         </p>
       {% endif %}
+      {% if !steps.is_blank() && let Some(problem) = duplicate_name_problem %}
+        <p class="alert alert-{{ problem.severity().class() }}">{{ "political_group.duplicate_legal_names_warning"|trans }}</p>
+      {% endif %}
       <div class="card card-plain submitters-card">
         <div class="submitters">
           {% if name_authorisations.is_empty() %}

@@ -69,6 +69,9 @@ impl AllProblems {
                     list_designation,
                     name_authorisations.len(),
                 ));
+                general.extend(NameAuthorisation::get_duplicate_name_problem(
+                    name_authorisations.iter().copied(),
+                ));
                 let (problems, infos) = Self::find_name_authorisation_problems(name_authorisations);
                 info_problems.extend(infos);
                 problems
@@ -77,6 +80,10 @@ impl AllProblems {
 
         let list_submitter =
             Self::find_list_submitter_problems(data, &mut general, &mut info_problems);
+        info_problems.extend(
+            ListSubmitter::get_duplicate_substitute_problem(data.get_substitute_submitters())
+                .map(EntityInfoProblems::AnyProblem),
+        );
         let substitute_submitters =
             Self::find_substitute_submitter_problems(data, &mut info_problems);
 
@@ -309,6 +316,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn duplicate_substitute_submitters_warn_until_resolved() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        add_submitters(&store).await?;
+        let (_, infos) = AllProblems::find_general_problems(&store.snapshot());
+        let problem =
+            EntityInfoProblems::AnyProblem(InfoProblems::PossibleDuplicateSubstituteSubmitters);
+        assert!(!infos.contains(&problem));
+
+        let mut second = sample_list_submitter(ListSubmitterId::new());
+        second.create_substitute(&store).await?;
+        let all = AllProblems::find_all(&store.snapshot(), store.election)?;
+        assert!(all.info_problems.contains(&problem));
+        assert_eq!(problem.severity(), Severity::Info);
+
+        second.name.initials = Some("A.B.".parse().expect("initials"));
+        second.update_substitute(&store).await?;
+        let (_, infos) = AllProblems::find_general_problems(&store.snapshot());
+        assert!(!infos.contains(&problem));
+        Ok(())
+    }
+
+    #[tokio::test]
     async fn candidate_problems_propagate_to_list_but_not_on_finalise() -> Result<(), AppError> {
         let store = PgStore::new_for_test();
         let mut person = sample_person(PersonId::new());
@@ -384,10 +413,12 @@ mod tests {
 
         let (problems, _) = AllProblems::find_general_problems(&store.snapshot());
 
-        assert_eq!(problems.general.len(), 1);
         assert_eq!(
-            problems.general[0],
-            PotentialProblems::TooManyAuthorizedNames { count: 1 }
+            problems.general,
+            vec![
+                PotentialProblems::TooManyAuthorizedNames { count: 1 },
+                PotentialProblems::DuplicateLegalNames,
+            ]
         );
 
         Ok(())
@@ -416,6 +447,37 @@ mod tests {
             problems.general[0],
             PotentialProblems::TooFewAuthorizedNames { count: 1 }
         );
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn combined_duplicate_statutory_names_warn_until_resolved() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        add_submitters(&store).await?;
+        let mut group = store.snapshot().get_political_group().clone();
+        group.list_designation = Some(ListDesignation::Combined {
+            registrations: Vec::new(),
+        });
+        group.update(&store).await?;
+
+        let first = sample_name_authorisation(NameAuthorisationId::new());
+        let mut second = sample_name_authorisation(NameAuthorisationId::new());
+        second.legal_name = first.legal_name.to_uppercase().parse().expect("legal name");
+        first.create(&store).await?;
+        second.create(&store).await?;
+
+        let (problems, _) = AllProblems::find_general_problems(&store.snapshot());
+        assert_eq!(
+            problems.general,
+            vec![PotentialProblems::DuplicateLegalNames]
+        );
+        assert_eq!(problems.general[0].severity(), Severity::Warn);
+
+        second.legal_name = "Another party".parse().expect("legal name");
+        second.update(&store).await?;
+        let (problems, _) = AllProblems::find_general_problems(&store.snapshot());
+        assert!(problems.general.is_empty());
 
         Ok(())
     }

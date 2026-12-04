@@ -3,8 +3,8 @@ use crate::{
     structs::{
         audit_log::audit_fields,
         common::{
-            Address, CountryCode, FullName, InternationalAddress, InternationalPostalCode,
-            PostalCode, Problematic, Problems, Severity,
+            Address, CountryCode, FullName, InfoProblems, InternationalAddress,
+            InternationalPostalCode, PostalCode, Problematic, Problems, Severity,
         },
     },
     trans,
@@ -112,6 +112,23 @@ impl Problematic<SubmitterRole> for ListSubmitter {
 }
 
 impl ListSubmitter {
+    pub fn get_duplicate_substitute_problem(substitutes: &[Self]) -> Option<InfoProblems> {
+        let mut seen = std::collections::HashSet::new();
+        substitutes
+            .iter()
+            .filter(|ss| !ss.name.last_name.is_empty())
+            .any(|ss| {
+                !seen.insert((
+                    ss.name
+                        .initials
+                        .as_ref()
+                        .map(|initials| initials.to_lowercase()),
+                    ss.name.last_name_with_prefix().to_lowercase(),
+                ))
+            })
+            .then_some(InfoProblems::PossibleDuplicateSubstituteSubmitters)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.name.is_empty() && self.address.is_empty()
     }
@@ -196,6 +213,34 @@ mod tests {
             },
             address: Address::Dutch(crate::structs::common::DutchAddress::default()),
         }
+    }
+
+    #[test]
+    fn duplicate_substitutes_match_name_details_case_insensitively() {
+        let mut first = crate::test_utils::sample_list_submitter(ListSubmitterId::new());
+        let mut second = first.clone();
+        second.id = ListSubmitterId::new();
+        first.name.last_name = "Bos".parse().expect("last name");
+        second.name.last_name = "BOS".parse().expect("last name");
+        second.address = Address::default();
+
+        assert_eq!(
+            ListSubmitter::get_duplicate_substitute_problem(&[first.clone(), second.clone()]),
+            Some(InfoProblems::PossibleDuplicateSubstituteSubmitters)
+        );
+
+        second.name.initials = Some("A.B.".parse().expect("initials"));
+        assert_eq!(
+            ListSubmitter::get_duplicate_substitute_problem(&[first, second]),
+            None
+        );
+        assert_eq!(
+            ListSubmitter::get_duplicate_substitute_problem(&[
+                ListSubmitter::default(),
+                ListSubmitter::default()
+            ]),
+            None
+        );
     }
 
     #[test]

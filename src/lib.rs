@@ -138,7 +138,8 @@ pub(crate) use core::{
     ElectoralDistrict, HtmlTemplate, Locale, LocaleValues, Province, RateLimit, RateLimits, Scope,
     WaterCouncil,
     constants::{
-        self, MAX_CANDIDATE_LISTS, MAX_CANDIDATES, MAX_PERSONS, MAX_SUBSTITUTE_SUBMITTERS,
+        self, MAX_CANDIDATE_LISTS, MAX_CANDIDATES, MAX_NAME_AUTHORISATIONS, MAX_PERSONS,
+        MAX_SUBSTITUTE_SUBMITTERS,
     },
     http_trace, translate,
 };

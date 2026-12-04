@@ -100,6 +100,7 @@ pub enum PotentialProblems {
 
     // political group
     NoLegalName,
+    DuplicateLegalNames,
     NoAppellation,
     NoAuthorisedAgent,
     NoListSubmitter,
@@ -211,6 +212,9 @@ impl PotentialProblems {
 
             // political group
             PotentialProblems::NoLegalName => trans!("problems.no_legal_name", *locale),
+            PotentialProblems::DuplicateLegalNames => {
+                trans!("problems.duplicate_legal_names", *locale)
+            }
             PotentialProblems::NoAppellation => trans!("problems.no_appellation", *locale),
             PotentialProblems::NoListSubmitter => trans!("problems.no_list_submitter", *locale),
             PotentialProblems::NoAuthorisedAgent => trans!("problems.no_authorised_agent", *locale),
@@ -275,6 +279,7 @@ impl PotentialProblems {
 
             // political group
             PotentialProblems::NoLegalName => Severity::Warn,
+            PotentialProblems::DuplicateLegalNames => Severity::Warn,
             PotentialProblems::NoAppellation => Severity::Error,
             PotentialProblems::NoListSubmitter => Severity::Error,
             PotentialProblems::NoAuthorisedAgent => Severity::Warn,
@@ -310,6 +315,7 @@ impl PotentialProblems {
 pub enum InfoProblems {
     NoPreviousElectionResults,
     NoSubstituteSubmitter,
+    PossibleDuplicateSubstituteSubmitters,
     NoListDesignation,
     VeryOldDateOfBirth,
     NoInitials,
@@ -331,6 +337,9 @@ impl InfoProblems {
             }
             InfoProblems::NoSubstituteSubmitter => {
                 trans!("problems.no_substitute_submitter", *locale)
+            }
+            InfoProblems::PossibleDuplicateSubstituteSubmitters => {
+                trans!("problems.possible_duplicate_substitute_submitters", *locale)
             }
             InfoProblems::NoListDesignation => trans!("problems.no_designation_type", *locale),
             InfoProblems::NoPreviousElectionResults => {

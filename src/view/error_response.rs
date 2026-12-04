@@ -70,6 +70,9 @@ enum LocalisedMessage {
     SubstituteSubmitters {
         max: usize,
     },
+    NameAuthorisations {
+        max: usize,
+    },
     DuplicateCandidate,
     CandidateSetChanged,
     NotDownloadable,
@@ -88,6 +91,9 @@ impl LocalisedMessage {
             AppError::TooManyCandidateLists { max } => Some(Self::CandidateLists { max: *max }),
             AppError::TooManySubstituteSubmitters { max } => {
                 Some(Self::SubstituteSubmitters { max: *max })
+            }
+            AppError::TooManyNameAuthorisations { max } => {
+                Some(Self::NameAuthorisations { max: *max })
             }
             AppError::DuplicateCandidate => Some(Self::DuplicateCandidate),
             AppError::CandidateSetChanged => Some(Self::CandidateSetChanged),
@@ -117,6 +123,10 @@ impl LocalisedMessage {
                 "common.rate_limit.substitute_submitters_title",
                 locale
             )),
+            Self::NameAuthorisations { .. } => Some(trans!(
+                "common.rate_limit.name_authorisations_title",
+                locale
+            )),
             Self::Conflict => Some(trans!("common.request_error.conflict_title", locale)),
             Self::InvalidRequest => Some(trans!("common.request_error.invalid_title", locale)),
             Self::DuplicateCandidate | Self::CandidateSetChanged | Self::NotDownloadable => None,
@@ -137,6 +147,9 @@ impl LocalisedMessage {
                 locale,
                 max
             ),
+            Self::NameAuthorisations { max } => {
+                trans!("common.rate_limit.name_authorisations_message", locale, max)
+            }
             Self::Conflict => trans!("common.request_error.conflict_message", locale),
             Self::InvalidRequest => trans!("common.request_error.invalid_message", locale),
             Self::DuplicateCandidate => {
@@ -274,6 +287,7 @@ impl ErrorResponse {
             | AppError::TooManyPersons { .. }
             | AppError::TooManyCandidateLists { .. }
             | AppError::TooManySubstituteSubmitters { .. }
+            | AppError::TooManyNameAuthorisations { .. }
             | AppError::DuplicateCandidate
             | AppError::CandidateSetChanged
             | AppError::NotDownloadable
@@ -385,6 +399,7 @@ fn message_is_safe_to_log(err: &AppError) -> bool {
             | AppError::TooManyPersons { .. }
             | AppError::TooManyCandidateLists { .. }
             | AppError::TooManySubstituteSubmitters { .. }
+            | AppError::TooManyNameAuthorisations { .. }
             | AppError::DuplicateCandidate
             | AppError::CandidateSetChanged
             | AppError::NotDownloadable

@@ -80,6 +80,12 @@ pub enum AppError {
         max: usize,
     },
 
+    /// A write would take the stream past the maximum number of name
+    /// authorisations it may hold. Carries the limit that was exceeded.
+    TooManyNameAuthorisations {
+        max: usize,
+    },
+
     /// A person appears more than once on a candidate list.
     DuplicateCandidate,
 
@@ -143,6 +149,7 @@ impl Display for AppError {
             AppError::TooManySubstituteSubmitters { max } => {
                 held_at_most(f, *max, "substitute submitters")
             }
+            AppError::TooManyNameAuthorisations { max } => held_at_most(f, *max, "statutory names"),
             AppError::DuplicateCandidate => write!(f, "Person appears twice on a candidate list"),
             AppError::CandidateSetChanged => write!(f, "Reorder changed the set of candidates"),
             AppError::NotDownloadable => write!(f, "Submission has errors, documents withheld"),

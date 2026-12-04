@@ -4,6 +4,7 @@ candidate_too_young_long: kandidaat te jong om met verkiezing mee te doen
 candidates_with_problems: "{} kandidaten met problemen"
 candidates_with_problems_one: 1 kandidaat met problemen
 duplicate_districts: Dubbele kieskringen
+duplicate_legal_names: Dubbele statutaire namen
 incomplete_address: Adres onvolledig
 legend:
   error: Niet inleverbaar
@@ -32,6 +33,7 @@ no_representative: Geen gemachtigde
 no_substitute_submitter: Geen vervanger voor het herstel van verzuimen
 position_warning: "Meer dan {} kandidaten op de lijst"
 possible_duplicate_person: Mogelijk dubbel ingevoerd
+possible_duplicate_substitute_submitters: Mogelijk dubbele vervangers
 representative: Gemachtigde
 too_few_authorized_names: "{} statutaire namen te weinig"
 too_few_authorized_names_one: 1 statutaire naam te weinig
