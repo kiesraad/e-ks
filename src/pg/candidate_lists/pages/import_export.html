@@ -14,7 +14,7 @@
              required />
     </p>
     {% if !import_errors.is_empty() %}
-      <h4 class="warning-text">{{ "candidate_list.import_export.import_failed"|trans }}</h4>
+      <h4 class="warning-text mb-md">{{ "candidate_list.import_export.import_failed"|trans }}</h4>
       {% for error in import_errors %}<div class="alert alert-warning">{{ error }}</div>{% endfor %}
     {% endif %}
     <div class="mb-xl">
