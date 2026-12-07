@@ -196,7 +196,6 @@ reqwest = { workspace = true, features = ["form", "rustls"] }
 rustls = { workspace = true, optional = true }
 secrecy = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
-serde_bytes = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { workspace = true }
 serde_urlencoded = { workspace = true }
@@ -211,7 +210,6 @@ tower-http = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["fmt", "json"] }
 url = { workspace = true }
-urlencoding = { workspace = true }
 uuid = { workspace = true }
 validate = { path = "validate" }
 x509-parser = { workspace = true, optional = true }
@@ -226,6 +224,8 @@ eks-locales = { workspace = true }
 futures-lite = { workspace = true }
 tower = { workspace = true }
 tracing-test = { workspace = true }
+serde_bytes = { workspace = true }
+urlencoding = { workspace = true }
 reqwest = { workspace = true, features = ["rustls"] }
 
 [lints]
