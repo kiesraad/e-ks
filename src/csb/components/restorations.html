@@ -131,8 +131,10 @@
       {% else %}
         <span class="restoration-tag{% if !row.omission.recoverable %} restoration-tag-unrecoverable{% endif %}">{{ row.omission.title }}</span>
       {% endif %}
-      {% if !per_part %}{{ districts_line(row.omission.electoral_districts(election) ) }}{% endif %}
-      {% if scope_list.is_empty() && lists.len() == 1 %}{{ lists_line(political_group, lists) }}{% endif %}
+      {% if !per_part %}
+        {{ districts_line(row.omission.electoral_districts(election) ) }}
+        {% if scope_list.is_empty() && lists.len() == 1 %}{{ lists_line(political_group, lists) }}{% endif %}
+      {% endif %}
       <p>{{ row.omission.description }}</p>
     </div>
     {{ status_control(political_group, row, redirect, scope_list) }}
