@@ -1,4 +1,14 @@
+header nav:has(.breadcrumbs) {
+  min-width: 0;
+}
+
 .breadcrumbs {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--blue-500) transparent;
+  scrollbar-width: thin;
+
   > :last-child:has(a) {
     --header-item-indicator-opacity: 1;
     --header-item-indicator-bg: var(--blue-600);
@@ -10,6 +20,10 @@
   a {
     padding-left: 0;
     border-inline-end: none;
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   .breadcrumb > ::before {
@@ -343,6 +357,7 @@
     h4 {
       font-size: var(--font-size-md);
       margin: 0;
+      overflow-wrap: anywhere;
     }
   }
 

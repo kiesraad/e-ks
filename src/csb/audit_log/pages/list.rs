@@ -1,5 +1,9 @@
+use std::str::FromStr;
+
 use askama::Template;
 use axum::{extract::State, response::IntoResponse};
+
+use validate::Validate;
 
 use crate::{
     AppError, AppRequestState, Context, CsbContext, CsbMainStore, Event, HtmlTemplate, Locale,
@@ -10,10 +14,14 @@ use crate::{
         structs::CsbAuditLogEntry,
     },
     filters,
+    form::{FormData, ValidationError},
     pagination::Pagination,
     projection::CsbStream,
     store::{StoreData, StoreEvent},
-    structs::audit_log::{AuditEvent, EventTypeCategory, SubjectLinks},
+    structs::{
+        audit_log::{AuditEvent, EventTypeCategory, SubjectLinks},
+        common::AuditLogSearch,
+    },
     trans,
     utils::filter_query_suffix,
 };
@@ -107,20 +115,44 @@ pub const EVENT_TYPES_BY_CATEGORY: &[EventTypeCategory] = &[
 ];
 
 /// Filters for the CSB audit log list view.
-#[derive(Debug, Default, Clone, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Default, Clone, serde::Deserialize, serde::Serialize, Validate)]
+#[validate(target = "CsbAuditLogFilterTarget")]
 pub struct CsbAuditLogFilter {
     /// The stream can be:
-    /// - `None` to show the CSB main stream
+    /// - empty to show the CSB main stream
     /// - a UUID string to show that import stream
+    #[validate(parse = "StreamId", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub stream: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub stream: String,
+    #[validate(parse = "CsbAuditLogEventType", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub event_type: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub event_type: String,
+    #[validate(parse = "AuditLogSearch", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub search: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub search: String,
+}
+
+/// The validated [`CsbAuditLogFilter`].
+#[derive(Default, Clone)]
+pub struct CsbAuditLogFilterTarget {
+    stream: Option<StreamId>,
+    event_type: Option<CsbAuditLogEventType>,
+    search: Option<AuditLogSearch>,
+}
+
+/// A category or event type offered by [`EVENT_TYPES_BY_CATEGORY`].
+#[derive(Clone, Copy)]
+pub struct CsbAuditLogEventType(&'static str);
+
+impl FromStr for CsbAuditLogEventType {
+    type Err = ValidationError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        EventTypeCategory::find_key(EVENT_TYPES_BY_CATEGORY, value).map(Self)
+    }
 }
 
 impl CsbAuditLogFilter {
@@ -129,9 +161,7 @@ impl CsbAuditLogFilter {
     }
 
     pub fn is_active(&self) -> bool {
-        self.stream.as_deref().is_some_and(|s| !s.is_empty())
-            || self.event_type.as_deref().is_some_and(|s| !s.is_empty())
-            || self.search.as_deref().is_some_and(|s| !s.is_empty())
+        !self.stream.is_empty() || !self.event_type.is_empty() || !self.search.is_empty()
     }
 }
 
@@ -140,7 +170,7 @@ impl CsbAuditLogFilter {
 struct CsbAuditLogTemplate {
     entries: Vec<CsbAuditLogEntry>,
     pagination: crate::pagination::PaginationInfo,
-    filter: CsbAuditLogFilter,
+    filter: FormData<CsbAuditLogFilter>,
     /// Import streams available for filtering: (stream_id, label).
     import_streams: Vec<(StreamId, String)>,
     event_types_by_category: &'static [EventTypeCategory],
@@ -175,15 +205,14 @@ fn collect_entries(
     import_stores: &[CsbStream],
     pre_submission_stores: &[CsbStream],
     main_store: &CsbMainStore,
-    filter: &CsbAuditLogFilter,
+    filter: &CsbAuditLogFilterTarget,
     locale: Locale,
+    redirect_to: &str,
 ) -> Result<Vec<CsbAuditLogEntry>, AppError> {
-    let active_stream = filter.stream.as_deref().filter(|s| !s.is_empty());
-    let active_event_type = filter.event_type.as_deref().filter(|s| !s.is_empty());
-    let active_search = filter.search.as_deref().filter(|s| !s.is_empty());
+    let active_event_type = filter.event_type.map(|event_type| event_type.0);
+    let active_search = filter.search.as_deref().map(String::as_str);
 
-    let entries = if let Some(stream_id) = active_stream {
-        let stream_id = stream_id.parse().map_err(|_| AppError::GenericNotFound)?;
+    let entries = if let Some(stream_id) = filter.stream {
         let links = CsbStreamLinks::find(import_stores, pre_submission_stores, stream_id)?;
         filter_events(
             links.data.events().iter(),
@@ -200,6 +229,7 @@ fn collect_entries(
             store: main_store,
             streams: import_stores,
             locale,
+            redirect_to,
         };
         let data = main_store.snapshot();
         filter_events(
@@ -252,20 +282,30 @@ pub async fn csb_audit_log<S: AppRequestState>(
         .await?;
 
     let import_stream_labels = stream_labels(&import_stores, &pre_submission_stores, locale);
-    let all_entries = collect_entries(
-        &import_stores,
-        &pre_submission_stores,
-        &main_store,
-        &filter,
-        locale,
-    )?;
-
-    let total = all_entries.len();
     let pagination = Pagination {
         per_page: PER_PAGE,
         ..pagination
-    }
-    .set_total(total);
+    };
+    let filter_suffix = filter.as_query_suffix();
+    let requested_url = format!("{CsbAuditLogPath}{}{filter_suffix}", pagination.as_query());
+
+    // An invalid filter matches nothing; the form shows what is wrong with it.
+    let (all_entries, filter) = match filter.clone().validate_create() {
+        Ok(valid) => (
+            collect_entries(
+                &import_stores,
+                &pre_submission_stores,
+                &main_store,
+                &valid,
+                locale,
+                &requested_url,
+            )?,
+            FormData::new_with_data(filter),
+        ),
+        Err(form) => (Vec::new(), form),
+    };
+
+    let pagination = pagination.set_total(all_entries.len());
 
     let entries = all_entries
         .into_iter()
@@ -274,10 +314,8 @@ pub async fn csb_audit_log<S: AppRequestState>(
         .collect();
 
     let return_url = format!(
-        "{}{}{}",
-        CsbAuditLogPath,
-        pagination.url(pagination.page, pagination.per_page),
-        filter.as_query_suffix()
+        "{CsbAuditLogPath}{}{filter_suffix}",
+        pagination.url(pagination.page, pagination.per_page)
     );
 
     Ok(HtmlTemplate(
@@ -394,8 +432,8 @@ mod tests {
             CsbMainStore::new_for_test(),
             state,
             Query(CsbAuditLogFilter {
-                stream: Some(stream_id.to_string()),
-                event_type: Some("brp_lookup".to_string()),
+                stream: stream_id.to_string(),
+                event_type: "brp_lookup".to_string(),
                 ..Default::default()
             }),
         )
@@ -427,7 +465,7 @@ mod tests {
             CsbMainStore::new_for_test(),
             state,
             Query(CsbAuditLogFilter {
-                stream: Some(stream_id.to_string()),
+                stream: stream_id.to_string(),
                 ..Default::default()
             }),
         )
@@ -462,7 +500,7 @@ mod tests {
             CsbMainStore::new_for_test(),
             state,
             Query(CsbAuditLogFilter {
-                stream: Some(import_stream_id.to_string()),
+                stream: import_stream_id.to_string(),
                 ..Default::default()
             }),
         )
@@ -505,7 +543,7 @@ mod tests {
             CsbMainStore::new_for_test(),
             state,
             Query(CsbAuditLogFilter {
-                stream: Some(import_stream_id.to_string()),
+                stream: import_stream_id.to_string(),
                 ..Default::default()
             }),
         )
@@ -562,7 +600,7 @@ mod tests {
         let body = response_body_string(response).await;
         assert!(body.contains("<table"));
         assert!(body.contains("<td>Signed in</td>"));
-        assert!(body.contains("<td>Main CSB stream</td>"));
+        assert!(body.contains("<td class=\"break-anywhere\">Main CSB stream</td>"));
         assert!(!body.contains("<td>Set finished state</td>"));
 
         Ok(())
@@ -586,7 +624,7 @@ mod tests {
             main_store,
             state,
             Query(CsbAuditLogFilter {
-                stream: Some(import_stream_id.to_string()),
+                stream: import_stream_id.to_string(),
                 ..Default::default()
             }),
         )
@@ -617,8 +655,8 @@ mod tests {
             main_store,
             state,
             Query(CsbAuditLogFilter {
-                stream: Some(import_stream_id.to_string()),
-                event_type: Some("set_finished".to_string()),
+                stream: import_stream_id.to_string(),
+                event_type: "set_finished".to_string(),
                 ..Default::default()
             }),
         )
@@ -648,7 +686,7 @@ mod tests {
             main_store,
             state,
             Query(CsbAuditLogFilter {
-                search: Some("Developer".to_string()),
+                search: "Developer".to_string(),
                 ..Default::default()
             }),
         )
@@ -657,6 +695,36 @@ mod tests {
         let body = response_body_string(response).await;
         assert!(body.contains("<td>Signed in</td>"));
         assert!(!body.contains("<td>Set finished state</td>"));
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn an_invalid_filter_shows_an_error_and_no_entries() -> Result<(), AppError> {
+        for filter in [
+            CsbAuditLogFilter {
+                search: "a".repeat(201),
+                ..Default::default()
+            },
+            CsbAuditLogFilter {
+                stream: "not-a-stream".to_string(),
+                ..Default::default()
+            },
+            CsbAuditLogFilter {
+                event_type: "not_an_event_type".to_string(),
+                ..Default::default()
+            },
+        ] {
+            let main_store = CsbMainStore::new_for_test();
+            main_store.update(CsbMainAction::Login).await?;
+
+            let response = call(main_store, AppState::new_for_tests().await, Query(filter)).await?;
+
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = response_body_string(response).await;
+            assert!(body.contains(r#"<span class="error">"#));
+            assert!(!body.contains("<td>Signed in</td>"));
+        }
 
         Ok(())
     }
@@ -676,7 +744,7 @@ mod tests {
             main_store,
             state,
             Query(CsbAuditLogFilter {
-                event_type: Some("system".to_string()),
+                event_type: "system".to_string(),
                 ..Default::default()
             }),
         )
@@ -696,7 +764,7 @@ mod tests {
             main_store,
             AppState::new_for_tests().await,
             Query(CsbAuditLogFilter {
-                event_type: Some("login".to_string()),
+                event_type: "login".to_string(),
                 ..Default::default()
             }),
         )

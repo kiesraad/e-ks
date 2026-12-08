@@ -20,7 +20,7 @@
   {% if let Some(objection) = objection %}
     <button type="submit"
             class="button tertiary-destructive icon-trash lg mt-md"
-            formaction="{{ objection.delete_path() }}"
+            formaction="{{ overlay.forward(objection.delete_path() ) }}"
             name="action">{{ "action.delete"|trans }}</button>
   {% endif %}
 {% endblock %}

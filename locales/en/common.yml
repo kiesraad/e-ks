@@ -55,6 +55,8 @@ rate_limit:
   cap_message: "The maximum number of changes for this account has been reached. You can still view everything you entered, but no new changes can be saved."
   downloads_message: Too many downloads in a short time. Please wait a while before trying again.
   events_message: Too many changes in a short time. Please wait a while before trying again.
+  name_authorisations_message: "This account already holds the maximum of {} statutory names. Remove statutory names you no longer need before adding new ones."
+  name_authorisations_title: Maximum number of statutory names reached
   persons_message: "This account already holds the maximum of {} persons. Remove persons you no longer need before adding new ones."
   persons_title: Maximum number of persons reached
   substitute_submitters_message: "This account already holds the maximum of {} substitute submitters. Remove substitutes you no longer need before adding new ones."

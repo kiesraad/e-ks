@@ -14,7 +14,6 @@ mod storage_url;
 
 pub mod bag;
 pub mod locality_aliases;
-pub mod no_cache_headers;
 pub mod pagination;
 pub mod transparent_string;
 

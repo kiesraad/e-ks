@@ -97,7 +97,7 @@
                   {{ paper_corrected::position_badge(candidate.position, "") }}
                 {% endif %}
               </td>
-              <td>
+              <td class="break-anywhere">
                 {% if political_group.mode.is_recovery() && candidate.is_scrapped %}
                   <s class="imported-value">
                   {% endif %}
@@ -112,7 +112,7 @@
                   <span class="restoration-tag restoration-tag-scrapped">{{ "csb.recovery.scrapped"|trans }}</span>
                 {% endif %}
               </td>
-              <td>
+              <td class="break-anywhere">
                 {% if candidate.residence.differs() || candidate.residence.csb_corrected.is_some() %}
                   {{ paper_corrected::value(candidate.residence) }}
                 {% else %}

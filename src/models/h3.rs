@@ -11,7 +11,11 @@ use super::{
     layout::h_document,
     markdown::{filters, model_template},
 };
-use crate::{AppError, core::ModelLocale, structs::list_designation::ListDesignation};
+use crate::{
+    AppError,
+    core::{DownloadFileName, FileType, ModelLocale},
+    structs::list_designation::ListDesignation,
+};
 
 #[derive(Debug)]
 pub struct H3 {
@@ -38,17 +42,13 @@ impl Pdf for H3 {
         }
     }
 
-    fn filename(&self) -> String {
-        match (self.common.locale, &self.list_designation) {
-            (ModelLocale::Nl, ListDesignation::Combined { .. }) => {
-                "h3-2-samengevoegde-aanduiding.pdf"
-            }
-            (ModelLocale::Fry, ListDesignation::Combined { .. }) => {
-                "h3-2-gearfoege-oantsjutting.pdf"
-            }
-            (ModelLocale::Nl, _) => "h3-1-aanduiding.pdf",
-            (ModelLocale::Fry, _) => "h3-1-oantsjutting.pdf",
-        }
-        .to_string()
+    fn filename(&self) -> DownloadFileName {
+        let stem = match (self.common.locale, &self.list_designation) {
+            (ModelLocale::Nl, ListDesignation::Combined { .. }) => "h3-2-samengevoegde-aanduiding",
+            (ModelLocale::Fry, ListDesignation::Combined { .. }) => "h3-2-gearfoege-oantsjutting",
+            (ModelLocale::Nl, _) => "h3-1-aanduiding",
+            (ModelLocale::Fry, _) => "h3-1-oantsjutting",
+        };
+        DownloadFileName::new(stem, FileType::Pdf)
     }
 }

@@ -147,6 +147,10 @@
   border-left: none;
   border-bottom: 4px solid var(--alert-border-color);
 
+  > div {
+    min-width: 0;
+  }
+
   form {
     flex-shrink: 0;
     margin-left: var(--space-4);

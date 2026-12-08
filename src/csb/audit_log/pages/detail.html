@@ -22,15 +22,7 @@
       <dd>
         {{ detail.entry.user }}
       </dd>
-      {% if !detail.details.is_empty() %}
-        <dt>{{ "audit_log.fields.details"|trans }}</dt>
-        <dd>
-          <pre>{{ detail.details }}</pre>
-        </dd>
-      {% endif %}
-      {% if let Some(subject) = detail.entry.subject %}
-        {{ subject_id::subject_rows(subject) }}
-      {% endif %}
+      {{ subject_id::subject_rows(detail.entry.subject, detail.details, preformatted=true) }}
       {% for fact in detail.facts %}
         <dt>{{ fact.label }}</dt>
         <dd>

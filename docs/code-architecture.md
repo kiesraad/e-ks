@@ -431,6 +431,13 @@ to the CSB stream. The source political group's stream is never touched, and
 the finalise/document-generation routes are blocked: the documents were
 already handed in on paper.
 
+After every event the projection drops what a paper correction left dangling
+(`src/projection/csb_data/integrity.rs`): omissions are narrowed to the
+lists, candidates and districts that still exist, and committee corrections
+that no longer change anything are removed. Undoing the paper correction does
+not restore them. A paper correction is refused with a conflict when another
+one landed since the handler read the data.
+
 ## Request lifecycle
 
 A request passes through a fixed chain of middleware before it reaches a
@@ -702,14 +709,16 @@ streamed, so a refused download renders no PDF. The CSB side, including paper
 corrections, is not rate limited.
 
 Besides these rate limits, a stream holds at most `MAX_PERSONS` persons,
-`MAX_CANDIDATE_LISTS` candidate lists and `MAX_SUBSTITUTE_SUBMITTERS`
-substitute submitters (`src/core/constants.rs`): every page compares or looks
+`MAX_CANDIDATE_LISTS` candidate lists, `MAX_SUBSTITUTE_SUBMITTERS`
+substitute submitters and `MAX_NAME_AUTHORISATIONS` statutory names
+(`src/core/constants.rs`): every page compares or looks
 up these collections in full, so their size is bounded independently of the
 event caps. Only writes that insert count, so a stream at a cap stays editable.
 
 Every refused write logs a warning with `event="rate_limit.hit"`, the limit
 name (`downloads`, `events`, `events_total`, `persons`, `candidate_lists`,
-`substitute_submitters`) and the stream id; monitoring alerts on that marker.
+`substitute_submitters`, `name_authorisations`) and the stream id; monitoring
+alerts on that marker.
 
 ### CSB access alerts
 

@@ -4,6 +4,7 @@ candidate_too_young_long: Candidate too young to participate in election
 candidates_with_problems: "{} candidates with problems"
 candidates_with_problems_one: 1 candidate with problems
 duplicate_districts: Duplicate districts
+duplicate_legal_names: Duplicate statutory names
 incomplete_address: Address incomplete
 legend:
   error: Not submittable
@@ -14,6 +15,7 @@ legend:
   warning_help: "The documents can be printed, but this may result in an omission."
 no_appellation: Appellation missing
 no_authorised_agent: No authorised agent
+no_authorised_name: No statutory name
 no_bsn: BSN missing
 no_candidate_list: No candidate list
 no_candidates: No candidates
@@ -31,6 +33,7 @@ no_representative: No representative
 no_substitute_submitter: No substitute submitter
 position_warning: "More than {} candidates on this list"
 possible_duplicate_person: Possibly entered twice
+possible_duplicate_substitute_submitters: Possible duplicate substitute submitters
 representative: Representative
 too_few_authorized_names: "{} statutory names too few"
 too_few_authorized_names_one: 1 statutory name too few

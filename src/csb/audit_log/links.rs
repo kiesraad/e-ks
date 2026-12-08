@@ -6,8 +6,10 @@
 
 use std::sync::Arc;
 
+use axum_extra::routing::TypedPath;
+
 use crate::{
-    AppError, CsbMainStore, CsbStoreData, CsbStream, Locale, StreamId,
+    AppError, CsbMainStore, CsbStoreData, CsbStream, Locale, QueryParamState, StreamId,
     csb::{
         audit_log::CsbAuditLogPath,
         examination::paths::{
@@ -152,20 +154,26 @@ pub struct CsbMainLinks<'a> {
     /// stream refers to.
     pub streams: &'a [CsbStream],
     pub locale: Locale,
+    pub redirect_to: &'a str,
 }
 
 impl CsbMainLinks<'_> {
+    fn overlay_href(&self, path: impl TypedPath) -> String {
+        path.with_query_params(QueryParamState::redirect_to(self.redirect_to.to_owned()))
+            .to_string()
+    }
+
     fn href(&self, subject: Subject) -> Option<String> {
         let store = self.store;
         match subject {
             Subject::RegisteredPoliticalGroup(id) => store
                 .get_registered_political_group(id)
                 .ok()
-                .map(|group| group.edit_path().to_string()),
+                .map(|group| self.overlay_href(group.edit_path())),
             Subject::Objection(id) => store
                 .get_objection(id)
                 .ok()
-                .map(|objection| objection.update_path().to_string()),
+                .map(|objection| self.overlay_href(objection.update_path())),
             Subject::HearingDetails(model) => Some(CsbHearingDetailsPath { model }.to_string()),
             Subject::ListOrder => Some(CsbFinalisePath.to_string()),
             Subject::PoliticalGroupStream(stream_id) => self
@@ -278,6 +286,7 @@ mod tests {
             store: &main_store,
             streams: &streams,
             locale: Locale::En,
+            redirect_to: "/csb/audit-log",
         };
 
         let link = links.link(Subject::PoliticalGroupStream(stream_id));

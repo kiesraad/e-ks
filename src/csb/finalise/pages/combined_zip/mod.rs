@@ -1,7 +1,6 @@
 use axum::{
     body::Body,
     extract::State,
-    http::HeaderValue,
     response::{IntoResponse, Response},
 };
 use eml_nl::utils::ElectionId;
@@ -10,7 +9,7 @@ use tokio_util::io::ReaderStream;
 
 use crate::{
     AppError, AppRequestState, CsbMainStore,
-    core::ZipResponseWriter,
+    core::{DownloadFileName, FileType, ZipResponseWriter},
     csb::finalise::{
         pages::{
             combined_zip::{
@@ -23,8 +22,7 @@ use crate::{
         },
         paths::CsbFinalZipDownloadPath,
     },
-    models::{Pdf, documents::ZIP_CONTENT_TYPE, i4::I4Status},
-    utils::no_cache_headers,
+    models::{Pdf, i4::I4Status},
 };
 
 mod candidate_list_overview;
@@ -32,7 +30,7 @@ mod candidate_list_per_district;
 mod candidate_list_publication;
 mod eml;
 
-type Files = Vec<(String, Vec<u8>)>;
+type Files = Vec<(DownloadFileName, Vec<u8>)>;
 
 /// All finalisation documents in one ZIP available on the CSB finalise page
 pub async fn download_final_zip<S: AppRequestState>(
@@ -41,9 +39,12 @@ pub async fn download_final_zip<S: AppRequestState>(
     State(state): State<S>,
 ) -> Result<Response, AppError> {
     let files = final_files(&main_store, &state).await?;
-    let filename = format!(
-        "Afronding_Kandidaatstellen_{}.zip",
-        main_store.election.filename_slug()
+    let filename = DownloadFileName::new(
+        &format!(
+            "Afronding_Kandidaatstellen_{}",
+            main_store.election.filename_slug()
+        ),
+        FileType::Zip,
     );
 
     zip_response(&filename, files)
@@ -66,19 +67,31 @@ async fn final_files<S: AppRequestState>(
 
     let mut files = vec![
         (
-            "Overzicht_Kandidatenlijsten_per_kieskring_voor_Drukker.zip".to_string(),
+            DownloadFileName::new(
+                "Overzicht_Kandidatenlijsten_per_kieskring_voor_Drukker",
+                FileType::Zip,
+            ),
             zip(&lists_per_district).await?,
         ),
         (
-            format!("Kandidatenlijsten_{}_voor_Drukker.zip", election_id.value()),
+            DownloadFileName::new(
+                &format!("Kandidatenlijsten_{}_voor_Drukker", election_id.value()),
+                FileType::Zip,
+            ),
             zip(&eml230bs).await?,
         ),
         (
-            format!("Totaallijsten_{}.zip", election_id.value()),
+            DownloadFileName::new(
+                &format!("Totaallijsten_{}", election_id.value()),
+                FileType::Zip,
+            ),
             zip(&eml230c).await?,
         ),
         (
-            format!("Verkiezingsdefinitie_{}.zip", election_id.value()),
+            DownloadFileName::new(
+                &format!("Verkiezingsdefinitie_{}", election_id.value()),
+                FileType::Zip,
+            ),
             zip(&eml110a_files(main_store)?).await?,
         ),
     ];
@@ -92,18 +105,15 @@ async fn final_files<S: AppRequestState>(
 }
 
 /// `model` rendered as PDF and as Word document
-async fn pdf_and_docx(model: &impl Pdf) -> Result<[(String, Vec<u8>); 2], AppError> {
+async fn pdf_and_docx(model: &impl Pdf) -> Result<[(DownloadFileName, Vec<u8>); 2], AppError> {
     Ok([
         (model.filename(), model.generate_bytes().await?),
         (model.docx_filename(), model.generate_docx_bytes().await?),
     ])
 }
 
-fn zip_response(filename: &str, files: Files) -> Result<Response, AppError> {
-    let headers = no_cache_headers::generate_attachment_headers(
-        filename,
-        HeaderValue::from_static(ZIP_CONTENT_TYPE),
-    )?;
+fn zip_response(filename: &DownloadFileName, files: Files) -> Result<Response, AppError> {
+    let headers = filename.attachment_headers()?;
 
     let (reader, writer) = duplex(64 * 1024);
     tokio::spawn(async move {
@@ -123,12 +133,12 @@ async fn zip(files: &Files) -> Result<Vec<u8>, AppError> {
 }
 
 async fn write_zip(
-    files: &[(String, Vec<u8>)],
+    files: &[(DownloadFileName, Vec<u8>)],
     writer: impl AsyncWrite + Unpin,
 ) -> Result<(), AppError> {
     let mut zipper = ZipResponseWriter::new(writer);
     for (name, bytes) in files {
-        zipper.add_file(name, bytes).await?;
+        zipper.add_file(None, name, bytes).await?;
     }
 
     zipper.finish().await
@@ -241,7 +251,7 @@ mod tests {
         let file = |name: &str| {
             files
                 .iter()
-                .find(|(file_name, _)| file_name == name)
+                .find(|(file_name, _)| file_name.to_string() == name)
                 .map(|(_, bytes)| bytes.as_slice())
                 .unwrap_or_else(|| panic!("no file {name}"))
         };
@@ -302,8 +312,8 @@ mod tests {
     #[tokio::test]
     async fn zip_contains_every_file() -> Result<(), AppError> {
         let files = vec![
-            ("a.txt".to_string(), b"a".to_vec()),
-            ("b.txt".to_string(), b"b".to_vec()),
+            (DownloadFileName::new("a", FileType::Text), b"a".to_vec()),
+            (DownloadFileName::new("b", FileType::Text), b"b".to_vec()),
         ];
 
         assert_eq!(entry_names(zip(&files).await?).await, ["a.txt", "b.txt"]);

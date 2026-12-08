@@ -90,12 +90,12 @@ config = { version = "0.15.27", default-features = false } # 100M downloads (rus
 
 # development tooling
 dotenvy = "0.15.7"
-saphyr = { version = "0.3.3", default-features = false }
+saphyr = { version = "0.4.1", default-features = false }
 serde-saphyr = { version = "2.0.0", default-features = false, features = ["deserialize"] }
 
 # tweedegolf
 memory-serve = "2.4.0"
-textris-pdf = { version = "0.13.0", features = ["docx"] }
+textris-pdf = { version = "0.15.0", features = ["docx"] }
 bagatel = "0.8.5"
 
 # kiesraad
@@ -119,7 +119,7 @@ syn = "3.0"
 
 [package]
 name = "eks"
-version = "1.0.0-alpha"
+version = "1.0.0-alpha.2"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
@@ -196,7 +196,6 @@ reqwest = { workspace = true, features = ["form", "rustls"] }
 rustls = { workspace = true, optional = true }
 secrecy = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
-serde_bytes = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { workspace = true }
 serde_urlencoded = { workspace = true }
@@ -211,7 +210,6 @@ tower-http = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["fmt", "json"] }
 url = { workspace = true }
-urlencoding = { workspace = true }
 uuid = { workspace = true }
 validate = { path = "validate" }
 x509-parser = { workspace = true, optional = true }
@@ -226,6 +224,8 @@ eks-locales = { workspace = true }
 futures-lite = { workspace = true }
 tower = { workspace = true }
 tracing-test = { workspace = true }
+serde_bytes = { workspace = true }
+urlencoding = { workspace = true }
 reqwest = { workspace = true, features = ["rustls"] }
 
 [lints]

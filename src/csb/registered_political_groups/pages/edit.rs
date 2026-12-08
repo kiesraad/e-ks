@@ -130,7 +130,7 @@ pub async fn edit_submit(
     main_store
         .update(CsbMainAction::UpdateRegisteredPoliticalGroup(group))
         .await?;
-    Ok(redirect_success(CsbRegisteredPoliticalGroupsPath))
+    Ok(query.redirect_or(CsbRegisteredPoliticalGroupsPath))
 }
 
 #[cfg(test)]
@@ -260,12 +260,13 @@ mod tests {
     async fn edit_prefills_the_form_and_offers_deletion() {
         let group = sample_registered_political_group("Bestaande Partij", 777, 3);
         let store = store_with(std::slice::from_ref(&group)).await;
+        let redirect_to = "/csb/audit-log?event_type=registered_political_group";
 
         let response = edit(
             CsbEditRegisteredPoliticalGroupPath { id: group.id },
             CsbContext::new_test(),
             store,
-            Query(QueryParamState::default()),
+            Query(QueryParamState::redirect_to(redirect_to.to_owned())),
         )
         .await
         .unwrap();
@@ -278,8 +279,9 @@ mod tests {
         assert!(body.contains("value=\"777\""));
         assert!(body.contains("value=\"3\""));
         assert!(body.contains(&format!(
-            "href=\"/csb/registered-political-groups/{}/delete\"",
-            group.id
+            "href=\"/csb/registered-political-groups/{}/delete?&#38;redirect_to={}&#38;overlay=true\"",
+            group.id,
+            urlencoding::encode(redirect_to)
         )));
     }
 
@@ -302,18 +304,23 @@ mod tests {
     async fn edit_submit_updates_the_group_keeping_its_id() {
         let group = sample_registered_political_group("Oude Naam", 10, 1);
         let store = store_with(std::slice::from_ref(&group)).await;
+        let redirect_to = "/csb/audit-log?event_type=registered_political_group";
 
         let response = edit_submit(
             CsbEditRegisteredPoliticalGroupPath { id: group.id },
             CsbContext::new_test(),
             store.clone(),
-            Query(QueryParamState::default()),
+            Query(QueryParamState::redirect_to(redirect_to.to_owned())),
             form("Nieuwe Naam", "20", "0"),
         )
         .await
         .unwrap();
 
         assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(
+            location(&response),
+            "/csb/audit-log?event_type=registered_political_group&success=true"
+        );
         let updated = store.get_registered_political_group(group.id).unwrap();
         assert_eq!(updated.appellation.to_string(), "Nieuwe Naam");
         assert_eq!(updated.previous_votes.value(), 20);

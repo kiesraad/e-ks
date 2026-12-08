@@ -88,8 +88,8 @@ detail:
     kind_candidate_list: Candidate list
     kind_declarations_of_support: Declarations of support
     part: Part
-  subject_events: All events of this subject
-  subject_link: Subject page
+  subject_events: see all events for this subject
+  subject_link: see subject page
   values:
     bool_false: "No"
     bool_true: "Yes"
@@ -101,7 +101,8 @@ detail:
     empty: (empty)
     omission_pending: Pending
 documents:
-  download: Download documents
+  download_description: Note that the documents you download here do not include any changes made after this change.
+  download_title: Download the documents as they were immediately after this change
   no_download: This version was not in a state where downloading documents was possible.
 empty: No events have been recorded yet that meet the filter criteria.
 event:

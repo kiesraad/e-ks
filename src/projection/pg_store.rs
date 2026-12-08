@@ -10,8 +10,8 @@ use jiff::Timestamp;
 use tracing::warn;
 
 use crate::{
-    AppError, CsbAction, CsbStore, MAX_CANDIDATE_LISTS, MAX_CANDIDATES, MAX_PERSONS,
-    MAX_SUBSTITUTE_SUBMITTERS, PgEvent, PgStoreData, RateLimit, RateLimits,
+    AppError, CsbAction, CsbStore, MAX_CANDIDATE_LISTS, MAX_CANDIDATES, MAX_NAME_AUTHORISATIONS,
+    MAX_PERSONS, MAX_SUBSTITUTE_SUBMITTERS, PgEvent, PgStoreData, RateLimit, RateLimits,
     store::{Store, StoreData},
 };
 
@@ -98,8 +98,8 @@ impl PgStore {
     }
 
     /// Persist an event on the write target and apply it to the projection.
-    /// On the own stream the write is refused with [`AppError::Conflict`] when
-    /// another request appended since this handle last saw the stream.
+    /// Refused with [`AppError::Conflict`] when another request changed the
+    /// data since this handle last saw it.
     pub async fn update(&self, event: PgEvent) -> Result<(), AppError> {
         match &self.target {
             WriteTarget::Own => {
@@ -111,9 +111,17 @@ impl PgStore {
                 Ok(())
             }
             WriteTarget::PaperCorrections { store: csb_store } => {
-                csb_store
-                    .update(CsbAction::PaperCorrectedUpdate(Box::new(event)))
+                // Only land on the paper corrected data the handler saw.
+                let seen = self.projection.snapshot().last_event_id();
+                let recorded = csb_store
+                    .update_when(|data| {
+                        (data.paper_corrected_data.last_event_id() == seen)
+                            .then(|| CsbAction::PaperCorrectedUpdate(Box::new(event.clone())))
+                    })
                     .await?;
+                if !recorded {
+                    return Err(AppError::Conflict);
+                }
 
                 // Refresh the snapshot so reads later in this request observe
                 // the correction.
@@ -200,7 +208,8 @@ impl PgStore {
     }
 
     /// Refuse a write that would take the stream past [`MAX_PERSONS`],
-    /// [`MAX_CANDIDATE_LISTS`] or [`MAX_SUBSTITUTE_SUBMITTERS`]. Only events
+    /// [`MAX_CANDIDATE_LISTS`], [`MAX_SUBSTITUTE_SUBMITTERS`] or
+    /// [`MAX_NAME_AUTHORISATIONS`]. Only events
     /// that insert count, so a stream already over a cap stays editable. Like
     /// [`Self::candidate_limit`] this guards a political group's own data only:
     /// paper corrections record what was handed in.
@@ -227,6 +236,16 @@ impl PgStore {
                 "substitute_submitters",
                 AppError::TooManySubstituteSubmitters {
                     max: MAX_SUBSTITUTE_SUBMITTERS,
+                },
+            ));
+        }
+        if matches!(event, PgEvent::CreateNameAuthorisation(_))
+            && data.get_name_authorisations().len() >= MAX_NAME_AUTHORISATIONS
+        {
+            return Err(self.limit_hit(
+                "name_authorisations",
+                AppError::TooManyNameAuthorisations {
+                    max: MAX_NAME_AUTHORISATIONS,
                 },
             ));
         }
@@ -485,6 +504,25 @@ mod tests {
         Ok(())
     }
 
+    /// Only another paper correction makes a paper-corrections handle stale.
+    #[tokio::test]
+    async fn a_stale_paper_correction_is_refused() -> Result<(), AppError> {
+        let csb_store = crate::CsbStore::new_for_test();
+        csb_store.update(CsbAction::import_for_test_in(&[])).await?;
+        let ours = csb_store.paper_corrections();
+        let theirs = csb_store.paper_corrections();
+
+        csb_store.update(CsbAction::SetFinished(true)).await?;
+        ours.update(data_event()).await?;
+        ours.update(data_event()).await?;
+
+        let err = theirs.update(data_event()).await.unwrap_err();
+        assert!(matches!(err, AppError::Conflict), "got {err:?}");
+        assert_eq!(csb_store.snapshot().last_event_id(), 4);
+
+        Ok(())
+    }
+
     /// A refused write emits the monitoring marker.
     #[tracing_test::traced_test]
     #[tokio::test]
@@ -573,6 +611,58 @@ mod tests {
             .update(data_event())
             .await
             .expect("other changes are unaffected");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn name_authorisation_cap_refuses_only_inserts() -> Result<(), AppError> {
+        use crate::{
+            structs::name_authorisations::NameAuthorisationId,
+            test_utils::sample_name_authorisation,
+        };
+
+        let store = PgStore::new_for_test();
+        let first = sample_name_authorisation(NameAuthorisationId::new());
+        first.create(&store).await?;
+        for _ in 1..MAX_NAME_AUTHORISATIONS {
+            sample_name_authorisation(NameAuthorisationId::new())
+                .create(&store)
+                .await?;
+        }
+
+        let extra = sample_name_authorisation(NameAuthorisationId::new());
+        let err = extra.create(&store).await.unwrap_err();
+        assert!(matches!(
+            err,
+            AppError::TooManyNameAuthorisations {
+                max: MAX_NAME_AUTHORISATIONS
+            }
+        ));
+        assert_eq!(
+            store.snapshot().get_name_authorisations().len(),
+            MAX_NAME_AUTHORISATIONS
+        );
+
+        first.update(&store).await?;
+        first.delete(&store).await?;
+        extra.create(&store).await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn name_authorisation_cap_is_lifted_while_correcting() -> Result<(), AppError> {
+        use crate::{
+            structs::name_authorisations::NameAuthorisationId,
+            test_utils::{paper_corrections_store, sample_name_authorisation},
+        };
+
+        let store = paper_corrections_store().await?;
+        for _ in 0..=MAX_NAME_AUTHORISATIONS {
+            sample_name_authorisation(NameAuthorisationId::new())
+                .create(&store)
+                .await?;
+        }
+        assert!(store.snapshot().get_name_authorisations().len() > MAX_NAME_AUTHORISATIONS);
         Ok(())
     }
 }

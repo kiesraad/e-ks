@@ -38,14 +38,22 @@ impl AuditLogDetail {
         target_event_id: usize,
         locale: Locale,
     ) -> Option<Self> {
-        use crate::{StreamId, audit_log::PgLinks};
+        use crate::{
+            StreamId,
+            audit_log::{AuditLogDetailPath, PgLinks},
+        };
 
         let target = events.iter().find(|e| e.event_id == target_event_id)?;
         let before = PgStoreData::snapshot_until(events, target_event_id - 1);
         let now = PgStoreData::snapshot_until(events, usize::MAX);
+        let redirect_to = AuditLogDetailPath {
+            event_id: target_event_id,
+        }
+        .to_string();
         let links = PgLinks {
             stream_id: StreamId::new(),
             data: &now,
+            redirect_to: &redirect_to,
         };
         Some(Self::from_event(&before, target, locale, &links))
     }
@@ -415,7 +423,7 @@ mod tests {
         assert_eq!(link.id_full, Some(p1_id.to_string()));
         assert_eq!(
             link.href.as_deref(),
-            Some(format!("/persons/{p1_id}/update").as_str())
+            Some(format!("/persons/{p1_id}/update?&redirect_to=%2Faudit-log%2F5").as_str())
         );
         assert_eq!(
             link.events_href.as_deref(),

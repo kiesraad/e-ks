@@ -43,18 +43,13 @@ pub mod examples;
 #[cfg(any(test, feature = "examples"))]
 pub use examples::{Example, examples};
 
-use axum::{
-    http::HeaderValue,
-    response::{IntoResponse, Response},
-};
+use axum::response::{IntoResponse, Response};
 use textris_pdf::{build::Textris, render::RenderError};
 
-use crate::{AppError, utils::no_cache_headers};
-
-pub const PDF_CONTENT_TYPE: &str = "application/pdf";
-pub const DOCX_CONTENT_TYPE: &str =
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-pub const MARKDOWN_CONTENT_TYPE: &str = "text/markdown; charset=utf-8";
+use crate::{
+    AppError,
+    core::{DownloadFileName, FileType},
+};
 
 /// A document that renders to a PDF: it can build a [`Textris`] document and
 /// knows its download file name.
@@ -62,7 +57,7 @@ pub trait Pdf: Sized {
     /// Build the document from the input data.
     fn document(&self) -> Result<Textris, AppError>;
 
-    fn filename(&self) -> String;
+    fn filename(&self) -> DownloadFileName;
 
     /// Render the accessible PDF/A-2A + PDF/UA-1 bytes on a blocking thread
     /// (rendering is CPU-bound).
@@ -75,12 +70,8 @@ pub trait Pdf: Sized {
     }
 
     /// [`Self::filename`] with the `.docx` extension.
-    fn docx_filename(&self) -> String {
-        let filename = self.filename();
-        format!(
-            "{}.docx",
-            filename.strip_suffix(".pdf").unwrap_or(&filename)
-        )
+    fn docx_filename(&self) -> DownloadFileName {
+        self.filename().with_file_type(FileType::Docx)
     }
 
     /// Export the Word (`.docx`) bytes on a blocking thread. This is a
@@ -98,27 +89,20 @@ pub trait Pdf: Sized {
     /// The rendered PDF as a download response under [`Self::filename`].
     #[allow(async_fn_in_trait)]
     async fn pdf_response(&self) -> Result<Response, AppError> {
-        let headers = no_cache_headers::generate_attachment_headers(
-            &self.filename(),
-            HeaderValue::from_static(PDF_CONTENT_TYPE),
-        )?;
+        let headers = self.filename().attachment_headers()?;
         Ok((headers, self.generate_bytes().await?).into_response())
     }
 
     /// The Word export as a download response under [`Self::docx_filename`].
     #[allow(async_fn_in_trait)]
     async fn docx_response(&self) -> Result<Response, AppError> {
-        let headers = no_cache_headers::generate_attachment_headers(
-            &self.docx_filename(),
-            HeaderValue::from_static(DOCX_CONTENT_TYPE),
-        )?;
+        let headers = self.docx_filename().attachment_headers()?;
         Ok((headers, self.generate_docx_bytes().await?).into_response())
     }
 
     /// [`Self::filename`] with the `.md` extension.
-    fn markdown_filename(&self) -> String {
-        let filename = self.filename();
-        format!("{}.md", filename.strip_suffix(".pdf").unwrap_or(&filename))
+    fn markdown_filename(&self) -> DownloadFileName {
+        self.filename().with_file_type(FileType::Markdown)
     }
 
     /// Export the document as GitHub-flavored Markdown. Like the Word export
@@ -130,10 +114,7 @@ pub trait Pdf: Sized {
     /// The Markdown export as a download response under
     /// [`Self::markdown_filename`].
     fn markdown_response(&self) -> Result<Response, AppError> {
-        let headers = no_cache_headers::generate_attachment_headers(
-            &self.markdown_filename(),
-            HeaderValue::from_static(MARKDOWN_CONTENT_TYPE),
-        )?;
+        let headers = self.markdown_filename().attachment_headers()?;
         Ok((headers, self.generate_markdown()?).into_response())
     }
 }
@@ -276,37 +257,43 @@ mod tests {
     #[test]
     fn filenames() {
         assert_eq!(
-            h3_2_example_1().filename(),
+            h3_2_example_1().filename().to_string(),
             "h3-2-samengevoegde-aanduiding.pdf"
         );
 
         let mut frisian = h3_1_example_1();
         frisian.common.locale = ModelLocale::Fry;
-        assert_eq!(frisian.filename(), "h3-1-oantsjutting.pdf");
+        assert_eq!(frisian.filename().to_string(), "h3-1-oantsjutting.pdf");
 
-        assert_eq!(i1_example_1().filename(), "i1-proces-verbaal.pdf");
-        assert_eq!(i4_example_1().filename(), "Model_I4_Proces_Verbaal.pdf");
+        assert_eq!(
+            i1_example_1().filename().to_string(),
+            "i1-proces-verbaal.pdf"
+        );
+        assert_eq!(
+            i4_example_1().filename().to_string(),
+            "Model_I4_Proces_Verbaal.pdf"
+        );
 
         // The omission letter is stamped with the group it is addressed to and
         // the election; a blank list has no appellation to slugify.
         assert_eq!(
-            omission_letter_example_1().filename(),
+            omission_letter_example_1().filename().to_string(),
             "verzuimbrief-kiesraad-demo-ek27.pdf"
         );
         let mut blank = omission_letter_example_1();
         blank.appellation = String::new();
-        assert_eq!(blank.filename(), "verzuimbrief-ek27.pdf");
+        assert_eq!(blank.filename().to_string(), "verzuimbrief-ek27.pdf");
 
         assert_eq!(
-            brp_overview_example_1().filename(),
+            brp_overview_example_1().filename().to_string(),
             "brp-overzicht-kiesraad-demo-ek27.pdf"
         );
         assert_eq!(
-            brp_overview_example_1().docx_filename(),
+            brp_overview_example_1().docx_filename().to_string(),
             "brp-overzicht-kiesraad-demo-ek27.docx"
         );
         assert_eq!(
-            brp_overview_example_1().markdown_filename(),
+            brp_overview_example_1().markdown_filename().to_string(),
             "brp-overzicht-kiesraad-demo-ek27.md"
         );
     }

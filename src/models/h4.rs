@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     AppError,
-    core::{ElectionType, ModelLocale},
+    core::{DownloadFileName, ElectionType, FileType, ModelLocale},
 };
 
 #[derive(Debug)]
@@ -30,11 +30,12 @@ impl Pdf for H4 {
         }
     }
 
-    fn filename(&self) -> String {
-        match self.common.locale {
-            ModelLocale::Nl => "h4-ondersteuningsverklaring.pdf".to_string(),
-            ModelLocale::Fry => "h4-stipeferklearring.pdf".to_string(),
-        }
+    fn filename(&self) -> DownloadFileName {
+        let stem = match self.common.locale {
+            ModelLocale::Nl => "h4-ondersteuningsverklaring",
+            ModelLocale::Fry => "h4-stipeferklearring",
+        };
+        DownloadFileName::new(stem, FileType::Pdf)
     }
 }
 

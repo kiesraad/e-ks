@@ -1235,7 +1235,10 @@ mod tests {
             EK,
             sample_political_group_named("De Geconstateerde Partij"),
             vec![],
-            vec![],
+            vec![CandidateList {
+                electoral_districts: EK.electoral_districts().iter().copied().collect(),
+                ..Default::default()
+            }],
         )
         .await;
         create_omission(&store, OmissionCategory::Appellation, "Eerste verzuim").await;
@@ -1814,11 +1817,11 @@ mod tests {
     #[tokio::test]
     async fn omission_letter_sections_close_with_the_declarations_of_support() {
         // A list in every district: the declarations of support omission
-        // without districts shares the all-districts section with the rest.
+        // for all of them shares the all-districts section with the rest.
         let (store, list) = store_with_list(EK.electoral_districts().to_vec());
         create_omission(
             &store,
-            OmissionCategory::DeclarationsOfSupport(Vec::new()),
+            OmissionCategory::DeclarationsOfSupport(EK.electoral_districts().to_vec()),
             "Ondersteuningsverklaringen ontbreken",
         )
         .await;

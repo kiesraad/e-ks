@@ -1,13 +1,18 @@
+use std::str::FromStr;
+
 use askama::Template;
 use axum::response::IntoResponse;
+
+use validate::Validate;
 
 use crate::{
     AppError, Context, Event, HtmlTemplate, PgStore, Query,
     audit_log::{AuditLogEntry, PgLinks, paths::AuditLogPath},
     filters,
+    form::{FormData, ValidationError},
     pagination::Pagination,
     store::StoreData,
-    structs::audit_log::EventTypeCategory,
+    structs::{audit_log::EventTypeCategory, common::AuditLogSearch},
     utils::filter_query_suffix,
 };
 
@@ -89,14 +94,46 @@ pub const EVENT_TYPES_BY_CATEGORY: &[EventTypeCategory] = &[
     },
 ];
 
-#[derive(Debug, Default, Clone, serde::Deserialize, serde::Serialize)]
+#[derive(Debug, Default, Clone, serde::Deserialize, serde::Serialize, Validate)]
+#[validate(target = "AuditLogFilterTarget")]
 pub struct AuditLogFilter {
+    #[validate(parse = "AuditLogEventType", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub event_type: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub event_type: String,
+    #[validate(parse = "AuditLogSearch", optional)]
     #[serde(default)]
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub search: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub search: String,
+}
+
+/// The validated [`AuditLogFilter`].
+#[derive(Default, Clone)]
+pub struct AuditLogFilterTarget {
+    event_type: Option<AuditLogEventType>,
+    search: Option<AuditLogSearch>,
+}
+
+/// A category or event type offered by [`EVENT_TYPES_BY_CATEGORY`].
+#[derive(Clone, Copy)]
+pub struct AuditLogEventType(&'static str);
+
+impl FromStr for AuditLogEventType {
+    type Err = ValidationError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        EventTypeCategory::find_key(EVENT_TYPES_BY_CATEGORY, value).map(Self)
+    }
+}
+
+impl AuditLogFilterTarget {
+    fn event_type(&self) -> Option<&'static str> {
+        self.event_type.map(|event_type| event_type.0)
+    }
+
+    fn search(&self) -> Option<&str> {
+        self.search.as_deref().map(String::as_str)
+    }
 }
 
 impl AuditLogFilter {
@@ -106,8 +143,7 @@ impl AuditLogFilter {
     }
 
     pub fn is_active(&self) -> bool {
-        self.event_type.as_deref().is_some_and(|s| !s.is_empty())
-            || self.search.as_deref().is_some_and(|s| !s.is_empty())
+        !self.event_type.is_empty() || !self.search.is_empty()
     }
 }
 
@@ -116,7 +152,7 @@ impl AuditLogFilter {
 struct AuditLogTemplate {
     entries: Vec<AuditLogEntry>,
     pagination: crate::pagination::PaginationInfo,
-    filter: AuditLogFilter,
+    filter: FormData<AuditLogFilter>,
     event_types_by_category: &'static [EventTypeCategory],
     return_url: String,
 }
@@ -130,13 +166,25 @@ pub async fn audit_log(
 ) -> Result<impl IntoResponse, AppError> {
     let locale = context.session.locale;
 
-    let active_event_type = filter.event_type.as_deref().filter(|s| !s.is_empty());
-    let active_search = filter.search.as_deref().filter(|s| !s.is_empty());
+    // An invalid filter matches nothing; the form shows what is wrong with it.
+    let (valid, filter) = match filter.clone().validate_create() {
+        Ok(valid) => (Some(valid), FormData::new_with_data(filter)),
+        Err(form) => (None, form),
+    };
+    let active_event_type = valid.as_ref().and_then(AuditLogFilterTarget::event_type);
+    let active_search = valid.as_ref().and_then(AuditLogFilterTarget::search);
 
+    let pagination = Pagination {
+        per_page: PER_PAGE,
+        ..pagination
+    };
+    let filter_suffix = filter.data.as_query_suffix();
+    let requested_url = format!("{AuditLogPath}{}{filter_suffix}", pagination.as_query());
     let data = store.snapshot();
     let links = PgLinks {
         stream_id: store.stream_id,
         data: &data,
+        redirect_to: &requested_url,
     };
 
     // Convert all events to entries, applying event_type filter early
@@ -144,6 +192,7 @@ pub async fn audit_log(
         .events()
         .iter()
         .rev()
+        .filter(|_| valid.is_some())
         .filter(|event| {
             active_event_type
                 .map(|et| event.payload.category() == et || event.payload.key() == et)
@@ -157,13 +206,7 @@ pub async fn audit_log(
         })
         .collect();
 
-    let total = all_entries.len();
-
-    let pagination = Pagination {
-        per_page: PER_PAGE,
-        ..pagination
-    }
-    .set_total(total);
+    let pagination = pagination.set_total(all_entries.len());
 
     let entries: Vec<AuditLogEntry> = all_entries
         .into_iter()
@@ -172,10 +215,8 @@ pub async fn audit_log(
         .collect();
 
     let return_url = format!(
-        "{}{}{}",
-        AuditLogPath,
-        pagination.url(pagination.page, pagination.per_page),
-        filter.as_query_suffix()
+        "{AuditLogPath}{}{filter_suffix}",
+        pagination.url(pagination.page, pagination.per_page)
     );
 
     Ok(HtmlTemplate(
@@ -257,7 +298,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = response_body_string(response).await;
         assert!(body.contains("<table"));
-        assert!(body.contains("<td>Created person</td>"));
+        assert!(body.contains("<td class=\"truncate\">Created person</td>"));
         assert!(body.contains(&person.name.display()));
 
         Ok(())
@@ -283,9 +324,11 @@ mod tests {
         .into_response();
 
         let body = response_body_string(response).await;
-        let person_pos = body.find("<td>Created person</td>").expect("person event");
+        let person_pos = body
+            .find("<td class=\"truncate\">Created person</td>")
+            .expect("person event");
         let pg_pos = body
-            .find("<td>Updated political group</td>")
+            .find("<td class=\"truncate\">Updated political group</td>")
             .expect("pg event");
         assert!(
             person_pos < pg_pos,
@@ -320,7 +363,9 @@ mod tests {
         // Should show pagination controls
         assert!(body.contains("Pagination"));
         // Count table rows - should be PER_PAGE
-        let row_count = body.matches("<td>Created person</td>").count();
+        let row_count = body
+            .matches("<td class=\"truncate\">Created person</td>")
+            .count();
         assert_eq!(row_count, PER_PAGE);
 
         Ok(())
@@ -342,8 +387,8 @@ mod tests {
                 ..Default::default()
             },
             Query(AuditLogFilter {
-                event_type: Some("person".to_string()),
-                search: None,
+                event_type: "person".to_string(),
+                search: String::new(),
             }),
         )
         .await
@@ -356,6 +401,10 @@ mod tests {
         assert!(
             body.contains(&format!("redirect_to={encoded}")),
             "expected detail links to encode the paginated, filtered return URL"
+        );
+        assert!(
+            body.contains(&format!("/update?&#38;redirect_to={encoded}\"")),
+            "expected subject links to return to the paginated, filtered list"
         );
 
         Ok(())
@@ -375,8 +424,8 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: Some("person".to_string()),
-                search: None,
+                event_type: "person".to_string(),
+                search: String::new(),
             }),
         )
         .await
@@ -384,8 +433,8 @@ mod tests {
         .into_response();
 
         let body = response_body_string(response).await;
-        assert!(body.contains("<td>Created person</td>"));
-        assert!(!body.contains("<td>Updated political group</td>"));
+        assert!(body.contains("<td class=\"truncate\">Created person</td>"));
+        assert!(!body.contains("<td class=\"truncate\">Updated political group</td>"));
 
         Ok(())
     }
@@ -405,8 +454,8 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: Some("delete_person".to_string()),
-                search: None,
+                event_type: "delete_person".to_string(),
+                search: String::new(),
             }),
         )
         .await
@@ -414,8 +463,8 @@ mod tests {
         .into_response();
 
         let body = response_body_string(response).await;
-        assert!(body.contains("<td>Deleted person</td>"));
-        assert!(!body.contains("<td>Created person</td>"));
+        assert!(body.contains("<td class=\"truncate\">Deleted person</td>"));
+        assert!(!body.contains("<td class=\"truncate\">Created person</td>"));
 
         Ok(())
     }
@@ -446,8 +495,8 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: Some("person".to_string()),
-                search: None,
+                event_type: "person".to_string(),
+                search: String::new(),
             }),
         )
         .await
@@ -499,11 +548,11 @@ mod tests {
         .into_response();
 
         let body = response_body_string(response).await;
-        assert!(body.contains("<td>Updated political group</td>"));
-        assert!(!body.contains("<td>Created person</td>"));
+        assert!(body.contains("<td class=\"truncate\">Updated political group</td>"));
+        assert!(!body.contains("<td class=\"truncate\">Created person</td>"));
         // The import that seeds the corrections is event #1, the correction #2.
         assert!(body.contains("<td>1</td>"));
-        assert!(body.contains("<td>Imported political group</td>"));
+        assert!(body.contains("<td class=\"truncate\">Imported political group</td>"));
         assert!(body.contains("<td>2</td>"));
 
         Ok(())
@@ -528,8 +577,8 @@ mod tests {
 
         let filtered = |event_type: &str| {
             Query(AuditLogFilter {
-                event_type: Some(event_type.to_string()),
-                search: None,
+                event_type: event_type.to_string(),
+                search: String::new(),
             })
         };
 
@@ -545,8 +594,8 @@ mod tests {
         .unwrap()
         .into_response();
         let body = response_body_string(response).await;
-        assert!(body.contains("<td>Imported political group</td>"));
-        assert!(!body.contains("<td>Updated political group</td>"));
+        assert!(body.contains("<td class=\"truncate\">Imported political group</td>"));
+        assert!(!body.contains("<td class=\"truncate\">Updated political group</td>"));
 
         // Filtering by an unrelated type drops the import.
         let response = audit_log(
@@ -560,8 +609,8 @@ mod tests {
         .unwrap()
         .into_response();
         let body = response_body_string(response).await;
-        assert!(!body.contains("<td>Imported political group</td>"));
-        assert!(body.contains("<td>Updated political group</td>"));
+        assert!(!body.contains("<td class=\"truncate\">Imported political group</td>"));
+        assert!(body.contains("<td class=\"truncate\">Updated political group</td>"));
 
         Ok(())
     }
@@ -581,8 +630,8 @@ mod tests {
             store,
             Pagination::default(),
             Query(AuditLogFilter {
-                event_type: None,
-                search: Some(name.clone()),
+                event_type: String::new(),
+                search: name.clone(),
             }),
         )
         .await
@@ -590,8 +639,43 @@ mod tests {
         .into_response();
 
         let body = response_body_string(response).await;
-        assert!(body.contains("<td>Created person</td>"));
-        assert!(!body.contains("<td>Updated political group</td>"));
+        assert!(body.contains("<td class=\"truncate\">Created person</td>"));
+        assert!(!body.contains("<td class=\"truncate\">Updated political group</td>"));
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn an_invalid_filter_shows_an_error_and_no_entries() -> Result<(), AppError> {
+        for filter in [
+            AuditLogFilter {
+                event_type: String::new(),
+                search: "a".repeat(201),
+            },
+            AuditLogFilter {
+                event_type: "not_an_event_type".to_string(),
+                search: String::new(),
+            },
+        ] {
+            let store = PgStore::new_for_test();
+            sample_political_group().update(&store).await?;
+
+            let response = audit_log(
+                AuditLogPath {},
+                Context::new_test_without_db(),
+                store,
+                Pagination::default(),
+                Query(filter),
+            )
+            .await
+            .unwrap()
+            .into_response();
+
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = response_body_string(response).await;
+            assert!(body.contains(r#"<span class="error">"#));
+            assert!(!body.contains("<td>Updated political group</td>"));
+        }
 
         Ok(())
     }
