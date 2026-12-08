@@ -1601,7 +1601,7 @@ dependencies = [
  "jiff",
  "jiff-sqlx",
  "memory-serve",
- "p256",
+ "p384",
  "parking_lot 0.13.0",
  "phf",
  "rand 0.10.3",

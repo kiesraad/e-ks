@@ -66,7 +66,7 @@ rand = "0.10.1"
 sha2 = { version = "0.11.0", default-features = false, features = ["alloc"] }
 aes-gcm = "0.11.0"
 subtle = { version = "2.6.1", default-features = false }
-p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "pkcs8", "std"] } # the P-256 curve behind the listed ecdsa crate
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa", "pkcs8", "std"] } # the P-384 curve behind the listed ecdsa crate
 sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "macros", "migrate"] }
 uuid = { version = "1.23.2", features = ["serde", "v4", "v5", "v8"] }
 url = "2.5.8"
@@ -186,7 +186,7 @@ instant-acme = { workspace = true, optional = true }
 jiff = { workspace = true, features = ["static"] }
 jiff-sqlx = { workspace = true, optional = true }
 memory-serve = { workspace = true, optional = true }
-p256 = { workspace = true }
+p384 = { workspace = true }
 parking_lot = { workspace = true }
 phf = { workspace = true }
 rand = { workspace = true }

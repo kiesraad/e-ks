@@ -38,6 +38,9 @@ configuration.
   fails with "config_always_uv: option not found") and is enrolled as is.
   The login then still demands the PIN, because the login page requests
   user verification and the server rejects an assertion without it.
+- A key that supports ES384 (ECDSA with P-384 and SHA-384), the only
+  signature algorithm e-KS accepts: `fido2-token -I <device>` lists `es384`
+  on its `algorithms` line. YubiKeys do from firmware 5.7.
 - The libfido2 command-line tools on the administrator's machine:
   `apt install fido2-tools` (Debian/Ubuntu), `brew install libfido2` (macOS).
   On Linux the key must be accessible without root; libfido2 ships udev
@@ -62,7 +65,7 @@ as third argument. The member enters the PIN when asked and touches the key
 when it blinks. The script prints one line:
 
 ```
-alice:zGJB3Yi...:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE...
+alice:zGJB3Yi...:MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE...
 ```
 
 That is `username:credential-id:public-key`, the blobs base64url without
@@ -84,7 +87,7 @@ when there are several, and restarts e-KS:
 
 ```sh
 CSB_WEBAUTHN_ORIGIN=https://csb.example.nl
-CSB_WEBAUTHN_USERS=alice:zGJB3Yi...:MFkw...,bob:5Qk1Lx...:MFkw...
+CSB_WEBAUTHN_USERS=alice:zGJB3Yi...:MHYw...,bob:5Qk1Lx...:MHYw...
 ```
 
 A production build also requires `CSB_BIND_ADDRESS`: the login is only
@@ -103,7 +106,7 @@ The script only wraps `fido2-cred`. By hand, after checking that
 
 ```sh
 { head -c 32 /dev/urandom | base64; echo csb.example.nl; echo alice; head -c 32 /dev/urandom | base64; } > param
-fido2-cred -M -i param /dev/hidraw5 | fido2-cred -V -v -o cred
+fido2-cred -M -i param /dev/hidraw5 es384 | fido2-cred -V -v -o cred es384
 ```
 
 The first and last input lines are the client data hash and the user id,
