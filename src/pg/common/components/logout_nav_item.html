@@ -1,9 +1,13 @@
 {% import "pg/common/components/macros.html" as logout_macros %}
 <li>
-  <form method="post"
-        action="{{ crate::common::LogoutPath }}"
-        class="logout-form">
-    {{ logout_macros::csrf_field() }}
-    <button type="submit" class="logout">{{ "action.signout"|trans }}</button>
-  </form>
+  {% if Context::browser() %}
+    <a href="{{ crate::common::LogoutPath }}">{{ "browser.erase.nav"|trans }}</a>
+  {% else %}
+    <form method="post"
+          action="{{ crate::common::LogoutPath }}"
+          class="logout-form">
+      {{ logout_macros::csrf_field() }}
+      <button type="submit" class="logout">{{ "action.signout"|trans }}</button>
+    </form>
+  {% endif %}
 </li>

@@ -5,6 +5,7 @@ pub mod csb_user;
 
 /// The CSB security-key (WebAuthn) login mechanism: challenge lifecycle and
 /// assertion verification.
+#[cfg(not(web))]
 pub(crate) mod csb_webauthn;
 
 /// BSN-based identifier derivation using HKDF-SHA256.
@@ -24,6 +25,7 @@ pub mod session_store;
 mod session_db;
 
 /// Pending AuthnRequest ID storage with pluggable in-memory or Postgres backends.
+#[cfg(not(web))]
 pub mod pending_request_store;
 
 /// Postgres-backed pending-request persistence (feature-gated).

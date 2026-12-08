@@ -1,0 +1,6 @@
+erase:
+  cancel: Back
+  message: Your data is stored in this browser only. Erasing it cannot be undone. First download the documents you want to keep.
+  nav: Erase data
+  submit: Erase data
+  title: Erase data

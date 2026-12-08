@@ -49,13 +49,12 @@ pub(crate) async fn import_candidate_list_csv(
 
     // One row past the limit is enough to tell the list was cut off; parsing
     // is CPU-bound, so it runs off the async workers.
-    let (ignored_columns, mut records) = tokio::task::spawn_blocking(move || {
+    let (ignored_columns, mut records) = crate::utils::task::blocking(move || {
         let ignored_columns = ensure_expected_headers(&csv_data, locale)?;
         let records = parse_records(&csv_data, limit + 1, locale)?;
         Ok::<_, ImportCandidateListError>((ignored_columns, records))
     })
-    .await
-    .map_err(|_| AppError::InternalServerError)??;
+    .await??;
 
     let capped = records.len() > limit;
     records.truncate(limit);

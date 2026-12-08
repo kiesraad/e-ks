@@ -1,0 +1,113 @@
+// The browser build (see web/README.md): the application runs in a service
+// worker and keeps its data, encrypted, in the browser itself.
+//
+// Run against a served `web/dist` with EKS_BROWSER_BUILD=1; the specs that
+// need a login or the CSB section do not apply to it.
+
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures.ts";
+import { ListDesignationPage } from "./pages/pg/listDesignationPage.ts";
+import { OverviewPage } from "./pages/pg/overviewPage.ts";
+
+test.describe("browser build", () => {
+  test.skip(
+    !process.env.EKS_BROWSER_BUILD,
+    "needs the browser build (bin/build-web)",
+  );
+
+  // Record one change, so the audit log has a first entry.
+  async function enterData(page: Page) {
+    await new OverviewPage(page).linkGeneralInformation.click();
+    const listDesignationPage = new ListDesignationPage(page);
+    await listDesignationPage.selectStandalone.check();
+    await listDesignationPage.buttonSaveAndNext.click();
+    await page.waitForURL("/political-group/information*");
+  }
+
+  async function hasData(page: Page) {
+    const response = await page.goto("/audit-log/1");
+    return response?.status() === 200;
+  }
+
+  // The browser stops an idle worker on its own. Force that: the next page is
+  // answered by a new instance, which starts from what is stored.
+  async function restartWorker(page: Page, browserName: string) {
+    if (browserName === "chromium") {
+      const devtools = await page.context().newCDPSession(page);
+      await devtools.send("ServiceWorker.enable");
+      await devtools.send("ServiceWorker.stopAllWorkers");
+    } else {
+      // No such switch here; a replaced registration is a new instance too.
+      await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        await registration?.unregister();
+      });
+    }
+    await page.goto("/");
+    await page.locator("form.language-switch").waitFor();
+  }
+
+  test("keeps the data when the worker restarts", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    await enterData(page);
+
+    await restartWorker(page, browserName);
+
+    expect(await hasData(page)).toBe(true);
+  });
+
+  test("starts empty once the key is gone", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    await enterData(page);
+    expect(await hasData(page)).toBe(true);
+
+    // What closing the browser does to a session cookie.
+    await page.context().clearCookies();
+    await restartWorker(page, browserName);
+
+    expect(await hasData(page)).toBe(false);
+  });
+
+  test("erases the data on request", async ({ noExistingData: page }) => {
+    await enterData(page);
+
+    await page.getByRole("link", { name: "Gegevens wissen" }).click();
+    await page.getByRole("button", { name: "Gegevens wissen" }).click();
+    await page.locator("form.language-switch").waitFor();
+
+    expect(await hasData(page)).toBe(false);
+  });
+
+  test("stores nothing readable", async ({ noExistingData: page }) => {
+    await enterData(page);
+
+    const stored = await page.evaluate(
+      () =>
+        new Promise<string>((resolve) => {
+          const open = indexedDB.open("eks");
+          open.onsuccess = () => {
+            const records = open.result
+              .transaction("records")
+              .objectStore("records");
+            const values = records.getAll();
+            values.onsuccess = () =>
+              resolve(
+                values.result
+                  .map((value: Uint8Array) =>
+                    new TextDecoder("latin1").decode(value),
+                  )
+                  .join("\n"),
+              );
+          };
+        }),
+    );
+
+    expect(stored.length).toBeGreaterThan(0);
+    // The event names its type in plain text when not encrypted.
+    expect(stored).not.toContain("ListDesignation");
+  });
+});

@@ -1541,6 +1541,7 @@ dependencies = [
  "eks-utils",
  "eml-nl",
  "futures-lite",
+ "getrandom 0.4.3",
  "hkdf",
  "http-body-util",
  "hyper-util",
@@ -1579,6 +1580,7 @@ dependencies = [
  "urlencoding",
  "uuid",
  "validate",
+ "wasm-bindgen-futures",
  "x509-parser",
 ]
 
@@ -1624,6 +1626,16 @@ dependencies = [
 [[package]]
 name = "eks-utils"
 version = "0.1.0"
+
+[[package]]
+name = "eks-web"
+version = "0.1.0"
+dependencies = [
+ "eks",
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
 
 [[package]]
 name = "elliptic-curve"
@@ -2485,10 +2497,12 @@ checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
 ]
 
 [[package]]

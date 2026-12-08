@@ -7,9 +7,10 @@ use std::{
     collections::{HashMap, HashSet},
     future::Future,
     sync::Arc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
+use jiff::Timestamp;
 use parking_lot::{Mutex, RwLock};
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -22,20 +23,20 @@ type StoreMap<D> = Arc<RwLock<HashMap<StoreKey, CacheEntry<D>>>>;
 /// A cached store plus when it was last handed out, for idle eviction.
 struct CacheEntry<D> {
     store: Store<D>,
-    last_used: Mutex<Instant>,
+    last_used: Mutex<Timestamp>,
 }
 
 impl<D> CacheEntry<D> {
     fn new(store: Store<D>) -> Self {
         Self {
             store,
-            last_used: Mutex::new(Instant::now()),
+            last_used: Mutex::new(Timestamp::now()),
         }
     }
 
     /// Hand out the store, marking the entry as just used.
     fn get(&self) -> Store<D> {
-        *self.last_used.lock() = Instant::now();
+        *self.last_used.lock() = Timestamp::now();
         self.store.clone()
     }
 }
@@ -243,7 +244,10 @@ where
 
         let mut stores = self.inner.write();
         let before = stores.len();
-        stores.retain(|_, entry| entry.last_used.lock().elapsed() < max_idle);
+        let now = Timestamp::now();
+        stores.retain(|_, entry| {
+            now.duration_since(*entry.last_used.lock()).unsigned_abs() < max_idle
+        });
         before - stores.len()
     }
 

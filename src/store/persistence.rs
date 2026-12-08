@@ -303,8 +303,17 @@ where
                 load_from_database(self, pool, cipher).await?;
             }
             // The in-memory projection is the only copy of the events, so there
-            // is nothing to replay back into it.
-            StoreBackend::Memory { .. } => {}
+            // is nothing to replay back into it, unless a journal kept them.
+            StoreBackend::Memory { store } => {
+                if let Some(journal) = store.journal() {
+                    let mut data = self.data.write();
+                    for event in journal.take_events(self.stream_id, self.election)? {
+                        let (id, hash) = (event.event_id, event.hash);
+                        memory::record_event(store, self.stream_id, self.election, id, hash);
+                        Arc::make_mut(&mut data).apply(event);
+                    }
+                }
+            }
         }
 
         Ok(())
@@ -368,12 +377,16 @@ where
                 // Record the hash in the shared index so cross-stream lookups
                 // (by scope, by hash prefix) resolve like the other backends.
                 memory::record_event(store, self.stream_id, self.election, event_id, hash);
-                Arc::make_mut(&mut data).apply(StoreEvent {
+                let event = StoreEvent {
                     event_id,
                     payload: event,
                     created_at,
                     hash,
-                });
+                };
+                if let Some(journal) = store.journal() {
+                    journal.put_event(self.stream_id, self.election, &event)?;
+                }
+                Arc::make_mut(&mut data).apply(event);
 
                 Ok(())
             }
@@ -457,6 +470,56 @@ mod tests {
         let data = store.snapshot();
         assert_eq!(data.last_event_id(), 2);
         assert_eq!(data.applied, vec![10, 11]);
+
+        Ok(())
+    }
+
+    /// A journal makes the in-memory backend durable: a new process that is
+    /// handed the journal's records replays the stream as it was.
+    #[tokio::test]
+    async fn journal_restores_a_memory_stream_after_a_restart() -> Result<(), AppError> {
+        use crate::store::{Journal, MemoryStore};
+
+        let secret = secrecy::SecretString::from("journal-secret");
+        let master = MasterKey::new(&secret);
+        let stream_id = StreamId::new();
+        let open = |journal: &Journal| {
+            Store::<TestData>::new_for_stream_with_persistence(
+                StorePersistence::Memory(MemoryStore::with_journal(journal.clone())),
+                stream_id,
+                TEST_ELECTION,
+                &master,
+            )
+        };
+
+        let journal = Journal::open(&secret, []);
+        let store = open(&journal).await?;
+        store.update(10).await?;
+        store.update(11).await?;
+        let last_hash = store.snapshot().last_event_hash();
+
+        let journal = Journal::open(&secret, journal.take_pending());
+        let restarted = open(&journal).await?;
+        restarted.load().await?;
+        // A second load finds nothing left to replay.
+        restarted.load().await?;
+
+        let data = restarted.snapshot();
+        assert_eq!(data.applied, vec![10, 11]);
+        assert_eq!(data.last_event_hash(), last_hash);
+        // The restored stream is listed, and appends where it left off.
+        let persistence = StorePersistence::Memory(match &restarted.backend {
+            StoreBackend::Memory { store } => store.clone(),
+            #[cfg(feature = "database")]
+            StoreBackend::Database { .. } => unreachable!("memory store"),
+        });
+        assert_eq!(
+            persistence.elections_for_stream(stream_id).await?,
+            vec![TEST_ELECTION]
+        );
+        restarted.update(12).await?;
+        assert_eq!(restarted.snapshot().last_event_id(), 3);
+        assert_eq!(journal.take_pending().len(), 1);
 
         Ok(())
     }

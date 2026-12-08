@@ -9,9 +9,10 @@ use serde::{Deserialize, Serialize};
 
 use std::collections::HashMap;
 
+#[cfg(not(web))]
+use crate::auth::csb_webauthn::sign_count_advanced;
 use crate::{
     AppError, CredentialId, CsbMainStream, CsbUser, Scope, StreamId,
-    auth::csb_webauthn::sign_count_advanced,
     store::{StoreData, StoreEvent},
     structs::csb::{HearingDetails, HearingModel, Objection, RegisteredPoliticalGroup},
 };
@@ -42,6 +43,7 @@ impl CsbMainStream {
     /// stream position come from one snapshot, and the append is refused when
     /// the stream moved since. `false` means the counter did not advance past
     /// what is recorded, or the stream kept moving: the login fails.
+    #[cfg(not(web))]
     pub async fn record_security_key_login(
         &self,
         user: CsbUser,

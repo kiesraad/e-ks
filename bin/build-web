@@ -1,0 +1,46 @@
+#!/bin/bash
+
+# Build the browser version of the political group section into web/dist
+# (see web/README.md). ELECTION picks the election it is for, as in
+# DEFAULT_ELECTION (default: EK27).
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+ELECTION="${ELECTION:-EK27}"
+DIST=web/dist
+TOOLS="$PWD/target/web-tools"
+TARGET_DIR="${CARGO_TARGET_DIR:-target}"
+
+# The CLI must be the exact version of the wasm-bindgen crate in Cargo.lock.
+BINDGEN_VERSION="$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')"
+if [[ "$("$TOOLS/bin/wasm-bindgen" --version 2>/dev/null)" != "wasm-bindgen $BINDGEN_VERSION" ]]; then
+    cargo install wasm-bindgen-cli --version "$BINDGEN_VERSION" --locked --root "$TOOLS"
+fi
+
+rm -rf "$DIST"
+mkdir -p "$DIST/static"
+
+./bin/esbuild --bundle frontend/index.ts \
+    --outdir="$DIST/static" \
+    --minify \
+    --define:IS_PRODUCTION=true \
+    --loader:.woff2=file \
+    --loader:.svg=file \
+    --public-path=/static/
+
+cp frontend/favicon.svg "$DIST/static/favicon.svg"
+
+cargo build --locked --release --package eks-web --target wasm32-unknown-unknown
+
+"$TOOLS/bin/wasm-bindgen" \
+    --target no-modules \
+    --no-typescript \
+    --out-dir "$DIST" \
+    "$TARGET_DIR/wasm32-unknown-unknown/release/eks_web.wasm"
+
+cp web/www/* "$DIST/"
+echo "self.EKS_ELECTION = \"$ELECTION\";" > "$DIST/config.js"
+
+echo "Built $DIST ($(du -sh "$DIST" | cut -f1)), for election $ELECTION"

@@ -16,7 +16,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use parking_lot::RwLock;
 
-use super::{EventHash, StreamMeta};
+use super::{EventHash, Journal, StreamMeta};
 use crate::{AppError, ElectionConfig, Scope, StreamId};
 
 /// Per-stream metadata recorded by the in-memory backend.
@@ -32,6 +32,23 @@ struct StreamEntry {
 #[derive(Clone, Debug, Default)]
 pub struct MemoryStore {
     inner: Arc<RwLock<HashMap<(StreamId, ElectionConfig), StreamEntry>>>,
+    /// Encrypted copy of every event, kept by the browser build only.
+    journal: Option<Journal>,
+}
+
+impl MemoryStore {
+    /// An in-memory backend that also writes its events to `journal`, and
+    /// replays the ones the journal holds when a stream is loaded.
+    pub fn with_journal(journal: Journal) -> Self {
+        Self {
+            journal: Some(journal),
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn journal(&self) -> Option<&Journal> {
+        self.journal.as_ref()
+    }
 }
 
 /// Record `scope` for `(stream_id, election)` when the stream is first created.
