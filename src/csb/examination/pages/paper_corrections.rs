@@ -1,9 +1,13 @@
+use askama::Template;
 use axum::{
     extract::State,
     response::{IntoResponse, Redirect, Response},
 };
 
-use crate::{AppError, AppRequestState, CsbStore, Session};
+use crate::{
+    AppError, AppRequestState, Context, CsbContext, CsbStore, HtmlTemplate, Overlay, Query,
+    QueryParamState, Session, csb::examination::paths::CsbPaperCorrectionsWarnPath, filters,
+};
 
 use super::{
     CsbPaperCorrectionsStartPath, CsbPaperCorrectionsStopPath, CsbPoliticalGroupPath, PgIndexPath,
@@ -48,12 +52,39 @@ pub async fn stop_paper_corrections<S: AppRequestState>(
     .into_response())
 }
 
+#[derive(Template)]
+#[template(path = "csb/examination/pages/paper_corrections_warn.html")]
+struct CsbPoliticalGroupTemplate {
+    close_action: String,
+    overlay: Overlay,
+    start_path: String,
+}
+
+pub async fn paper_correction_warning(
+    CsbPaperCorrectionsWarnPath { stream_id }: CsbPaperCorrectionsWarnPath,
+    context: CsbContext,
+    Query(query): Query<QueryParamState>,
+) -> Result<Response, AppError> {
+    Ok(HtmlTemplate(
+        CsbPoliticalGroupTemplate {
+            close_action: CsbPoliticalGroupPath { stream_id }.to_string(),
+            overlay: Overlay::new_edit(&query),
+            start_path: CsbPaperCorrectionsStartPath { stream_id }.to_string(),
+        },
+        context,
+    )
+    .into_response())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use axum::http::StatusCode;
 
-    use crate::{AppState, CsbAction, ElectionConfig, PgStoreData, StreamId};
+    use crate::{
+        AppState, CsbAction, ElectionConfig, PgStoreData, StreamId,
+        test_utils::response_body_string,
+    };
 
     /// Persist a CSB stream carrying a single import event and return its id.
     async fn seed_csb_store(state: &AppState) -> StreamId {
@@ -145,5 +176,26 @@ mod tests {
             .unwrap();
         assert_eq!(stored.test_paper_correction_stream_id(), None);
         assert!(!stored.csrf_matches(&old_csrf));
+    }
+
+    #[tokio::test]
+    async fn warning_overlay_contains_correct_links() {
+        let stream_id = StreamId::new();
+        let response = paper_correction_warning(
+            CsbPaperCorrectionsWarnPath { stream_id },
+            CsbContext::new_test(),
+            Query::default(),
+        )
+        .await
+        .expect("Paper correction overlay response");
+
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let body = response_body_string(response).await;
+
+        // Close action
+        assert!(body.contains(&CsbPoliticalGroupPath { stream_id }.to_string()));
+        // Form url
+        assert!(body.contains(&CsbPaperCorrectionsStartPath { stream_id }.to_string()));
     }
 }

@@ -1,0 +1,14 @@
+{% extends "csb/components/overlay.html" %}
+{% set overlay_title = "csb.paper_corrections.warning_title"|trans %}
+{% block overlay_form %}
+  <p>{{ "csb.paper_corrections.warning_text_1"|trans }}</p>
+  <p class="mt-md">{{ "csb.paper_corrections.warning_text_2"|trans }}</p>
+{% endblock %}
+{% block overlay_actions %}
+  <div class="form-actions">
+    <button formmethod="POST"
+            formaction="{{ start_path }}"
+            type="submit"
+            class="button tertiary-destructive icon-chevron-end">{{ "csb.paper_corrections.start"|trans }}</button>
+  </div>
+{% endblock %}
