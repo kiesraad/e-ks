@@ -111,6 +111,11 @@ impl Context {
     pub fn livereload_enabled() -> bool {
         cfg!(feature = "livereload")
     }
+
+    /// Whether this is the browser build, whose local session never expires.
+    pub fn browser() -> bool {
+        cfg!(web)
+    }
 }
 
 impl askama::Values for Context {

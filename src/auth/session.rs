@@ -193,6 +193,25 @@ impl Session {
     }
 
     /// Creates a session for a committee member that logged in.
+    /// The one local session of the browser build. No cookie carries it, so
+    /// its token is fixed; so is its CSRF token, for the caller to derive.
+    pub(crate) fn for_browser(
+        stream_id: StreamId,
+        election: ElectionConfig,
+        locale: Locale,
+        csrf_token: TokenValue,
+    ) -> Self {
+        Self {
+            token_hash: hash_token(Self::BROWSER_TOKEN),
+            raw_token: None,
+            csrf_token,
+            ..Self::for_political_group(stream_id, String::new(), Some(election), locale)
+        }
+    }
+
+    /// Session token of [`Self::for_browser`].
+    pub(crate) const BROWSER_TOKEN: &str = "browser";
+
     pub fn for_committee(user: CsbUser, election: ElectionConfig, locale: Locale) -> Self {
         Self::new(
             SessionUser::CentralElectoralCommittee {

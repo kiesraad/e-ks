@@ -14,6 +14,7 @@ use std::{
     time::Duration,
 };
 
+#[cfg(not(web))]
 use auth_service::config::{AuthSettings, Environment as TvsEnvironment, PreselectedAd};
 use config::Environment;
 use secrecy::{ExposeSecret, SecretString};
@@ -132,6 +133,7 @@ pub struct Config {
     /// `BASE_URL` and `PRESELECTED_AD`. `DISABLE_AUTH_SERVICE` sets it to
     /// `None`, skipping the startup IdP-metadata fetch, for environments that
     /// only use the `/dev/login` bypass (e.g. the Playwright container).
+    #[cfg(not(web))]
     pub auth: Option<AuthSettings>,
     pub brp_client: BrpConfig,
     /// Security-key (WebAuthn) login for CSB users; the `/csb/login` routes
@@ -190,13 +192,18 @@ struct Env {
     csb_alert_hours: Option<CsbAlertHours>,
     csb_webauthn_origin: Option<String>,
     csb_webauthn_users: Option<String>,
+    #[cfg(not(web))]
     #[serde(default)]
     disable_auth_service: bool,
+    #[cfg(not(web))]
     #[serde(default, deserialize_with = "parsed")]
     tvs_env: Option<TvsEnvironment>,
+    #[cfg(not(web))]
     certs_dir: Option<PathBuf>,
+    #[cfg(not(web))]
     #[serde(default, deserialize_with = "parsed")]
     preselected_ad: Option<PreselectedAd>,
+    #[cfg(not(web))]
     base_url: Option<String>,
     brp_url: String,
     #[serde(default, deserialize_with = "optional_secret")]
@@ -412,6 +419,7 @@ fn csb_webauthn(env: &Env) -> Result<Option<CsbWebauthnConfig>, AppError> {
 
 /// The auth-service settings; `tvs-mock` builds carry an embedded bundle, so
 /// only they may omit `CERTS_DIR`.
+#[cfg(not(web))]
 fn auth(env: &Env) -> Result<Option<AuthSettings>, AppError> {
     if env.disable_auth_service {
         return Ok(None);
@@ -466,6 +474,7 @@ impl TryFrom<Env> for Config {
         let brp_client = brp(&env)?;
         check_csb_guards(&env, tls.is_some())?;
         let csb_webauthn = csb_webauthn(&env)?;
+        #[cfg(not(web))]
         let auth = auth(&env)?;
         let limits = RateLimits::default();
         let idle_minutes = env
@@ -488,6 +497,7 @@ impl TryFrom<Env> for Config {
             csb_ip_allow_list: env.csb_ip_allow_list,
             csb_proxy_protocol_from: env.csb_proxy_protocol_from,
             csb_alert_hours: env.csb_alert_hours,
+            #[cfg(not(web))]
             auth,
             brp_client,
             csb_webauthn,
@@ -556,6 +566,25 @@ impl Config {
             key_path: csb_path(&tls.key_path),
         };
         Some((acme, tls))
+    }
+
+    /// Configuration of the browser build (see [`crate::browser`]): nothing
+    /// to listen on or connect to, one fixed `election` (as in
+    /// `DEFAULT_ELECTION`), and `secret` for every key.
+    pub(crate) fn for_browser(secret: &SecretString, election: &str) -> Result<Self, AppError> {
+        let secret = secret.expose_secret();
+        let vars = [
+            ("STORAGE_URL", "memory://browser"),
+            ("ID_DERIVATION_KEY", secret),
+            ("MASTER_ENCRYPTION_KEY", secret),
+            ("BRP_URL", "http://brp.invalid"),
+            ("DISABLE_AUTH_SERVICE", "true"),
+            ("DEFAULT_ELECTION", election),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.to_string(), value.to_string()))
+        .collect();
+        Self::from_environment(Environment::default().source(Some(vars)))
     }
 
     #[cfg(test)]

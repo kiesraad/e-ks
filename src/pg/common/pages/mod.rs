@@ -1,33 +1,58 @@
-use auth_service::{AuthServiceState, AuthState};
-use axum::{Router, extract::FromRef, routing::get};
-use axum_extra::routing::{RouterExt, TypedPath};
+use axum::Router;
+use axum_extra::routing::RouterExt;
+#[cfg(not(web))]
+use {
+    auth_service::{AuthServiceState, AuthState},
+    axum::{extract::FromRef, routing::get},
+    axum_extra::routing::TypedPath,
+};
 
+#[cfg(not(web))]
 use super::paths::{
     LoggedOutPath, LoginStartPath, LogoutPath, SelectElectionPath, SwitchElectionPath,
 };
 
+#[cfg(not(web))]
 mod auth;
+mod erase_data;
 mod hide_download_warning;
 mod index;
 mod not_found;
 mod robots;
+#[cfg(not(web))]
 mod select_election;
+#[cfg(not(web))]
 mod session_expiry;
+#[cfg(not(web))]
 mod switch_election;
 mod switch_locale;
 mod well_known;
 
 use crate::AppRequestState;
 
+#[cfg(not(web))]
 pub use auth::auth_failure_response;
 pub use not_found::not_found;
 
 pub fn router<S: AppRequestState>() -> Router<S> {
-    Router::new()
+    let router = Router::new()
         .typed_get(index::index)
+        .typed_post(hide_download_warning::hide_download_warning);
+    // The browser build is pinned to one election.
+    #[cfg(not(web))]
+    let router = router
         .typed_get(switch_election::switch_election::<S>)
-        .typed_post(switch_election::switch_election_submit::<S>)
-        .typed_post(hide_download_warning::hide_download_warning)
+        .typed_post(switch_election::switch_election_submit::<S>);
+    router
+}
+
+/// The session-only routes of the browser build, which has no login,
+/// election choice or session expiry; its `/logout` erases the local data.
+pub fn browser_session_router<S: AppRequestState>() -> Router<S> {
+    Router::new()
+        .typed_post(switch_locale::switch_language::<S>)
+        .typed_get(erase_data::erase_data)
+        .typed_post(erase_data::erase_data_submit)
 }
 
 /// Routes that need a session but NOT the store middleware.
@@ -38,6 +63,7 @@ pub fn router<S: AppRequestState>() -> Router<S> {
 /// from app routes. Living behind the session middleware gives the logout and
 /// session-extend POSTs the same CSRF and user-agent checks as every other
 /// mutating route.
+#[cfg(not(web))]
 pub fn session_only_router<S>() -> Router<S>
 where
     S: AppRequestState + AuthState,
@@ -69,6 +95,7 @@ pub fn always_public_router<S: AppRequestState>() -> Router<S> {
 ///   token pre-session; the fetch-metadata layer blocks cross-site POSTs.
 /// - `/logged-out`: the post-logout confirmation (TVS T7, also the SLO
 ///   landing), reached once the session is gone.
+#[cfg(not(web))]
 pub fn public_router<S>() -> Router<S>
 where
     S: AppRequestState + AuthState,

@@ -39,6 +39,7 @@ pub enum AppError {
     ConfigLoadError(String),
     /// An I/O failure, e.g. binding the listener or writing TLS files.
     IoError(std::io::Error),
+    #[cfg(not(web))]
     UpstreamError(reqwest::Error),
 
     /// Missing or invalid data when generating a PDF.
@@ -49,6 +50,7 @@ pub enum AppError {
     MarkdownError(textris_pdf::markdown::MarkdownParseError),
     EmlError(eml_nl::EMLError),
 
+    #[cfg(not(web))]
     AuthError(auth_service::error::AuthError),
 
     #[cfg(feature = "acme")]
@@ -176,10 +178,12 @@ impl Display for AppError {
             AppError::IoError(err) => write!(f, "I/O error: {err}"),
             AppError::TemplateError(err) => write!(f, "Template error: {err}"),
             AppError::Unauthorised => write!(f, "Unauthorised"),
+            #[cfg(not(web))]
             AppError::UpstreamError(err) => write!(f, "Upstream error: {err}"),
             AppError::IncompleteData(err) => write!(f, "Missing data when generating PDF: {err}"),
             AppError::EventDecodeError(err) => write!(f, "Event decode error: {err}"),
             AppError::EmlError(err) => write!(f, "EML error: {err}"),
+            #[cfg(not(web))]
             AppError::AuthError(err) => write!(f, "Authentication error: {err}"),
             #[cfg(feature = "acme")]
             AppError::AcmeError(err) => write!(f, "ACME error: {err}"),
@@ -317,6 +321,7 @@ impl From<Infallible> for AppError {
     }
 }
 
+#[cfg(not(web))]
 impl From<reqwest::Error> for AppError {
     fn from(err: reqwest::Error) -> Self {
         Self::UpstreamError(err)
@@ -341,6 +346,7 @@ impl From<eml_nl::EMLError> for AppError {
     }
 }
 
+#[cfg(not(web))]
 impl From<auth_service::error::AuthError> for AppError {
     fn from(err: auth_service::error::AuthError) -> Self {
         AppError::AuthError(err)

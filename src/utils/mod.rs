@@ -11,6 +11,7 @@ mod redirect;
 mod request_flags;
 mod sha256_hex;
 mod storage_url;
+pub(crate) mod task;
 
 pub mod bag;
 pub mod locality_aliases;

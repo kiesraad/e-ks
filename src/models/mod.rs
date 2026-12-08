@@ -80,9 +80,8 @@ pub trait Pdf: Sized {
     #[allow(async_fn_in_trait)]
     async fn generate_docx_bytes(&self) -> Result<Vec<u8>, AppError> {
         let document = self.document()?;
-        tokio::task::spawn_blocking(move || document.to_docx())
-            .await
-            .map_err(|_| AppError::InternalServerError)?
+        crate::utils::task::blocking(move || document.to_docx())
+            .await?
             .map_err(AppError::DocxError)
     }
 
@@ -123,9 +122,7 @@ pub trait Pdf: Sized {
 pub(crate) async fn render_blocking(
     render: impl FnOnce() -> Result<Vec<u8>, RenderError> + Send + 'static,
 ) -> Result<Vec<u8>, AppError> {
-    Ok(tokio::task::spawn_blocking(render)
-        .await
-        .map_err(|_| AppError::InternalServerError)??)
+    Ok(crate::utils::task::blocking(render).await??)
 }
 
 #[cfg(test)]

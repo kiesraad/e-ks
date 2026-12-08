@@ -15,8 +15,10 @@ mod templates;
 mod zip;
 
 pub mod constants;
+#[cfg(not(web))]
 pub mod http_trace;
 pub mod logging;
+#[cfg(not(web))]
 pub mod server;
 pub mod translate;
 

@@ -1,5 +1,5 @@
 [workspace]
-members = ["validate", "auth-service", "development", "tools/locales", "tools/utils", "tools/districts-codegen"]
+members = ["validate", "auth-service", "development", "web", "tools/locales", "tools/utils", "tools/districts-codegen"]
 resolver = "3"
 
 # Fields shared by every crate in the workspace. Individual crates inherit these
@@ -101,6 +101,11 @@ bagatel = "0.8.5"
 # kiesraad
 eml-nl = "0.8.1"
 
+# browser build (wasm), see `web/`
+js-sys = "0.3.106" # 222M downloads (rustwasm), the JavaScript built-ins for wasm-bindgen
+wasm-bindgen = "0.2.129" # 262M downloads (rustwasm)
+wasm-bindgen-futures = "0.4.79" # 197M downloads (rustwasm)
+
 # workspace crates
 eks-locales = { path = "tools/locales" }
 eks-utils = { path = "tools/utils" }
@@ -166,11 +171,8 @@ acme = ["tls", "database", "dep:instant-acme", "dep:x509-parser", "dep:rcgen", "
 aes-gcm = { workspace = true, features = ["zeroize"] }
 askama = { workspace = true }
 async_zip = { workspace = true }
-auth-service = { path = "auth-service" }
-axum = { workspace = true, features = ["multipart", "macros"] }
 axum-extra = { workspace = true, features = ["routing", "typed-routing", "form", "typed-header"] }
 axum-server = { workspace = true, optional = true }
-bagatel = { workspace = true }
 base64 = { workspace = true }
 bytes = { workspace = true }
 config = { workspace = true }
@@ -181,7 +183,6 @@ eml-nl = { workspace = true }
 eks-utils = { workspace = true }
 hkdf = { workspace = true }
 http-body-util = { workspace = true }
-hyper-util = { workspace = true }
 instant-acme = { workspace = true, optional = true }
 jiff = { workspace = true, features = ["static"] }
 jiff-sqlx = { workspace = true, optional = true }
@@ -192,7 +193,6 @@ phf = { workspace = true }
 rand = { workspace = true }
 rcgen = { workspace = true, optional = true }
 regex = { workspace = true }
-reqwest = { workspace = true, features = ["form", "rustls"] }
 rustls = { workspace = true, optional = true }
 secrecy = { workspace = true, features = ["serde"] }
 serde = { workspace = true }
@@ -205,8 +205,8 @@ sqlx = { workspace = true, optional = true }
 subtle = { workspace = true }
 textris-pdf = { workspace = true }
 time = { workspace = true, optional = true }
-tokio = { workspace = true }
 tokio-util = { workspace = true }
+tower = { workspace = true, features = ["util"] }
 tower-http = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["fmt", "json"] }
@@ -216,6 +216,28 @@ uuid = { workspace = true }
 validate = { path = "validate" }
 x509-parser = { workspace = true, optional = true }
 
+# Server-only dependencies: these (or their default features) do not build for
+# the browser (wasm32) target, see `web/`.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+auth-service = { path = "auth-service" }
+axum = { workspace = true, features = ["multipart", "macros"] }
+bagatel = { workspace = true }
+hyper-util = { workspace = true }
+reqwest = { workspace = true, features = ["form", "rustls"] }
+tokio = { workspace = true }
+
+# Browser build: no sockets, threads or TLS. Versions follow the workspace
+# entries through Cargo.lock; they are repeated because a workspace dependency
+# cannot have features removed.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+axum = { version = "0.8", default-features = false, features = ["form", "json", "macros", "matched-path", "multipart", "original-uri", "query"] }
+bagatel = { version = "0.8", default-features = false, features = ["compressed_database"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+jiff = { workspace = true, features = ["js"] }
+tokio = { version = "1", default-features = false, features = ["io-util", "macros", "rt", "sync", "time"] }
+uuid = { workspace = true, features = ["js"] }
+wasm-bindgen-futures = { workspace = true }
+
 [build-dependencies]
 eks-districts-codegen = { path = "tools/districts-codegen" }
 eks-locales = { workspace = true }
@@ -224,7 +246,6 @@ memory-serve = { workspace = true, optional = true }
 [dev-dependencies]
 eks-locales = { workspace = true }
 futures-lite = { workspace = true }
-tower = { workspace = true }
 tracing-test = { workspace = true }
 reqwest = { workspace = true, features = ["rustls"] }
 

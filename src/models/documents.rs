@@ -282,7 +282,7 @@ impl DocumentData {
         let (reader, writer) = duplex(64 * 1024);
         let body = Body::from_stream(ReaderStream::new(reader));
 
-        tokio::spawn(async move {
+        crate::utils::task::spawn(async move {
             let mut zipper = ZipResponseWriter::new(writer);
 
             for bundle in bundles {

@@ -1,0 +1,6 @@
+erase:
+  cancel: Terug
+  message: "Uw gegevens staan alleen in deze browser. Als u ze wist, zijn ze definitief weg. Download eerst de documenten die u wilt bewaren."
+  nav: Gegevens wissen
+  submit: Gegevens wissen
+  title: Gegevens wissen

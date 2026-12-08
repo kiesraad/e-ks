@@ -64,11 +64,16 @@
 //! This layout keeps domain-specific routing and UI close to each other while
 //! sharing generic infrastructure via `core`, `auth`, `app`, and `store`.
 
+// The browser build mounts only the political group section; what it shares
+// with the committee section stays compiled but is partly unused there.
+#![cfg_attr(web, allow(dead_code, unused_imports))]
+
 #[cfg(feature = "acme")]
 mod acme;
 mod app;
 mod auth;
 mod core;
+#[cfg(not(web))]
 mod csb;
 mod error;
 mod form;
@@ -79,6 +84,7 @@ mod structs;
 mod utils;
 mod view;
 
+#[cfg(not(web))]
 pub use app::router;
 
 // `pub` because the `pdf_diff` development tool renders the PDF models (from
@@ -93,9 +99,11 @@ mod fixtures;
 // working internally without growing the external interface.
 #[cfg(feature = "acme")]
 pub use acme::{create_acme_account, parse_acme_account_credentials, start_acme_renewal};
-pub use app::AppState;
+pub use app::{AppState, browser};
 pub use auth::session_store::run_session_sweeper;
-pub use core::{Config, CsbIpAllowList, ProxyProtocolPeers, logging, server};
+#[cfg(not(web))]
+pub use core::server;
+pub use core::{Config, CsbIpAllowList, ProxyProtocolPeers, logging};
 pub use error::AppError;
 pub use store::{run_db_prober, run_store_cache_sweeper};
 
@@ -104,6 +112,7 @@ pub(crate) use acme::AcmeStore;
 #[cfg(feature = "acme")]
 pub(crate) use core::AcmeConfig;
 
+#[cfg(not(web))]
 pub(crate) use app::middleware::{
     csb_ip_allow_list_middleware, csb_store_middleware, db_gate_middleware, eks_key_middleware,
     health_router, lb_health_router, session_middleware, store_middleware,
@@ -119,20 +128,23 @@ pub(crate) use projection::{
 };
 pub use projection::{CsbEvent, CsbMainEvent};
 
-#[cfg(not(feature = "memory-serve"))]
+#[cfg(all(not(feature = "memory-serve"), not(web)))]
 pub(crate) use app::middleware::proxy_handler;
 // `pub` because the `eks` binary's tests reference `eks::SESSION_COOKIE_NAME`.
+#[cfg(not(web))]
+pub(crate) use auth::pending_request_store::PendingRequestStore;
 pub use auth::session_extractor::SESSION_COOKIE_NAME;
 pub(crate) use auth::{
     csb_user::{CsbUser, HasCsbUser},
     derive_id::IdDeriver,
-    pending_request_store::PendingRequestStore,
     session::{Session, SessionExpiry},
     session_store::SessionStore,
     session_user::SessionUser,
 };
 #[cfg(feature = "tls")]
 pub(crate) use core::TlsConfig;
+#[cfg(not(web))]
+pub(crate) use core::http_trace;
 pub(crate) use core::{
     AnyLocale, CredentialId, CsbUsername, CsbWebauthnConfig, ElectionConfig, ElectionType,
     ElectoralDistrict, HtmlTemplate, Locale, LocaleValues, Province, RateLimit, RateLimits, Scope,
@@ -140,8 +152,9 @@ pub(crate) use core::{
     constants::{
         self, MAX_CANDIDATE_LISTS, MAX_CANDIDATES, MAX_PERSONS, MAX_SUBSTITUTE_SUBMITTERS,
     },
-    http_trace, translate,
+    translate,
 };
+#[cfg(not(web))]
 pub(crate) use csb::CsbContext;
 pub(crate) use error::AppResponse;
 pub(crate) use form::{Form, Json, Query, SwitchElectionForm, TokenValue};

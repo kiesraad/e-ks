@@ -40,7 +40,14 @@ export const test = base.extend<Fixtures>({
   },
 
   noExistingData: async ({ page }, use) => {
-    await page.goto("/dev/login?fixtures=false");
+    if (process.env.EKS_BROWSER_BUILD) {
+      // The browser build (see web/README.md) has no login: its first page
+      // installs the service worker, then reloads into the empty application.
+      await page.goto("/");
+      await page.locator("form.language-switch").waitFor();
+    } else {
+      await page.goto("/dev/login?fixtures=false");
+    }
     await use(page);
   },
 

@@ -294,6 +294,8 @@ impl ErrorResponse {
             AppError::DatabaseError(_) => internal(),
             #[cfg(feature = "acme")]
             AppError::AcmeError(_) => internal(),
+            #[cfg(not(web))]
+            AppError::UpstreamError(_) | AppError::AuthError(_) => internal(),
             AppError::InternalServerError
             | AppError::IntegrityViolation
             | AppError::ConfigLoadError(_)
@@ -301,11 +303,9 @@ impl ErrorResponse {
             | AppError::DocxError(_)
             | AppError::MarkdownError(_)
             | AppError::TemplateError(_)
-            | AppError::UpstreamError(_)
             | AppError::IoError(_)
             | AppError::EventDecodeError(_)
-            | AppError::BrpError(_)
-            | AppError::AuthError(_) => internal(),
+            | AppError::BrpError(_) => internal(),
         };
 
         ErrorResponse {

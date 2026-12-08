@@ -34,6 +34,10 @@ const KEK_HKDF_SALT: &[u8] = b"e-KS stream key wrapping v1";
 const KEK_HKDF_INFO: &[u8] = b"key-encryption-key:v1";
 const WRAP_AAD_PREFIX: &[u8] = b"stream-key:";
 
+/// Domain separation for the browser journal's key (see `super::journal`).
+const JOURNAL_HKDF_SALT: &[u8] = b"e-KS browser journal v1";
+const JOURNAL_HKDF_INFO: &[u8] = b"journal-key:v1";
+
 const KEY_LEN: usize = 32;
 const NONCE_LEN: usize = 12;
 const TAG_LEN: usize = 16;
@@ -208,6 +212,19 @@ pub struct EventCipher {
 }
 
 impl EventCipher {
+    /// The browser journal's cipher, derived straight from its secret with
+    /// HKDF-SHA256: the one local user has no master key to wrap a stream key
+    /// with.
+    pub fn for_journal(secret: &SecretString) -> Self {
+        let hk = Hkdf::<Sha256>::new(Some(JOURNAL_HKDF_SALT), secret.expose_secret().as_bytes());
+        let mut key = Zeroizing::new([0u8; KEY_LEN]);
+        hk.expand(JOURNAL_HKDF_INFO, key.as_mut())
+            .expect("32 bytes is within HKDF-SHA256 output limit");
+        let cipher = Aes256Gcm::new_from_slice(key.as_ref())
+            .expect("32 bytes is a valid AES-256 key length");
+        Self { cipher }
+    }
+
     /// Serialize `event` as CBOR and encrypt, binding `aad` into the
     /// authentication tag (see [`crate::store::event_aad`]).
     ///

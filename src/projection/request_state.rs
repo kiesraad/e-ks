@@ -1,11 +1,12 @@
 //! Contract the request extractors and handlers expect from the router state.
 
 use crate::{
-    AppError, Config, ElectionConfig, IdDeriver, PendingRequestStore, SessionStore, StreamId,
+    AppError, Config, ElectionConfig, IdDeriver, SessionStore, StreamId,
     projection::{CsbMainStoreData, CsbMainStream, CsbStoreData, CsbStream, PgStoreData},
     store::{Store, StoreRegistry},
-    structs::brp::BrpClient,
 };
+#[cfg(not(web))]
+use crate::{PendingRequestStore, structs::brp::BrpClient};
 
 /// What a request needs from whatever state the router was built with.
 ///
@@ -22,6 +23,7 @@ pub trait AppRequestState: Clone + Send + Sync + 'static {
 
     /// One-shot request ids with a TTL (SAML `InResponseTo`, WebAuthn
     /// challenges).
+    #[cfg(not(web))]
     fn pending_requests(&self) -> &PendingRequestStore;
 
     /// Registry for the per-import CSB stores.
@@ -38,6 +40,7 @@ pub trait AppRequestState: Clone + Send + Sync + 'static {
     fn csb_main_store_registry(&self) -> &StoreRegistry<CsbMainStoreData>;
 
     /// Client used to verify candidates against the BRP.
+    #[cfg(not(web))]
     fn brp_client(&self) -> &BrpClient;
 
     /// Fetch (or create) the CSB store for a (stream, election).
