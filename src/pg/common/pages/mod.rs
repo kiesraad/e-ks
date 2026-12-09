@@ -32,7 +32,6 @@ use crate::AppRequestState;
 
 #[cfg(not(web))]
 pub use auth::auth_failure_response;
-pub use browser_logout::unreadable_data;
 pub use not_found::not_found;
 
 /// Where the political group pages send a committee session. The browser
@@ -48,9 +47,9 @@ fn committee_home() -> Response {
 pub fn router<S: AppRequestState>() -> Router<S> {
     Router::new()
         .typed_get(index::index)
-        .typed_post(hide_download_warning::hide_download_warning)
         .typed_get(switch_election::switch_election::<S>)
         .typed_post(switch_election::switch_election_submit::<S>)
+        .typed_post(hide_download_warning::hide_download_warning)
 }
 
 /// The session-only routes of the browser build, which has no login or

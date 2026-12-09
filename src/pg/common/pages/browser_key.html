@@ -1,0 +1,63 @@
+{% extends "pg/common/components/base.html" %}
+{% set page_title = "common.title"|trans %}
+{% block body %}
+  {% include "pg/common/components/public_header.html" %}
+  <main>
+    <div class="container auth-container">
+      {% if let Some(new_key) = new_key %}
+        <form method="post" id="fresh" class="form">
+          {% if unreadable %}
+            <div id="broken" class="alert alert-error" role="alert">{{ "browser.unreadable"|trans }}</div>
+          {% endif %}
+          <h2>{{ "browser.fresh_title"|trans }}</h2>
+          <p>{{ "browser.fresh_intro"|trans }}</p>
+          <p>{{ "browser.fresh_keep"|trans }}</p>
+          <p>
+            <output id="new-key" class="font-number font-bold fs-lg nowrap">{{ new_key }}</output>
+          </p>
+          <input type="hidden" name="new_key" value="{{ new_key }}" />
+          <p>
+            <button type="button" id="copy" class="button secondary" data-copied="{{ "browser.copied"|trans }}">{{ "browser.copy"|trans }}</button>
+          </p>
+          <p class="checkbox">
+            <input type="checkbox" id="saved" required />
+            <label for="saved">{{ "browser.saved"|trans }}</label>
+          </p>
+          <p>
+            <button type="submit" id="start" class="button">{{ "browser.start"|trans }}</button>
+          </p>
+        </form>
+      {% else %}
+        <form method="post" id="locked" class="form">
+          <h2>{{ "browser.locked_title"|trans }}</h2>
+          <p>{{ "browser.locked_intro"|trans }}</p>
+          {% if wrong %}
+            <div id="wrong" class="alert alert-error" role="alert">{{ "browser.wrong"|trans }}</div>
+          {% endif %}
+          <p class="form-field form-field-lg">
+            <label for="key">{{ "browser.key"|trans }}</label>
+            <input type="text"
+                   id="key"
+                   name="key"
+                   autocomplete="off"
+                   autocapitalize="characters"
+                   spellcheck="false"
+                   required />
+          </p>
+          <p>
+            <button type="submit" id="unlock" class="button">{{ "browser.unlock"|trans }}</button>
+          </p>
+          <p>{{ "browser.lost"|trans }}</p>
+          <p>
+            <button type="submit"
+                    id="erase"
+                    name="erase_all"
+                    value="true"
+                    formnovalidate
+                    class="button tertiary-destructive">{{ "browser.erase"|trans }}</button>
+          </p>
+        </form>
+      {% endif %}
+    </div>
+  </main>
+{% endblock %}

@@ -1541,7 +1541,7 @@ dependencies = [
  "eks-utils",
  "eml-nl",
  "futures-lite",
- "getrandom 0.4.3",
+ "getrandom 0.4.4",
  "hkdf",
  "http-body-util",
  "hyper-util",

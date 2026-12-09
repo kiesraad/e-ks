@@ -99,7 +99,9 @@ mod fixtures;
 // working internally without growing the external interface.
 #[cfg(feature = "acme")]
 pub use acme::{create_acme_account, parse_acme_account_credentials, start_acme_renewal};
-pub use app::{AppState, browser};
+#[cfg(not(web))]
+pub use app::AppState;
+pub use app::browser;
 pub use auth::session_store::run_session_sweeper;
 #[cfg(not(web))]
 pub use core::server;

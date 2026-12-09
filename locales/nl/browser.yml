@@ -1,3 +1,15 @@
-unreadable:
-  message: "De gegevens die in deze browser zijn opgeslagen, kunnen niet worden gelezen, bijvoorbeeld omdat ze met een andere versie van de toepassing zijn gemaakt. Meld u af en kies daarna voor het wissen van alle gegevens om opnieuw te beginnen."
-  title: Gegevens niet leesbaar
+copied: Gekopieerd
+copy: Sleutel kopiëren
+erase: Alle gegevens wissen en opnieuw beginnen
+fresh_intro: "Deze toepassing werkt volledig in uw browser. Wat u invoert, wordt versleuteld op dit apparaat opgeslagen en niet verstuurd."
+fresh_keep: "Hieronder staat de sleutel van uw gegevens. Bewaar die goed: nadat u de browser heeft gesloten of u heeft afgemeld, heeft u de sleutel nodig om verder te werken. De sleutel wordt nergens bewaard en kan niet worden hersteld."
+fresh_title: Uw sleutel
+key: Sleutel
+locked_intro: In deze browser zijn versleutelde gegevens opgeslagen. Voer de sleutel in die u bij de start heeft gekregen om verder te werken.
+locked_title: Voer uw sleutel in
+lost: Heeft u de sleutel niet meer? Dan kunt u alleen opnieuw beginnen. Met de knop hieronder worden de opgeslagen gegevens direct en definitief gewist.
+saved: Ik heb de sleutel bewaard
+start: Starten
+unlock: Verder
+unreadable: "De gegevens die in deze browser zijn opgeslagen, kunnen niet worden gelezen. U kunt alleen opnieuw beginnen: als u start, worden ze gewist."
+wrong: Deze sleutel is niet juist. Controleer de sleutel en probeer het opnieuw.

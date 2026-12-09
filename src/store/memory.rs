@@ -33,7 +33,7 @@ struct StreamEntry {
 pub struct MemoryStore {
     inner: Arc<RwLock<HashMap<(StreamId, ElectionConfig), StreamEntry>>>,
     /// Encrypted copy of every event, kept by the browser build only.
-    journal: Option<Journal>,
+    pub(super) journal: Option<Journal>,
 }
 
 impl MemoryStore {
@@ -44,10 +44,6 @@ impl MemoryStore {
             journal: Some(journal),
             ..Self::default()
         }
-    }
-
-    pub(super) fn journal(&self) -> Option<&Journal> {
-        self.journal.as_ref()
     }
 }
 
@@ -129,17 +125,11 @@ pub(crate) fn elections_for_stream(
     stream_id: StreamId,
 ) -> Vec<ElectionConfig> {
     let index = store.inner.read();
-    // A journal also holds the streams that were not loaded since the start.
-    let journaled = store
-        .journal
-        .iter()
-        .flat_map(|journal| journal.elections(stream_id));
     index
         .iter()
         .filter_map(|((id, election), entry)| {
             (*id == stream_id && !entry.events.is_empty()).then_some(*election)
         })
-        .chain(journaled)
         .collect()
 }
 

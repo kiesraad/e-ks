@@ -8,6 +8,8 @@ mod common_router;
 pub mod middleware;
 #[cfg(not(web))]
 pub mod router;
+#[cfg(not(web))]
 mod state;
 
+#[cfg(not(web))]
 pub use state::AppState;

@@ -192,18 +192,15 @@ struct Env {
     csb_alert_hours: Option<CsbAlertHours>,
     csb_webauthn_origin: Option<String>,
     csb_webauthn_users: Option<String>,
-    #[cfg(not(web))]
     #[serde(default)]
     disable_auth_service: bool,
     #[cfg(not(web))]
     #[serde(default, deserialize_with = "parsed")]
     tvs_env: Option<TvsEnvironment>,
-    #[cfg(not(web))]
     certs_dir: Option<PathBuf>,
     #[cfg(not(web))]
     #[serde(default, deserialize_with = "parsed")]
     preselected_ad: Option<PreselectedAd>,
-    #[cfg(not(web))]
     base_url: Option<String>,
     brp_url: String,
     #[serde(default, deserialize_with = "optional_secret")]

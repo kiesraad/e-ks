@@ -89,7 +89,7 @@ impl Journal {
     }
 
     /// The elections a stream has events for that nothing has read back yet.
-    pub(super) fn elections(&self, stream_id: StreamId) -> Vec<ElectionConfig> {
+    pub fn elections(&self, stream_id: StreamId) -> Vec<ElectionConfig> {
         let prefix = format!("event/{stream_id}/");
         let stored = self.inner.stored.lock();
         let mut elections: Vec<ElectionConfig> = stored
@@ -113,20 +113,12 @@ impl Journal {
         election: ElectionConfig,
     ) -> Result<Vec<StoreEvent<E>>, AppError> {
         let prefix = event_prefix(stream_id, election);
-        let keys: Vec<String> = self
-            .inner
+        self.inner
             .stored
             .lock()
-            .range(prefix.clone()..)
-            .take_while(|(key, _)| key.starts_with(&prefix))
-            .map(|(key, _)| key.clone())
-            .collect();
-
-        let mut events = Vec::with_capacity(keys.len());
-        for key in keys {
-            events.extend(self.take(&key)?);
-        }
-        Ok(events)
+            .extract_if(prefix.clone().., |key, _| key.starts_with(&prefix))
+            .map(|(key, ciphertext)| Ok(self.inner.cipher.decrypt(ciphertext, key.as_bytes())?))
+            .collect()
     }
 }
 

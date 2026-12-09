@@ -1,3 +1,15 @@
-unreadable:
-  message: The data stored in this browser cannot be read, for example because it was made with another version of the application. Sign out, then choose to erase all data to start over.
-  title: Data cannot be read
+copied: Copied
+copy: Copy key
+erase: Erase all data and start over
+fresh_intro: This application runs entirely in your browser. What you enter is stored encrypted on this device and is not sent anywhere.
+fresh_keep: "Below is the key of your data. Keep it safe: after you close the browser or sign out, you need the key to continue. The key is not stored anywhere and cannot be recovered."
+fresh_title: Your key
+key: Key
+locked_intro: This browser holds encrypted data. Enter the key you were given at the start to continue.
+locked_title: Enter your key
+lost: No longer have the key? Then you can only start over. The button below erases the stored data at once and for good.
+saved: I have saved the key
+start: Start
+unlock: Continue
+unreadable: "The data stored in this browser cannot be read. You can only start over: when you start, it is erased."
+wrong: This key is not correct. Check the key and try again.

@@ -9,13 +9,13 @@ use axum::{
 use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::{
-    AppState, audit_log, candidate_lists, candidates, common, finalise, list_designation,
+    AppRequestState, audit_log, candidate_lists, candidates, common, finalise, list_designation,
     list_submitters, name_authorisations, persons, political_groups, substitute_list_submitters,
 };
 
 /// The political group feature routes (everything that sits behind the session
 /// and store middleware).
-pub(super) fn app_feature_router() -> Router<AppState> {
+pub(super) fn app_feature_router<S: AppRequestState>() -> Router<S> {
     Router::new()
         .merge(audit_log::router())
         .merge(candidates::router())
@@ -61,7 +61,7 @@ const PERMISSIONS_POLICY: &str = concat!(
 /// page POSTs to the IdP endpoint from the verified RD metadata, so it sets
 /// its own policy (`auth_service::bindings::http_post::autosubmit_csp`) that
 /// widens `form-action` by exactly that URL.
-const CONTENT_SECURITY_POLICY: &str = concat!(
+pub(super) const CONTENT_SECURITY_POLICY: &str = concat!(
     "default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; ",
     "script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; ",
     "object-src 'none'; media-src 'none'; frame-src 'none'; child-src 'none'; ",
@@ -71,7 +71,7 @@ const CONTENT_SECURITY_POLICY: &str = concat!(
 
 /// Static security response headers shared by every response. HSTS is added
 /// separately on the TLS listener (see `core::server`), only over https.
-pub(super) fn apply_security_headers(mut router: Router<AppState>) -> Router<AppState> {
+pub(super) fn apply_security_headers<S: AppRequestState>(mut router: Router<S>) -> Router<S> {
     let headers: [(HeaderName, &'static str); 9] = [
         (header::X_FRAME_OPTIONS, "DENY"),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
@@ -120,7 +120,7 @@ pub(super) fn apply_security_headers(mut router: Router<AppState>) -> Router<App
 /// `Cache-Control: no-store` for every dynamic response: pages carry personal
 /// data and must reach neither a shared cache nor a browser's disk cache.
 /// `if_not_present`, so the download handlers keep their own value.
-pub(super) fn apply_no_store(router: Router<AppState>) -> Router<AppState> {
+pub(super) fn apply_no_store<S: AppRequestState>(router: Router<S>) -> Router<S> {
     router.layer(SetResponseHeaderLayer::if_not_present(
         header::CACHE_CONTROL,
         HeaderValue::from_static("no-store"),

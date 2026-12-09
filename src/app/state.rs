@@ -1,25 +1,22 @@
 //! Application state container and request extractors.
 //! Holds, among others: configuration, store, and CSRF tokens for handlers.
 
-#[cfg(not(web))]
 use std::net::IpAddr;
 
-#[cfg(not(web))]
 use auth_service::{AuthServiceState, config::AuthConfig};
 use axum::extract::FromRef;
 use secrecy::ExposeSecret;
 
 use crate::{
     AppError, AppRequestState, Config, CsbMainStoreData, CsbMainStream, CsbStoreData, CsbStream,
-    DbHealth, ElectionConfig, IdDeriver, PgStoreData, Scope, SessionStore, StreamId,
+    CsbUser, DbHealth, ElectionConfig, IdDeriver, PendingRequestStore, PgStoreData, Scope,
+    SessionStore, StreamId,
+    app::middleware::csb_access::AlertThrottle,
+    constants::CSB_ALERT_HOURS_REPEAT_INTERVAL,
     crypto::MasterKey,
     projection::CSB_MAIN_STREAM_ID,
-    store::{Store, StorePersistence, StoreRegistry},
-};
-#[cfg(not(web))]
-use crate::{
-    CsbUser, PendingRequestStore, app::middleware::csb_access::AlertThrottle,
-    constants::CSB_ALERT_HOURS_REPEAT_INTERVAL, structs::brp::BrpClient,
+    store::{Store, StoreRegistry},
+    structs::brp::BrpClient,
 };
 
 #[cfg(feature = "fixtures")]
@@ -44,20 +41,16 @@ pub struct AppState {
     /// Outstanding SAML AuthnRequest IDs for the `InResponseTo` replay check
     /// (eID §9.7), backed by the configured storage so they survive restarts
     /// and are shared across instances.
-    #[cfg(not(web))]
     pub pending_requests: PendingRequestStore,
     /// ACME challenge tokens, shared across instances.
     #[cfg(feature = "acme")]
     pub acme_store: crate::AcmeStore,
     pub id_deriver: IdDeriver,
-    #[cfg(not(web))]
     pub auth_service_state: AuthServiceState,
     pub db_health: DbHealth,
-    #[cfg(not(web))]
     pub brp_client: BrpClient,
     /// Keeps the `CSB_ALERT_HOURS` warning to one per committee user and peer
     /// address per [`CSB_ALERT_HOURS_REPEAT_INTERVAL`].
-    #[cfg(not(web))]
     pub csb_alert_throttle: AlertThrottle<(CsbUser, Option<IpAddr>)>,
 }
 
@@ -74,7 +67,6 @@ impl AppRequestState for AppState {
         &self.id_deriver
     }
 
-    #[cfg(not(web))]
     fn pending_requests(&self) -> &PendingRequestStore {
         &self.pending_requests
     }
@@ -95,7 +87,6 @@ impl AppRequestState for AppState {
         &self.csb_main_store_registry
     }
 
-    #[cfg(not(web))]
     fn brp_client(&self) -> &BrpClient {
         &self.brp_client
     }
@@ -130,49 +121,19 @@ impl AppRequestState for AppState {
 }
 
 impl AppState {
-    #[cfg(not(web))]
     pub async fn new() -> Result<Self, AppError> {
         let config = Config::from_env()?;
 
         Self::new_with_config(config).await
     }
 
-    #[cfg(not(web))]
     pub async fn new_with_config(config: Config) -> Result<Self, AppError> {
-        let persistence = StorePersistence::from_storage_url(config.storage_url.expose_secret())?;
-        persistence.init().await?;
-
-        let auth_service_state = match &config.auth {
-            Some(settings) => {
-                AuthServiceState::from_config(AuthConfig::new(settings.clone()).await?).await?
-            }
-            None => AuthServiceState::new_empty(),
-        };
-
-        Self::with_persistence(config, persistence, auth_service_state)
-    }
-
-    /// State for the browser build (see [`crate::browser`]): the stores live
-    /// in `persistence`, and nothing reaches a database, the BRP or DigiD.
-    pub(crate) fn new_for_browser(
-        config: Config,
-        persistence: StorePersistence,
-    ) -> Result<Self, AppError> {
-        Self::with_persistence(
-            config,
-            persistence,
-            #[cfg(not(web))]
-            AuthServiceState::new_empty(),
-        )
-    }
-
-    fn with_persistence(
-        config: Config,
-        persistence: StorePersistence,
-        #[cfg(not(web))] auth_service_state: AuthServiceState,
-    ) -> Result<Self, AppError> {
         let master = MasterKey::new(&config.master_encryption_key);
-        let store_registry = StoreRegistry::with_persistence(persistence, master.clone());
+        let store_registry = StoreRegistry::new(
+            config.storage_url.expose_secret().to_string(),
+            master.clone(),
+        )
+        .await?;
         // The CSB registries reuse the PG registry's persistence backend
         let csb_store_registry =
             StoreRegistry::with_persistence(store_registry.persistence().clone(), master.clone());
@@ -184,12 +145,17 @@ impl AppState {
         let csb_main_store_registry =
             StoreRegistry::with_persistence(store_registry.persistence().clone(), master);
         let sessions = SessionStore::from_storage_url(config.storage_url.expose_secret())?;
-        #[cfg(not(web))]
         let pending_requests =
             PendingRequestStore::from_storage_url(config.storage_url.expose_secret())?;
         let id_deriver = IdDeriver::new(&config.id_derivation_key);
 
-        #[cfg(not(web))]
+        let auth_service_state = match &config.auth {
+            Some(settings) => {
+                AuthServiceState::from_config(AuthConfig::new(settings.clone()).await?).await?
+            }
+            None => AuthServiceState::new_empty(),
+        };
+
         let brp_client = BrpClient::new(&config.brp_client)?;
 
         #[cfg(feature = "acme")]
@@ -202,17 +168,13 @@ impl AppState {
             pre_submission_store_registry,
             csb_main_store_registry,
             sessions,
-            #[cfg(not(web))]
             pending_requests,
             #[cfg(feature = "acme")]
             acme_store,
             id_deriver,
-            #[cfg(not(web))]
             auth_service_state,
             db_health: DbHealth::default(),
-            #[cfg(not(web))]
             brp_client,
-            #[cfg(not(web))]
             csb_alert_throttle: AlertThrottle::new(CSB_ALERT_HOURS_REPEAT_INTERVAL),
         })
     }

@@ -69,7 +69,5 @@
       </form>
     </div>
   </main>
-  {% if !Context::browser() %}
-    {% include "pg/common/components/session_expiry.html" %}
-  {% endif %}
+  {% include "pg/common/components/session_expiry.html" %}
 {% endblock %}
