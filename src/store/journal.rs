@@ -113,20 +113,12 @@ impl Journal {
         election: ElectionConfig,
     ) -> Result<Vec<StoreEvent<E>>, AppError> {
         let prefix = event_prefix(stream_id, election);
-        let keys: Vec<String> = self
-            .inner
+        self.inner
             .stored
             .lock()
-            .range(prefix.clone()..)
-            .take_while(|(key, _)| key.starts_with(&prefix))
-            .map(|(key, _)| key.clone())
-            .collect();
-
-        let mut events = Vec::with_capacity(keys.len());
-        for key in keys {
-            events.extend(self.take(&key)?);
-        }
-        Ok(events)
+            .extract_if(prefix.clone().., |key, _| key.starts_with(&prefix))
+            .map(|(key, ciphertext)| Ok(self.inner.cipher.decrypt(ciphertext, key.as_bytes())?))
+            .collect()
     }
 }
 

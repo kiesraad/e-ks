@@ -20,8 +20,8 @@ pub fn unreadable_data(session: &Session) -> Response {
     HtmlTemplate(UnreadableDataTemplate, SessionPageValues::new(session)).into_response()
 }
 
-/// POST `/logout`: the service worker drops the key when a response carries
-/// `Clear-Site-Data` (see `web/www/sw.js`). The local-session middleware has
+/// POST `/logout`: the browser forgets the key when a response carries
+/// `Clear-Site-Data` (see `web/src/lib.rs`). The local-session middleware has
 /// already verified the CSRF token.
 pub async fn logout_submit(_: LogoutPath) -> Response {
     (

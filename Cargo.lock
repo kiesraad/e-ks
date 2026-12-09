@@ -1683,8 +1683,13 @@ version = "0.1.0"
 name = "eks-web"
 version = "0.1.0"
 dependencies = [
+ "askama",
  "eks",
  "js-sys",
+ "rand 0.10.3",
+ "sha2 0.11.1",
+ "tokio",
+ "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
 ]

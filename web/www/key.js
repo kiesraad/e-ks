@@ -1,7 +1,7 @@
-// The key of the stored data, derived from the one the user has (see boot.js),
-// lives here, in the sessionStorage of the tab: gone when the tab is closed,
-// and never sent to the host. The worker cannot read it, so it asks for it
-// (see sw.js). Loaded by every page.
+// The secret of the stored data, derived from the key the user has (see
+// web/src/key.rs), lives here, in the sessionStorage of the tab: gone when the
+// tab is closed, and never sent to the host. The worker cannot read it, so it
+// asks for it (see sw.js). Loaded by every page.
 
 const KEY = "eks-key";
 
@@ -27,3 +27,12 @@ if (!sessionStorage.getItem(KEY) && navigator.serviceWorker.controller) {
   port1.onmessage = ({ data }) => data && sessionStorage.setItem(KEY, data);
   navigator.serviceWorker.controller.postMessage("key", [port2]);
 }
+
+// The button of the page that hands out a new key.
+document.addEventListener("click", ({ target }) => {
+  if (target.id === "copy") {
+    navigator.clipboard.writeText(document.getElementById("new-key").textContent).then(() => {
+      target.textContent = target.dataset.copied;
+    }, console.error);
+  }
+});

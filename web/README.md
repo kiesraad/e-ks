@@ -37,6 +37,11 @@ Hosting notes:
 - `www/sw.js`, a service worker, answers every request of the site with that
   application (`eks::browser::BrowserApp`), except for the static files. The
   pages are the same server-rendered pages, forms and downloads.
+- The Rust side of this directory (`src/`) is all the browser build adds to
+  the application: the pages around the user's key (`src/key.rs`, with
+  `templates/key.html`), and the decisions about what to store, erase and
+  keep. The JavaScript (`www/`) only calls what Rust cannot reach in a worker:
+  the worker's events, Cache Storage, IndexedDB and the tabs.
 - There is one local user and no login. The user chooses the election, and
   can switch between elections, as on the server.
 - On its install the worker stores the application and the frontend bundle
@@ -48,20 +53,22 @@ Hosting notes:
 - Every change is an event, as on the server. Each one is encrypted
   (AES-256-GCM) inside the application and stored in IndexedDB before the
   response is returned.
-- On the first visit the start page (`www/index.html`, `www/boot.js`) shows the
-  user a new key: 24 random characters (120 bits) in groups of four, without
+- On the first visit the application shows the user a new key
+  (`src/key.rs`): 24 random characters (120 bits) in groups of four, without
   I, O, 0 and 1. The user has to keep it; it is stored nowhere.
-- What encrypts the data is derived from that key (SHA-256 in the page, then
-  HKDF in the application). The derived value sits in the `sessionStorage` of
-  the tab (`www/key.js`) and is never sent to the host. A worker cannot read
+- What encrypts the data is derived from that key (SHA-256, then HKDF in the
+  application). The derived value sits in the `sessionStorage` of the tab
+  (`www/key.js`) and is never sent to the host. A worker cannot read
   `sessionStorage`: when the browser has stopped it, the new instance asks the
   open tabs. A second tab gets the key from the worker.
 - When no tab has the key (the browser was closed, or the user logged out with
-  "Afmelden"), the next visit lands on the start page. It asks for the key, or
+  "Afmelden"), every page is answered by the key page. It asks for the key, or
   offers to erase everything and start over with a new key. That button
   erases at once.
 - A wrong key is refused: the application checks it against a record it wrote
   under the right one.
+- The key page has no secret to make a CSRF token of. Its forms count only
+  when the browser says they come from a page of the site (the referrer).
 - Data that cannot be read although the key is right, such as events written
   by an older version, leaves one page that tells the user to log out and
   erase everything. There is no migration.
@@ -74,28 +81,29 @@ The user can always get back to a working, empty application:
   the site's data. The worker then opens a new one and starts the application
   from what is stored now.
 - A database that cannot be read at all (no record store, a newer version)
-  makes the start page offer to erase it and start over with a new key.
+  makes the key page offer to erase it and start over with a new key.
   Starting over deletes the whole database, whatever state it is in.
 - Records that are damaged show as a wrong key or as the unreadable-data page;
   both lead to the option to erase everything.
-- A page that keeps failing for another reason ends on the start page, with a
-  link to the first page and a logout that works without the application.
-  Logging out also works when storing fails.
+- A page that keeps failing for another reason ends on the start page
+  (`www/index.html`, `www/boot.js`), with a link to the first page and a
+  logout that works without the application. Logging out also works when
+  storing fails.
 - A failed form post is not repeated: the user sees an error and what was sent
   is not stored.
+- When the stored copy of the application (Cache Storage) is missing or
+  damaged, the worker takes it from the host. It does not repair the copy.
 
-Not covered: damaged application files in Cache Storage. The worker falls back
-to the network for a missing file, not for one that is corrupt.
-
-The start page is in Dutch or English, after the language of the browser: the
-language chosen in the application is stored encrypted.
+The key page and the start page are in Dutch or English, after the language
+of the browser: the language chosen in the application is stored encrypted.
 
 A browser that restores a closed tab or its last session also restores
 `sessionStorage`: the user is then not asked for the key.
 
 ## Tests
 
-The Rust side is tested natively (`src/app/browser.rs`, `src/store/journal.rs`).
+The Rust side is tested natively (`cargo test -p eks-web`, and in
+`src/app/browser.rs` and `src/store/journal.rs`).
 The Playwright specs run against a served `web/dist`:
 
 ```bash

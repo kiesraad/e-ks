@@ -33,7 +33,7 @@ struct StreamEntry {
 pub struct MemoryStore {
     inner: Arc<RwLock<HashMap<(StreamId, ElectionConfig), StreamEntry>>>,
     /// Encrypted copy of every event, kept by the browser build only.
-    journal: Option<Journal>,
+    pub(super) journal: Option<Journal>,
 }
 
 impl MemoryStore {
@@ -44,10 +44,6 @@ impl MemoryStore {
             journal: Some(journal),
             ..Self::default()
         }
-    }
-
-    pub(super) fn journal(&self) -> Option<&Journal> {
-        self.journal.as_ref()
     }
 }
 

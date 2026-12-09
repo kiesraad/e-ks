@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="{{ text.lang }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kandidaatstelling</title>
+    <link rel="icon" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/index.css" />
+    <script src="/key.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav aria-hidden="true"></nav>
+      <div class="header-content">
+        <h1>Kiesraad - Kandidaatstelling</h1>
+      </div>
+    </header>
+    <main>
+      <div class="container auth-container">
+        {% if let Some(new_key) = new_key %}
+          <form method="post" id="fresh" class="form">
+            {% if unreadable %}
+              <div id="broken" class="alert alert-error" role="alert">{{ text.unreadable }}</div>
+            {% endif %}
+            <h2>{{ text.fresh_title }}</h2>
+            <p>{{ text.fresh_intro }}</p>
+            <p>{{ text.fresh_keep }}</p>
+            <p>
+              <output id="new-key" class="font-number font-bold fs-lg nowrap">{{ new_key }}</output>
+            </p>
+            <input type="hidden" name="new_key" value="{{ new_key }}" />
+            <p>
+              <button type="button" id="copy" class="button secondary" data-copied="{{ text.copied }}">{{ text.copy }}</button>
+            </p>
+            <p class="checkbox">
+              <input type="checkbox" id="saved" required />
+              <label for="saved">{{ text.saved }}</label>
+            </p>
+            <p>
+              <button type="submit" id="start" class="button">{{ text.start }}</button>
+            </p>
+          </form>
+        {% else %}
+          <form method="post" id="locked" class="form">
+            <h2>{{ text.locked_title }}</h2>
+            <p>{{ text.locked_intro }}</p>
+            {% if wrong %}
+              <div id="wrong" class="alert alert-error" role="alert">{{ text.wrong }}</div>
+            {% endif %}
+            <p class="form-field form-field-lg">
+              <label for="key">{{ text.key }}</label>
+              <input type="text"
+                     id="key"
+                     name="key"
+                     autocomplete="off"
+                     autocapitalize="characters"
+                     spellcheck="false"
+                     required />
+            </p>
+            <p>
+              <button type="submit" id="unlock" class="button">{{ text.unlock }}</button>
+            </p>
+            <p>{{ text.lost }}</p>
+            <p>
+              <button type="submit"
+                      id="erase"
+                      name="erase_all"
+                      value="true"
+                      formnovalidate
+                      class="button tertiary-destructive">{{ text.erase }}</button>
+            </p>
+          </form>
+        {% endif %}
+      </div>
+    </main>
+  </body>
+</html>

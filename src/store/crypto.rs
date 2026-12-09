@@ -52,16 +52,8 @@ pub struct MasterKey {
 impl MasterKey {
     /// Derive the key-wrapping key from the master secret with HKDF-SHA256.
     pub fn new(secret: &SecretString) -> Self {
-        let hk = Hkdf::<Sha256>::new(Some(KEK_HKDF_SALT), secret.expose_secret().as_bytes());
-        let mut kek = Zeroizing::new([0u8; KEY_LEN]);
-        hk.expand(KEK_HKDF_INFO, kek.as_mut())
-            .expect("32 bytes is within HKDF-SHA256 output limit");
-
-        let cipher = Aes256Gcm::new_from_slice(kek.as_ref())
-            .expect("32 bytes is a valid AES-256 key length");
-
         Self {
-            cipher: Arc::new(cipher),
+            cipher: Arc::new(derive_cipher(secret, KEK_HKDF_SALT, KEK_HKDF_INFO)),
         }
     }
 
@@ -130,6 +122,15 @@ impl std::fmt::Debug for MasterKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("MasterKey([REDACTED])")
     }
+}
+
+/// Derive an AES-256-GCM key from `secret` with HKDF-SHA256.
+fn derive_cipher(secret: &SecretString, salt: &[u8], info: &[u8]) -> Aes256Gcm {
+    let hk = Hkdf::<Sha256>::new(Some(salt), secret.expose_secret().as_bytes());
+    let mut key = Zeroizing::new([0u8; KEY_LEN]);
+    hk.expand(info, key.as_mut())
+        .expect("32 bytes is within HKDF-SHA256 output limit");
+    Aes256Gcm::new_from_slice(key.as_ref()).expect("32 bytes is a valid AES-256 key length")
 }
 
 /// Associated data binding a wrapped key to its `(stream_id, election)`.
@@ -212,17 +213,11 @@ pub struct EventCipher {
 }
 
 impl EventCipher {
-    /// The browser journal's cipher, derived straight from its secret with
-    /// HKDF-SHA256: the one local user has no master key to wrap a stream key
-    /// with.
+    /// The browser journal's cipher, derived straight from its secret.
     pub fn for_journal(secret: &SecretString) -> Self {
-        let hk = Hkdf::<Sha256>::new(Some(JOURNAL_HKDF_SALT), secret.expose_secret().as_bytes());
-        let mut key = Zeroizing::new([0u8; KEY_LEN]);
-        hk.expand(JOURNAL_HKDF_INFO, key.as_mut())
-            .expect("32 bytes is within HKDF-SHA256 output limit");
-        let cipher = Aes256Gcm::new_from_slice(key.as_ref())
-            .expect("32 bytes is a valid AES-256 key length");
-        Self { cipher }
+        Self {
+            cipher: derive_cipher(secret, JOURNAL_HKDF_SALT, JOURNAL_HKDF_INFO),
+        }
     }
 
     /// Serialize `event` as CBOR and encrypt, binding `aad` into the

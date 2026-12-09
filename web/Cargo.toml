@@ -10,10 +10,17 @@ description = "e-KS political group section, running in the browser as WebAssemb
 crate-type = ["cdylib"]
 
 [dependencies]
+askama = { workspace = true }
 eks = { path = "..", default-features = false }
 js-sys = { workspace = true }
+rand = { workspace = true }
+sha2 = { workspace = true }
+url = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
 
 [lints]
 workspace = true

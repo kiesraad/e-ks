@@ -228,22 +228,47 @@ test.describe("browser build", () => {
     expect(await hasData(page)).toBe(false);
   });
 
-  test("offers a way out when the application cannot start", async ({
-    noExistingData: page,
-    browserName,
-  }) => {
-    test.skip(browserName !== "chromium", "a new worker has a new cache");
-    await enterData(page);
-    // An application file that is damaged.
+  // An application file that is damaged.
+  async function damageApplication(page: Page) {
     await page.evaluate(async () => {
       const [name] = await caches.keys();
       const cache = await caches.open(name);
       await cache.put("/eks_web_bg.wasm", new Response("damaged"));
     });
-    await stopWorker(page, browserName);
+  }
+
+  test("takes the application from the host when its copy is damaged", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "a new worker has a new cache");
+    await enterData(page);
+    await damageApplication(page);
+
+    await restartWorker(page, browserName);
+
+    expect(await hasData(page)).toBe(true);
+  });
+
+  test("offers a way out when the application cannot start", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "cannot reach into the worker");
+    await enterData(page);
+    const [worker] = page.context().serviceWorkers();
+    await worker.evaluate(() => {
+      Object.assign(self, { start: () => Promise.reject(new Error("test")) });
+      // biome-ignore lint/security/noGlobalEval: the instance is not a property
+      globalThis.eval("app = undefined");
+    });
     await page.goto("/");
 
+    // The start page gives up, and logs out without the application.
     await page.locator("#logout").click();
+    await page.locator("#logout").waitFor();
+    await stopWorker(page, browserName);
+    await page.goto("/");
 
     await expect(page.locator("#locked")).toBeVisible();
   });
