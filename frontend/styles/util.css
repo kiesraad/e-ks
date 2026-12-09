@@ -83,8 +83,8 @@
 }
 
 .warning-text {
-  color: var(--red-600);
-  font-weight: bold;
+  color: var(--orange-600);
+  font-weight: 500;
 }
 
 .text-muted {
