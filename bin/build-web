@@ -41,6 +41,14 @@ cargo build --locked --release --package eks-web --target wasm32-unknown-unknown
     "$TARGET_DIR/wasm32-unknown-unknown/release/eks_web.wasm"
 
 cp web/www/* "$DIST/"
-echo "self.EKS_ELECTION = \"$ELECTION\";" > "$DIST/config.js"
+
+# What the worker keeps for use without a network, and a name for that set.
+mapfile -t ASSETS < <(cd "$DIST" && find eks_web_bg.wasm static -type f | sort)
+BUILD="$(cd "$DIST" && sha256sum "${ASSETS[@]}" | sha256sum | cut -c1-16)"
+{
+    echo "self.EKS_ELECTION = \"$ELECTION\";"
+    echo "self.EKS_BUILD = \"$BUILD\";"
+    echo "self.EKS_ASSETS = [$(printf '"/%s",' "${ASSETS[@]}")];"
+} > "$DIST/config.js"
 
 echo "Built $DIST ($(du -sh "$DIST" | cut -f1)), for election $ELECTION"

@@ -58,6 +58,25 @@ test.describe("browser build", () => {
     expect(await hasData(page)).toBe(true);
   });
 
+  test("works without a network", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "cannot restart the worker offline");
+    await page.context().setOffline(true);
+
+    // A new instance has to load the application without the host as well.
+    await restartWorker(page, browserName);
+    await enterData(page);
+
+    expect(await hasData(page)).toBe(true);
+    const stylesheet = await page.evaluate(async () => {
+      const response = await fetch("/static/index.css", { cache: "no-store" });
+      return response.ok;
+    });
+    expect(stylesheet).toBe(true);
+  });
+
   test("starts empty once the key is gone", async ({
     noExistingData: page,
     browserName,

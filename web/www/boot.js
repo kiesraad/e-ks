@@ -18,7 +18,13 @@ async function boot() {
     return;
   }
 
-  await navigator.serviceWorker.register("/sw.js");
+  const registration = await navigator.serviceWorker.register("/sw.js");
+  // The install downloads the whole application; a failed one never gets ready.
+  registration.installing?.addEventListener("statechange", (event) => {
+    if (event.target.state === "redundant") {
+      status("De toepassing kon niet worden gedownload. Controleer de internetverbinding en laad de pagina opnieuw.");
+    }
+  });
   await navigator.serviceWorker.ready;
 
   const now = Date.now();

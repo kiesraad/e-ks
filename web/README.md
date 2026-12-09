@@ -27,8 +27,8 @@ Hosting notes:
   localhost; without it the application refuses to start.
 - Serve `index.html` for paths that are not files, so a forced reload or a
   first visit on a deep link lands on the page that starts the worker.
-- Do not cache `sw.js`, `config.js`, `eks_web.js` and `eks_web_bg.wasm` for
-  long: a new deploy is picked up when `sw.js` changes.
+- Do not cache `sw.js`, `config.js` and `eks_web.js` for long: a new deploy is
+  picked up when one of them changes, and `config.js` does with every build.
 
 ## How it works
 
@@ -40,6 +40,9 @@ Hosting notes:
   application (`eks::browser::BrowserApp`), except for the static files. The
   pages are the same server-rendered pages, forms and downloads.
 - There is one election, fixed at build time, and one local user.
+- On its install the worker stores the application and the frontend bundle
+  (Cache Storage, one cache per build), so after the first visit the site works
+  without a network. Only a forced reload still needs the host.
 
 ## Storage
 
