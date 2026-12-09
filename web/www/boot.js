@@ -10,7 +10,11 @@ const TEXTS = {
       "Deze browser wordt niet ondersteund. Gebruik een recente versie van Chrome, Edge, Firefox of Safari, niet in een privévenster.",
     download: "De toepassing kon niet worden gedownload. Controleer de internetverbinding en laad de pagina opnieuw.",
     failed: "De toepassing kon niet worden gestart. Laad de pagina opnieuw.",
-    reloads: "De toepassing kon niet worden gestart. Sluit dit tabblad en probeer het opnieuw.",
+    reloads: "Deze pagina kon niet worden geladen.",
+    escape:
+      "Helpt opnieuw laden niet? Ga naar de startpagina, of meld u af: daarna kunt u uw sleutel opnieuw invoeren of alle gegevens wissen.",
+    home: "Naar de startpagina",
+    logout: "Afmelden",
     freshTitle: "Uw sleutel",
     freshIntro:
       "Deze toepassing werkt volledig in uw browser. Wat u invoert, wordt versleuteld op dit apparaat opgeslagen en niet verstuurd.",
@@ -18,17 +22,17 @@ const TEXTS = {
       "Hieronder staat de sleutel van uw gegevens. Bewaar die goed: nadat u de browser heeft gesloten of u heeft afgemeld, heeft u de sleutel nodig om verder te werken. De sleutel wordt nergens bewaard en kan niet worden hersteld.",
     copy: "Sleutel kopiëren",
     copied: "Gekopieerd",
-    erases: "Als u start, worden de gegevens die nu in deze browser zijn opgeslagen definitief gewist.",
+    broken:
+      "De gegevens die in deze browser zijn opgeslagen, kunnen niet worden gelezen. U kunt alleen opnieuw beginnen: als u start, worden ze gewist.",
     saved: "Ik heb de sleutel bewaard",
     start: "Starten",
-    back: "Terug",
     lockedTitle: "Voer uw sleutel in",
     lockedIntro:
       "In deze browser zijn versleutelde gegevens opgeslagen. Voer de sleutel in die u bij de start heeft gekregen om verder te werken.",
     wrong: "Deze sleutel is niet juist. Controleer de sleutel en probeer het opnieuw.",
     key: "Sleutel",
     unlock: "Verder",
-    lost: "Heeft u de sleutel niet meer? Dan kunt u alleen opnieuw beginnen. De opgeslagen gegevens worden dan gewist.",
+    lost: "Heeft u de sleutel niet meer? Dan kunt u alleen opnieuw beginnen. Met de knop hieronder worden de opgeslagen gegevens direct en definitief gewist.",
     erase: "Alle gegevens wissen en opnieuw beginnen",
   },
   en: {
@@ -37,7 +41,11 @@ const TEXTS = {
       "This browser is not supported. Use a recent version of Chrome, Edge, Firefox or Safari, not in a private window.",
     download: "The application could not be downloaded. Check the internet connection and reload the page.",
     failed: "The application could not be started. Reload the page.",
-    reloads: "The application could not be started. Close this tab and try again.",
+    reloads: "This page could not be loaded.",
+    escape:
+      "Does reloading not help? Go to the start page, or sign out: after that you can enter your key again or erase all data.",
+    home: "To the start page",
+    logout: "Sign out",
     freshTitle: "Your key",
     freshIntro:
       "This application runs entirely in your browser. What you enter is stored encrypted on this device and is not sent anywhere.",
@@ -45,17 +53,17 @@ const TEXTS = {
       "Below is the key of your data. Keep it safe: after you close the browser or sign out, you need the key to continue. The key is not stored anywhere and cannot be recovered.",
     copy: "Copy key",
     copied: "Copied",
-    erases: "When you start, the data that is now stored in this browser is erased for good.",
+    broken:
+      "The data stored in this browser cannot be read. You can only start over: when you start, it is erased.",
     saved: "I have saved the key",
     start: "Start",
-    back: "Back",
     lockedTitle: "Enter your key",
     lockedIntro:
       "This browser holds encrypted data. Enter the key you were given at the start to continue.",
     wrong: "This key is not correct. Check the key and try again.",
     key: "Key",
     unlock: "Continue",
-    lost: "No longer have the key? Then you can only start over. The stored data is erased.",
+    lost: "No longer have the key? Then you can only start over. The button below erases the stored data at once and for good.",
     erase: "Erase all data and start over",
   },
 };
@@ -70,6 +78,7 @@ function show(part) {
   for (const id of ["status", "fresh", "locked"]) {
     $(id).hidden = id !== part;
   }
+  $("escape").hidden = true;
 }
 
 function status(text) {
@@ -77,9 +86,15 @@ function status(text) {
   show("status");
 }
 
+// A failure that may not pass: show the ways out as well.
+function stuck(text) {
+  status(text);
+  $("escape").hidden = false;
+}
+
 function fail(error) {
   console.error(error);
-  status(TEXT.failed);
+  stuck(TEXT.failed);
 }
 
 // No I, O, 0 or 1: easy to mix up when read from paper.
@@ -102,27 +117,45 @@ async function derive(key) {
 
 // Send `message` to the worker (sw.js); resolves with its answer.
 const ask = (worker, message) =>
-  new Promise((resolve) => {
+  new Promise((resolve, reject) => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = ({ data }) => resolve(data);
     worker.postMessage(message, [port2]);
+    // A worker the browser replaced or stopped never answers.
+    setTimeout(() => reject(new Error("no answer from the worker")), 30_000);
   });
 
-// A forced reload bypasses the worker and lands here again, so this page may
-// reload more than once; it gives up when that keeps happening.
+// A forced reload bypasses the worker and lands here again, as does a page
+// the application keeps failing on, so this page may reload more than once;
+// it gives up when that keeps happening.
 const RELOADS = "eks-boot-reloads";
 
 function reload() {
   const now = Date.now();
-  const reloads = JSON.parse(sessionStorage.getItem(RELOADS) ?? "[]").filter(
-    (time) => now - time < 10_000,
-  );
+  let reloads = [];
+  try {
+    reloads = JSON.parse(sessionStorage.getItem(RELOADS)).filter((time) => now - time < 10_000);
+  } catch {
+    // Nothing kept yet, or not what this page wrote.
+  }
   if (reloads.length >= 3) {
-    status(TEXT.reloads);
+    stuck(TEXT.reloads);
     return;
   }
   sessionStorage.setItem(RELOADS, JSON.stringify([...reloads, now]));
   location.reload();
+}
+
+// Works without the application: forget the key in every tab, so the start
+// page asks for it and offers to erase everything.
+async function logout() {
+  sessionStorage.removeItem(KEY);
+  try {
+    const { active } = await navigator.serviceWorker.ready;
+    await ask(active, "lock");
+  } finally {
+    location.assign("/");
+  }
 }
 
 async function boot() {
@@ -130,6 +163,7 @@ async function boot() {
   for (const element of document.querySelectorAll("[data-text]")) {
     element.textContent = TEXT[element.dataset.text];
   }
+  $("logout").addEventListener("click", () => logout().catch(console.error));
   status(TEXT.loading);
 
   if (!("serviceWorker" in navigator)) {
@@ -147,13 +181,13 @@ async function boot() {
   const { active } = await navigator.serviceWorker.ready;
 
   // "open": a tab has the key. "locked": data is stored, without its key.
-  // "empty": nothing is stored.
+  // "empty": nothing is stored. "broken": what is stored cannot be read.
   const state = await ask(active, "state");
   if (state === "open") {
     reload();
     return;
   }
-  if (state !== "locked" && state !== "empty") {
+  if (!["locked", "empty", "broken"].includes(state)) {
     throw new Error(`worker: ${state}`);
   }
   // `KEY` is from key.js. A key this tab still has is not that of the data.
@@ -171,6 +205,8 @@ async function boot() {
       throw new Error(`worker: ${answer}`);
     }
     sessionStorage.setItem(KEY, secret);
+    // The user got here; only reloads that lead back here by themselves count.
+    sessionStorage.removeItem(RELOADS);
     reload();
     return true;
   }
@@ -198,17 +234,20 @@ async function boot() {
       $("wrong").hidden = opened;
     }, fail);
   });
-  // Nothing is erased before the user starts with the new key.
+  // Erases at once; what follows is a first visit.
   $("erase").addEventListener("click", () => {
-    $("erases").hidden = false;
-    $("back").hidden = false;
-    offerNewKey();
+    ask(active, "erase").then((answer) => {
+      if (answer !== "empty") {
+        throw new Error(`worker: ${answer}`);
+      }
+      offerNewKey();
+    }, fail);
   });
-  $("back").addEventListener("click", () => show("locked"));
 
   if (state === "locked") {
     show("locked");
   } else {
+    $("broken").hidden = state !== "broken";
     offerNewKey();
   }
 }

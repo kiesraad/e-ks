@@ -32,22 +32,28 @@
         <p id="status" role="status">Bezig met laden…</p>
         <noscript>Voor deze toepassing is JavaScript nodig.</noscript>
 
+        <!-- With a failure that may not pass. -->
+        <div id="escape" hidden>
+          <p data-text="escape"></p>
+          <p>
+            <a href="/" class="button secondary" data-text="home"></a>
+            <button type="button" id="logout" class="button secondary" data-text="logout"></button>
+          </p>
+        </div>
+
         <!-- First visit, or starting over: a new key. Texts are in boot.js. -->
         <form id="fresh" class="form" hidden>
+          <div id="broken" class="alert alert-error" role="alert" data-text="broken" hidden></div>
           <h2 data-text="freshTitle"></h2>
           <p data-text="freshIntro"></p>
           <p data-text="freshKeep"></p>
           <p><output id="new-key"></output></p>
           <p><button type="button" id="copy" class="button secondary" data-text="copy"></button></p>
-          <div id="erases" class="alert alert-warning" data-text="erases" hidden></div>
           <p class="checkbox">
             <input type="checkbox" id="saved" required />
             <label for="saved" data-text="saved"></label>
           </p>
-          <p>
-            <button type="submit" id="start" class="button" data-text="start"></button>
-            <button type="button" id="back" class="button secondary" data-text="back" hidden></button>
-          </p>
+          <p><button type="submit" id="start" class="button" data-text="start"></button></p>
         </form>
 
         <!-- Data is stored, and no tab has its key. -->
@@ -61,7 +67,7 @@
           </p>
           <p><button type="submit" id="unlock" class="button" data-text="unlock"></button></p>
           <p data-text="lost"></p>
-          <p><button type="button" id="erase" class="button secondary" data-text="erase"></button></p>
+          <p><button type="button" id="erase" class="button tertiary-destructive" data-text="erase"></button></p>
         </form>
       </div>
     </main>

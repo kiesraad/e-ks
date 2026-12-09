@@ -58,13 +58,34 @@ Hosting notes:
   open tabs. A second tab gets the key from the worker.
 - When no tab has the key (the browser was closed, or the user logged out with
   "Afmelden"), the next visit lands on the start page. It asks for the key, or
-  offers to erase everything and start over with a new key. Nothing is erased
-  before the user starts with that new key.
+  offers to erase everything and start over with a new key. That button
+  erases at once.
 - A wrong key is refused: the application checks it against a record it wrote
   under the right one.
 - Data that cannot be read although the key is right, such as events written
   by an older version, leaves one page that tells the user to log out and
   erase everything. There is no migration.
+
+### When what is stored is damaged
+
+The user can always get back to a working, empty application:
+
+- The browser closes the worker's database connection when the user clears
+  the site's data. The worker then opens a new one and starts the application
+  from what is stored now.
+- A database that cannot be read at all (no record store, a newer version)
+  makes the start page offer to erase it and start over with a new key.
+  Starting over deletes the whole database, whatever state it is in.
+- Records that are damaged show as a wrong key or as the unreadable-data page;
+  both lead to the option to erase everything.
+- A page that keeps failing for another reason ends on the start page, with a
+  link to the first page and a logout that works without the application.
+  Logging out also works when storing fails.
+- A failed form post is not repeated: the user sees an error and what was sent
+  is not stored.
+
+Not covered: damaged application files in Cache Storage. The worker falls back
+to the network for a missing file, not for one that is corrupt.
 
 The start page is in Dutch or English, after the language of the browser: the
 language chosen in the application is stored encrypted.

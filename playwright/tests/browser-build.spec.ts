@@ -4,10 +4,11 @@
 // Run against a served `web/dist` with EKS_BROWSER_BUILD=1; the specs that
 // need a login or the CSB section do not apply to it.
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { startWithNewKey, test } from "./fixtures.ts";
 import { ListDesignationPage } from "./pages/pg/listDesignationPage.ts";
 import { OverviewPage } from "./pages/pg/overviewPage.ts";
+import { SelectElectionPage } from "./pages/pg/selectElectionPage.ts";
 
 test.describe("browser build", () => {
   test.skip(
@@ -144,7 +145,9 @@ test.describe("browser build", () => {
 
     await page.getByRole("button", { name: "Afmelden" }).click();
     await page.locator("#erase").click();
-    await expect(page.locator("#erases")).toBeVisible();
+    // Erased at once: a reload does not ask for the key again.
+    await page.locator("#fresh").waitFor();
+    await page.reload();
     await startWithNewKey(page);
 
     expect(await hasData(page)).toBe(false);
@@ -164,6 +167,175 @@ test.describe("browser build", () => {
     await listDesignationPage.buttonSaveAndNext.click();
 
     await expect(second.locator("#locked")).toBeVisible();
+  });
+
+  test("goes on when the browser has closed the database", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "cannot clear the storage");
+    await enterData(page);
+
+    // What clearing the site's data in the browser does while the worker runs.
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("Storage.clearDataForOrigin", {
+      origin: new URL(page.url()).origin,
+      storageTypes: "indexeddb",
+    });
+
+    // The data is gone, the key is not: the application starts empty.
+    await expect(async () => {
+      const response = await page.goto("/");
+      expect(response?.status()).toBe(200);
+      await expect(new SelectElectionPage(page).buttonContinue).toBeVisible({
+        timeout: 500,
+      });
+    }).toPass({ timeout: 5000 });
+    await new SelectElectionPage(page).buttonContinue.click();
+    await enterData(page);
+    await restartWorker(page, browserName);
+    expect(await hasData(page)).toBe(true);
+  });
+
+  test("offers to start over when what is stored is damaged", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    await enterData(page);
+    await page.evaluate(() => sessionStorage.clear());
+    await stopWorker(page, browserName);
+
+    // A database without the record store.
+    await page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const gone = indexedDB.deleteDatabase("eks");
+          gone.onerror = reject;
+          gone.onsuccess = () => {
+            const open = indexedDB.open("eks", 1);
+            open.onerror = reject;
+            open.onsuccess = () => {
+              open.result.close();
+              resolve(null);
+            };
+          };
+        }),
+    );
+    await page.goto("/");
+
+    await expect(page.locator("#broken")).toBeVisible();
+    await startWithNewKey(page);
+    expect(await hasData(page)).toBe(false);
+  });
+
+  test("offers a way out when the application cannot start", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "a new worker has a new cache");
+    await enterData(page);
+    // An application file that is damaged.
+    await page.evaluate(async () => {
+      const [name] = await caches.keys();
+      const cache = await caches.open(name);
+      await cache.put("/eks_web_bg.wasm", new Response("damaged"));
+    });
+    await stopWorker(page, browserName);
+    await page.goto("/");
+
+    await page.locator("#logout").click();
+
+    await expect(page.locator("#locked")).toBeVisible();
+  });
+
+  // Ways in which what is stored can be damaged.
+  const DAMAGE = [
+    "newer version",
+    "other store",
+    "junk values",
+    "junk check",
+    "huge value",
+    "missing event",
+    "odd key",
+  ];
+
+  async function damage(page: Page, kind: string) {
+    await page.evaluate(async (kind) => {
+      const done = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+
+      if (kind === "newer version" || kind === "other store") {
+        await done(indexedDB.deleteDatabase("eks"));
+        const newer = kind === "newer version";
+        const open = indexedDB.open("eks", newer ? 2 : 1);
+        open.onupgradeneeded = () =>
+          open.result.createObjectStore(newer ? "records" : "other");
+        (await done(open)).close();
+        return;
+      }
+
+      const database = await done(indexedDB.open("eks"));
+      const transaction = database.transaction("records", "readwrite");
+      const store = transaction.objectStore("records");
+      const keys = (await done(store.getAllKeys())) as string[];
+      const events = keys.filter((key) => key.startsWith("event/")).sort();
+      if (kind === "junk values") {
+        for (const key of keys) {
+          store.put("junk", key);
+        }
+      } else if (kind === "junk check") {
+        store.put(new Uint8Array(40), "check");
+      } else if (kind === "huge value") {
+        store.put(1e12, events[0]);
+      } else if (kind === "missing event") {
+        store.delete(events[0]);
+      } else {
+        store.put({ odd: true }, 5);
+      }
+      await new Promise((resolve) => {
+        transaction.oncomplete = resolve;
+      });
+      database.close();
+    }, kind);
+  }
+
+  test("can always start over, however damaged what is stored", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.slow();
+    const newKey = page.locator("#fresh");
+    const keyPrompt = page.locator("#locked");
+    // Of the application, or of the start page when it is stuck.
+    const logout = page.getByRole("button", { name: "Afmelden" });
+
+    for (const kind of DAMAGE) {
+      await test.step(kind, async () => {
+        await enterData(page);
+        await page.goto("/");
+        await enterData(page);
+        await stopWorker(page, browserName);
+        await damage(page, kind);
+        await page.goto("/");
+
+        const shown = (screens: Locator) =>
+          expect(screens.filter({ visible: true }).first()).toBeVisible();
+        await shown(newKey.or(keyPrompt).or(logout));
+        if (await logout.isVisible()) {
+          await logout.click();
+          await shown(newKey.or(keyPrompt));
+        }
+        if (await keyPrompt.isVisible()) {
+          await page.locator("#erase").click();
+        }
+        await startWithNewKey(page);
+        expect(await hasData(page)).toBe(false);
+        await page.goto("/");
+      });
+    }
   });
 
   test("stores nothing readable", async ({ noExistingData: page }) => {

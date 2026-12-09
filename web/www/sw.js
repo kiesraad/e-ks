@@ -21,8 +21,13 @@ const NULL_BODY = new Set([101, 204, 205, 304]);
 // works without a network. The worker's own scripts are kept by the browser.
 const CACHE = `eks-${self.EKS_BUILD}`;
 
-// Files that are not kept (another build's) come from the network.
-const cached = async (path) => (await (await caches.open(CACHE)).match(path)) ?? fetch(path);
+// Files that are not kept (another build's, or the cache was cleared) come
+// from the network.
+const cached = async (path) =>
+  (await caches
+    .open(CACHE)
+    .then((cache) => cache.match(path))
+    .catch(() => undefined)) ?? fetch(path);
 
 self.addEventListener("install", (event) =>
   event.waitUntil(
@@ -53,18 +58,32 @@ self.addEventListener("fetch", (event) => {
 
 let database;
 
+// Forget the connection, so the next use opens a new one.
+function closeDatabase() {
+  database?.then((connection) => connection.close()).catch(() => {});
+  database = undefined;
+}
+
 function open() {
   database ??= new Promise((resolve, reject) => {
     const request = indexedDB.open("eks", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("records");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      // The browser closes the connection when the user clears the site's
+      // data, and wants it closed when the database is deleted. What the
+      // application has in memory is then no longer what is stored.
+      request.result.onclose = request.result.onversionchange = () => {
+        closeDatabase();
+        app = undefined;
+      };
+      resolve(request.result);
+    };
+    request.onerror = request.onblocked = () => reject(request.error);
   });
   return database;
 }
 
-// Run `work` on the record store in one transaction; resolves once committed.
-async function records(mode, work) {
+async function transact(mode, work) {
   const transaction = (await open()).transaction("records", mode);
   const result = work(transaction.objectStore("records"));
   await new Promise((resolve, reject) => {
@@ -74,6 +93,27 @@ async function records(mode, work) {
   return result;
 }
 
+// Run `work` on the record store in one transaction; resolves once committed.
+// `work` may run twice: a connection that was closed fails on its next use.
+async function records(mode, work) {
+  try {
+    return await transact(mode, work);
+  } catch (error) {
+    console.error(error);
+    closeDatabase();
+    return transact(mode, work);
+  }
+}
+
+// What is stored cannot be read at all, as with a database that lacks the
+// record store: only erasing it helps, which boot.js offers.
+class Broken extends Error {}
+
+const broken = (error) => {
+  console.error(error);
+  throw new Broken();
+};
+
 async function readRecords() {
   const [keys, values] = await records("readonly", (store) => [store.getAllKeys(), store.getAll()]);
   return keys.result.map((key, index) => [key, values.result[index]]);
@@ -82,7 +122,15 @@ async function readRecords() {
 const writeRecords = (pairs) =>
   records("readwrite", (store) => pairs.forEach(([key, value]) => store.put(value, key)));
 
-const clearRecords = () => records("readwrite", (store) => store.clear());
+// Erase everything that is stored, whatever state it is in.
+async function clearRecords() {
+  closeDatabase();
+  await new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase("eks");
+    request.onsuccess = resolve;
+    request.onerror = () => reject(request.error);
+  });
+}
 
 // --- application ---
 
@@ -133,8 +181,17 @@ self.addEventListener("message", (event) => {
     port.postMessage(key ?? null);
     return;
   }
-  // boot.js asks what to show, or hands over the key the user made or entered.
-  const answer = event.data === "state" ? state() : unlock(event.data);
+  // boot.js asks what to show, logs out when nothing else works, erases
+  // everything, or hands over the key the user made or entered.
+  const commands = {
+    state,
+    lock: () => lock().then(() => "locked"),
+    erase: () =>
+      clearRecords()
+        .then(lock)
+        .then(() => "empty"),
+  };
+  const answer = (commands[event.data] ?? unlock)(event.data);
   event.waitUntil(
     answer
       .catch((error) => {
@@ -148,7 +205,7 @@ self.addEventListener("message", (event) => {
 async function start() {
   const secretKey = await secret();
   await wasm_bindgen({ module_or_path: cached("/eks_web_bg.wasm") });
-  const stored = await readRecords();
+  const stored = await readRecords().catch(broken);
   try {
     return new wasm_bindgen.App(secretKey, stored);
   } catch (error) {
@@ -160,7 +217,7 @@ async function start() {
 }
 
 // "open": the application runs. "locked": data is stored, and no tab has its
-// key. "empty": nothing is stored.
+// key. "empty": nothing is stored. "broken": what is stored cannot be read.
 async function state() {
   try {
     app ??= start();
@@ -168,12 +225,20 @@ async function state() {
     return "open";
   } catch (error) {
     app = undefined;
+    if (error instanceof Broken) {
+      return "broken";
+    }
     if (!(error instanceof NoKey)) {
       throw error;
     }
   }
-  const count = await records("readonly", (store) => store.count());
-  return count.result > 0 ? "locked" : "empty";
+  try {
+    const count = await records("readonly", (store) => store.count());
+    return count.result > 0 ? "locked" : "empty";
+  } catch (error) {
+    console.error(error);
+    return "broken";
+  }
 }
 
 // Start with the key of boot.js. A `fresh` one it has just made, so what is
@@ -226,12 +291,19 @@ async function respond(request, url) {
       body,
     );
 
+    // The application logs out this way (see `browser_logout.rs`).
+    const logout = replyHeaders.some(([name]) => name === "clear-site-data");
     if (written.length > 0) {
       // Before answering: the records are the only durable copy of the change.
-      await writeRecords(written);
+      // Logging out changes nothing, and has to work when storing does not.
+      await writeRecords(written).catch((error) => {
+        if (!logout) {
+          throw error;
+        }
+        console.error(error);
+      });
     }
-    // The application logs out this way (see `browser_logout.rs`).
-    if (replyHeaders.some(([name]) => name === "clear-site-data")) {
+    if (logout) {
       await lock();
     }
 
@@ -240,13 +312,16 @@ async function respond(request, url) {
     console.error(error);
     // A panic leaves the instance unusable: start anew on the next request.
     app = undefined;
-    // The first page asks the user for the key, then loads this page again.
+    // The first page sorts it out, then loads this page again: it asks for
+    // the key, offers to erase what cannot be read, or shows a way out when
+    // the page keeps failing.
+    if (request.mode === "navigate" && request.method === "GET") {
+      return cached("/index.html");
+    }
     // What a form sent is lost: reloading a failed post would only repeat it,
-    // so the page it came from is loaded instead.
-    if (error instanceof NoKey && request.mode === "navigate") {
-      return request.method === "GET"
-        ? cached("/index.html")
-        : Response.redirect(request.referrer || "/", 303);
+    // so the page it came from is loaded.
+    if ((error instanceof NoKey || error instanceof Broken) && request.mode === "navigate") {
+      return Response.redirect(request.referrer || "/", 303);
     }
     return new Response("De toepassing kon dit verzoek niet verwerken. Laad de pagina opnieuw.", {
       status: 500,
