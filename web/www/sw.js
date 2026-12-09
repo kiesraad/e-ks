@@ -11,18 +11,41 @@
 importScripts("/config.js", "/eks_web.js");
 
 const KEY_COOKIE = "eks-key";
-// Fetched from the network: the worker's own files and the frontend bundle.
+// Not answered by the application: the worker's own files and the frontend bundle.
 const STATIC = /^\/(static\/|(sw|boot|config|eks_web)\.js$|eks_web_bg\.wasm$)/;
 // Statuses a Response may not carry a body with.
 const NULL_BODY = new Set([101, 204, 205, 304]);
 
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+// The files the application needs after its start, kept per build so the site
+// works without a network. The worker's own scripts are kept by the browser.
+const CACHE = `eks-${self.EKS_BUILD}`;
+
+// Files that are not kept (boot.js, another build's) come from the network.
+const cached = async (path) => (await (await caches.open(CACHE)).match(path)) ?? fetch(path);
+
+self.addEventListener("install", (event) =>
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      // Past the HTTP cache, which may still hold the previous build's files.
+      .then((cache) => cache.addAll(self.EKS_ASSETS.map((path) => new Request(path, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  ),
+);
+self.addEventListener("activate", (event) =>
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
+  ),
+);
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.origin === location.origin && !STATIC.test(url.pathname)) {
-    event.respondWith(respond(event.request, url));
+  if (url.origin !== location.origin) {
+    return;
   }
+  event.respondWith(STATIC.test(url.pathname) ? cached(event.request) : respond(event.request, url));
 });
 
 // --- records (IndexedDB) ---
@@ -87,7 +110,7 @@ class KeyNotKept extends Error {}
 
 async function start() {
   const key = await secret();
-  await wasm_bindgen({ module_or_path: "/eks_web_bg.wasm" });
+  await wasm_bindgen({ module_or_path: cached("/eks_web_bg.wasm") });
   return new wasm_bindgen.App(key, self.EKS_ELECTION, await readRecords());
 }
 
