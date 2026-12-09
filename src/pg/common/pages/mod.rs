@@ -1,4 +1,7 @@
-use axum::Router;
+use axum::{
+    Router,
+    response::{IntoResponse, Response},
+};
 use axum_extra::routing::RouterExt;
 #[cfg(not(web))]
 use {
@@ -8,22 +11,19 @@ use {
 };
 
 #[cfg(not(web))]
-use super::paths::{
-    LoggedOutPath, LoginStartPath, LogoutPath, SelectElectionPath, SwitchElectionPath,
-};
+use super::paths::{LoggedOutPath, LoginStartPath, LogoutPath};
+use super::paths::{SelectElectionPath, SwitchElectionPath};
 
 #[cfg(not(web))]
 mod auth;
-mod erase_data;
+mod browser_logout;
 mod hide_download_warning;
 mod index;
 mod not_found;
 mod robots;
-#[cfg(not(web))]
 mod select_election;
 #[cfg(not(web))]
 mod session_expiry;
-#[cfg(not(web))]
 mod switch_election;
 mod switch_locale;
 mod well_known;
@@ -32,27 +32,35 @@ use crate::AppRequestState;
 
 #[cfg(not(web))]
 pub use auth::auth_failure_response;
+pub use browser_logout::unreadable_data;
 pub use not_found::not_found;
 
-pub fn router<S: AppRequestState>() -> Router<S> {
-    let router = Router::new()
-        .typed_get(index::index)
-        .typed_post(hide_download_warning::hide_download_warning);
-    // The browser build is pinned to one election.
+/// Where the political group pages send a committee session. The browser
+/// build has no committee section, and so no such session.
+fn committee_home() -> Response {
     #[cfg(not(web))]
-    let router = router
-        .typed_get(switch_election::switch_election::<S>)
-        .typed_post(switch_election::switch_election_submit::<S>);
-    router
+    return axum::response::Redirect::to(&crate::csb::index::CsbIndexPath {}.to_string())
+        .into_response();
+    #[cfg(web)]
+    crate::AppError::Unauthorised.into_response()
 }
 
-/// The session-only routes of the browser build, which has no login,
-/// election choice or session expiry; its `/logout` erases the local data.
+pub fn router<S: AppRequestState>() -> Router<S> {
+    Router::new()
+        .typed_get(index::index)
+        .typed_post(hide_download_warning::hide_download_warning)
+        .typed_get(switch_election::switch_election::<S>)
+        .typed_post(switch_election::switch_election_submit::<S>)
+}
+
+/// The session-only routes of the browser build, which has no login or
+/// session expiry; its `/logout` makes the browser forget the key.
 pub fn browser_session_router<S: AppRequestState>() -> Router<S> {
     Router::new()
         .typed_post(switch_locale::switch_language::<S>)
-        .typed_get(erase_data::erase_data)
-        .typed_post(erase_data::erase_data_submit)
+        .typed_get(select_election::select_election::<S>)
+        .typed_post(select_election::select_election_submit::<S>)
+        .typed_post(browser_logout::logout_submit)
 }
 
 /// Routes that need a session but NOT the store middleware.

@@ -1,6 +1,3 @@
-erase:
-  cancel: Terug
-  message: "Uw gegevens staan alleen in deze browser. Als u ze wist, zijn ze definitief weg. Download eerst de documenten die u wilt bewaren."
-  nav: Gegevens wissen
-  submit: Gegevens wissen
-  title: Gegevens wissen
+unreadable:
+  message: "De gegevens die in deze browser zijn opgeslagen, kunnen niet worden gelezen, bijvoorbeeld omdat ze met een andere versie van de toepassing zijn gemaakt. Meld u af en kies daarna voor het wissen van alle gegevens om opnieuw te beginnen."
+  title: Gegevens niet leesbaar

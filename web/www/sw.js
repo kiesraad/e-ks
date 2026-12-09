@@ -5,10 +5,10 @@
 // The application keeps its state in memory, and the browser stops an idle
 // worker within a minute. What survives are the encrypted records it hands
 // back with every response: they go to IndexedDB, and to the application
-// again on the next start. Their key lives in the sessionStorage of the open
-// tabs (see key.js), which a worker cannot read: after a restart it asks them
-// for it. Once the tabs are closed nobody has the key, and what is stored is
-// dropped on the next visit.
+// again on the next start. Their key is derived from one only the user has
+// (see boot.js) and lives in the sessionStorage of the open tabs (see key.js),
+// which a worker cannot read: after a restart it asks them for it. Once the
+// tabs are closed nobody has it, and the next visit asks the user.
 
 importScripts("/config.js", "/eks_web.js");
 
@@ -115,6 +115,7 @@ async function ask(message) {
   });
 }
 
+// No tab has the key, or the stored data is not of the key they have.
 class NoKey extends Error {}
 
 async function secret() {
@@ -132,38 +133,77 @@ self.addEventListener("message", (event) => {
     port.postMessage(key ?? null);
     return;
   }
-  // boot.js hands over the key of its tab; a `fresh` one it has just made,
-  // so what is stored can never be read again.
-  const { key: handed, fresh } = event.data;
-  if (fresh || handed !== key) {
-    key = handed;
-    app = undefined;
-  }
+  // boot.js asks what to show, or hands over the key the user made or entered.
+  const answer = event.data === "state" ? state() : unlock(event.data);
   event.waitUntil(
-    (async () => {
-      if (fresh) {
-        await clearRecords();
-        // Tabs that still hold the previous key would start the application with it.
-        for (const tab of await pages()) {
-          tab.postMessage({ key });
-        }
-      }
-      port.postMessage(null);
-    })(),
+    answer
+      .catch((error) => {
+        console.error(error);
+        return "error";
+      })
+      .then((result) => port.postMessage(result)),
   );
 });
 
 async function start() {
   const secretKey = await secret();
   await wasm_bindgen({ module_or_path: cached("/eks_web_bg.wasm") });
-  return new wasm_bindgen.App(secretKey, self.EKS_ELECTION, await readRecords());
+  const stored = await readRecords();
+  try {
+    return new wasm_bindgen.App(secretKey, stored);
+  } catch (error) {
+    // The application refuses a key the stored data was not written under.
+    console.error(error);
+    key = undefined;
+    throw new NoKey();
+  }
 }
 
-async function erase() {
+// "open": the application runs. "locked": data is stored, and no tab has its
+// key. "empty": nothing is stored.
+async function state() {
+  try {
+    app ??= start();
+    await app;
+    return "open";
+  } catch (error) {
+    app = undefined;
+    if (!(error instanceof NoKey)) {
+      throw error;
+    }
+  }
+  const count = await records("readonly", (store) => store.count());
+  return count.result > 0 ? "locked" : "empty";
+}
+
+// Start with the key of boot.js. A `fresh` one it has just made, so what is
+// stored can never be read again.
+async function unlock({ key: handed, fresh }) {
+  if (fresh) {
+    await clearRecords();
+  }
+  key = handed;
+  app = start();
+  try {
+    await app;
+  } catch (error) {
+    app = undefined;
+    if (error instanceof NoKey) {
+      return "locked";
+    }
+    throw error;
+  }
+  // The other tabs keep it too, for when the worker restarts.
+  for (const tab of await pages()) {
+    tab.postMessage({ key });
+  }
+  return "open";
+}
+
+// Logging out: the stored data stays, and nobody keeps its key.
+async function lock() {
   app = undefined;
   key = undefined;
-  await clearRecords();
-  // The tabs forget the key; the next page makes a new one.
   await ask({ key: null });
 }
 
@@ -186,13 +226,13 @@ async function respond(request, url) {
       body,
     );
 
-    // The application asks for its data to be erased this way (see
-    // `erase_data.rs`); a worker's own response does not make the browser do it.
-    if (replyHeaders.some(([name]) => name === "clear-site-data")) {
-      await erase();
-    } else if (written.length > 0) {
+    if (written.length > 0) {
       // Before answering: the records are the only durable copy of the change.
       await writeRecords(written);
+    }
+    // The application logs out this way (see `browser_logout.rs`).
+    if (replyHeaders.some(([name]) => name === "clear-site-data")) {
+      await lock();
     }
 
     return new Response(NULL_BODY.has(status) ? null : replyBody, { status, headers: replyHeaders });
@@ -200,9 +240,13 @@ async function respond(request, url) {
     console.error(error);
     // A panic leaves the instance unusable: start anew on the next request.
     app = undefined;
-    // No tab has the key: the first page makes one, then loads this page again.
-    if (error instanceof NoKey && request.mode === "navigate" && request.method === "GET") {
-      return cached("/index.html");
+    // The first page asks the user for the key, then loads this page again.
+    // What a form sent is lost: reloading a failed post would only repeat it,
+    // so the page it came from is loaded instead.
+    if (error instanceof NoKey && request.mode === "navigate") {
+      return request.method === "GET"
+        ? cached("/index.html")
+        : Response.redirect(request.referrer || "/", 303);
     }
     return new Response("De toepassing kon dit verzoek niet verwerken. Laad de pagina opnieuw.", {
       status: 500,

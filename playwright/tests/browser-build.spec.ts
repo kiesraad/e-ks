@@ -5,7 +5,7 @@
 // need a login or the CSB section do not apply to it.
 
 import { expect, type Page } from "@playwright/test";
-import { test } from "./fixtures.ts";
+import { startWithNewKey, test } from "./fixtures.ts";
 import { ListDesignationPage } from "./pages/pg/listDesignationPage.ts";
 import { OverviewPage } from "./pages/pg/overviewPage.ts";
 
@@ -32,6 +32,12 @@ test.describe("browser build", () => {
   // The browser stops an idle worker on its own. Force that: the next page is
   // answered by a new instance, which starts from what is stored.
   async function restartWorker(page: Page, browserName: string) {
+    await stopWorker(page, browserName);
+    await page.goto("/");
+    await page.locator("form.language-switch").waitFor();
+  }
+
+  async function stopWorker(page: Page, browserName: string) {
     if (browserName === "chromium") {
       const devtools = await page.context().newCDPSession(page);
       await devtools.send("ServiceWorker.enable");
@@ -43,8 +49,6 @@ test.describe("browser build", () => {
         await registration?.unregister();
       });
     }
-    await page.goto("/");
-    await page.locator("form.language-switch").waitFor();
   }
 
   test("keeps the data when the worker restarts", async ({
@@ -111,28 +115,55 @@ test.describe("browser build", () => {
     expect(await hasData(second)).toBe(true);
   });
 
-  test("starts empty once the key is gone", async ({
+  test("asks for the key once no tab has it", async ({ page, browserName }) => {
+    await page.goto("/");
+    const key = await startWithNewKey(page);
+    expect(key).toMatch(/^([A-HJ-NP-Z2-9]{4}-){5}[A-HJ-NP-Z2-9]{4}$/);
+    await enterData(page);
+
+    // What closing the browser does to sessionStorage.
+    await page.evaluate(() => sessionStorage.clear());
+    await stopWorker(page, browserName);
+    await page.goto("/");
+
+    await page.locator("#key").fill("AAAA-AAAA-AAAA-AAAA-AAAA-AAAA");
+    await page.locator("#unlock").click();
+    await expect(page.locator("#wrong")).toBeVisible();
+
+    // As typed from paper: the case and the separators do not matter.
+    await page.locator("#key").fill(key.toLowerCase().replaceAll("-", " "));
+    await page.locator("#unlock").click();
+    await page.locator("form.language-switch").waitFor();
+    expect(await hasData(page)).toBe(true);
+  });
+
+  test("logs out, and starts over on request", async ({
     noExistingData: page,
-    browserName,
   }) => {
     await enterData(page);
-    expect(await hasData(page)).toBe(true);
 
-    // What closing the tab does to its sessionStorage.
-    await page.evaluate(() => sessionStorage.clear());
-    await restartWorker(page, browserName);
+    await page.getByRole("button", { name: "Afmelden" }).click();
+    await page.locator("#erase").click();
+    await expect(page.locator("#erases")).toBeVisible();
+    await startWithNewKey(page);
 
     expect(await hasData(page)).toBe(false);
   });
 
-  test("erases the data on request", async ({ noExistingData: page }) => {
-    await enterData(page);
+  test("asks for the key when a form is sent after logging out", async ({
+    noExistingData: page,
+  }) => {
+    const second = await page.context().newPage();
+    await second.goto("/");
+    await new OverviewPage(second).linkGeneralInformation.click();
+    const listDesignationPage = new ListDesignationPage(second);
+    await listDesignationPage.selectStandalone.check();
 
-    await page.getByRole("link", { name: "Gegevens wissen" }).click();
-    await page.getByRole("button", { name: "Gegevens wissen" }).click();
-    await page.locator("form.language-switch").waitFor();
+    await page.getByRole("button", { name: "Afmelden" }).click();
+    await page.locator("#locked").waitFor();
+    await listDesignationPage.buttonSaveAndNext.click();
 
-    expect(await hasData(page)).toBe(false);
+    await expect(second.locator("#locked")).toBeVisible();
   });
 
   test("stores nothing readable", async ({ noExistingData: page }) => {

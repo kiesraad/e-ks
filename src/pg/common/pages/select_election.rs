@@ -10,7 +10,6 @@ use crate::{
     AnyLocale, AppError, AppRequestState, Context, Form, Province, Session, SessionPageValues,
     SessionUser, WaterCouncil,
     common::{PgIndexPath, SelectElectionForm},
-    csb::index::CsbIndexPath,
     filters,
 };
 
@@ -75,7 +74,7 @@ pub async fn select_election_submit<S: AppRequestState>(
     // Committee sessions use CSB stores, not app stores; never create an
     // `PgStore` in their `(stream_id, election)` partition.
     if matches!(session.user, SessionUser::CentralElectoralCommittee { .. }) {
-        return Ok(Redirect::to(&CsbIndexPath {}.to_string()).into_response());
+        return Ok(super::committee_home());
     }
 
     let Some(election) = form.election_config() else {
@@ -106,12 +105,12 @@ pub async fn select_election_submit<S: AppRequestState>(
         )
         .await?;
 
-        return Ok((jar, Redirect::to(&CsbIndexPath {}.to_string())).into_response());
+        return Ok((jar, super::committee_home()).into_response());
     }
 
     // use the stream ID derived from the authenticated login
     let SessionUser::PoliticalGroup { stream_id, .. } = &session.user else {
-        return Ok(Redirect::to(&CsbIndexPath {}.to_string()).into_response());
+        return Ok(super::committee_home());
     };
 
     let _store = state

@@ -11,7 +11,7 @@ pub use forms::{
     DutchAddressForm, FullNameForm, InternationalAddressForm, MinimalNameForm, SelectElectionForm,
 };
 
-pub use pages::{always_public_router, browser_session_router, not_found, router};
+pub use pages::{always_public_router, browser_session_router, not_found, router, unreadable_data};
 #[cfg(not(web))]
 pub use pages::{auth_failure_response, public_router, session_only_router};
 pub use paths::{
