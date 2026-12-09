@@ -212,22 +212,22 @@ fn app_feature_router() -> Router<AppState> {
 /// outside the browser. The names are the union of the directives listed on MDN
 /// (<https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy>)
 /// and in the W3C feature registry
-/// (<https://github.com/w3c/webappsec-permissions-policy/blob/main/features.md>).
-/// Unknown directives are ignored, so naming retired and proposed features
-/// costs nothing.
+/// (<https://github.com/w3c/webappsec-permissions-policy/blob/main/features.md>),
+/// minus names current browsers dropped or never shipped: Chrome logs a console
+/// warning per unknown name. `bluetooth` and `web-share` still warn on Linux
+/// but are live elsewhere; `ambient-light-sensor` is live behind a flag.
 const PERMISSIONS_POLICY: &str = concat!(
-    "accelerometer=(), ambient-light-sensor=(), attribution-reporting=(), autoplay=(), ",
-    "battery=(), bluetooth=(), browsing-topics=(), camera=(), captured-surface-control=(), ",
-    "clipboard-read=(), clipboard-write=(), compute-pressure=(), deferred-fetch=(), ",
-    "deferred-fetch-minimal=(), digital-credentials-get=(), display-capture=(), ",
-    "document-domain=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), ",
-    "gyroscope=(), hid=(), identity-credentials-get=(), idle-detection=(), interest-cohort=(), ",
-    "join-ad-interest-group=(), keyboard-map=(), local-fonts=(), magnetometer=(), microphone=(), ",
-    "midi=(), otp-credentials=(), payment=(), picture-in-picture=(), private-aggregation=(), ",
-    "private-state-token-issuance=(), private-state-token-redemption=(), ",
-    "publickey-credentials-create=(), publickey-credentials-get=(self), run-ad-auction=(), ",
-    "screen-wake-lock=(), serial=(), speaker-selection=(), storage-access=(), sync-xhr=(), ",
-    "unload=(), usb=(), web-share=(), window-management=(), xr-spatial-tracking=()",
+    "accelerometer=(), ambient-light-sensor=(), autoplay=(), bluetooth=(), camera=(), ",
+    "captured-surface-control=(), clipboard-read=(), clipboard-write=(), compute-pressure=(), ",
+    "deferred-fetch=(), deferred-fetch-minimal=(), digital-credentials-get=(), ",
+    "display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), ",
+    "gyroscope=(), hid=(), identity-credentials-get=(), idle-detection=(), keyboard-map=(), ",
+    "local-fonts=(), magnetometer=(), microphone=(), midi=(), otp-credentials=(), payment=(), ",
+    "picture-in-picture=(), private-state-token-issuance=(), ",
+    "private-state-token-redemption=(), publickey-credentials-create=(), ",
+    "publickey-credentials-get=(self), screen-wake-lock=(), serial=(), speaker-selection=(), ",
+    "storage-access=(), sync-xhr=(), unload=(), usb=(), web-share=(), window-management=(), ",
+    "xr-spatial-tracking=()",
 );
 
 /// Fetch directives `default-src 'none'` already covers are spelled out anyway,
@@ -732,13 +732,13 @@ mod tests {
             .to_str()
             .unwrap();
         for feature in [
-            "browsing-topics=()",
+            "bluetooth=()",
             "camera=()",
             "clipboard-read=()",
-            "document-domain=()",
             "geolocation=()",
             "microphone=()",
             "storage-access=()",
+            "web-share=()",
         ] {
             assert!(
                 permissions.contains(feature),
