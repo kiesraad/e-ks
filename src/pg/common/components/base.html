@@ -18,6 +18,7 @@
     <link rel="icon" href="/static/favicon.svg" />
     <link rel="stylesheet" href="{{ filters::asset_path("/index.css") }}" />
     {% if Context::livereload_enabled() %}<script src="/livereload/poll.js"></script>{% endif %}
+    {% if Context::browser() %}<script src="/key.js"></script>{% endif %}
     <script src="{{ filters::asset_path("/index.js") }}" defer></script>
     {% block head_extra %}{% endblock %}
   </head>

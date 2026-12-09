@@ -23,8 +23,7 @@ python3 -m http.server 8377 --bind 127.0.0.1 --directory web/dist
 
 Hosting notes:
 
-- Serve over https. Safari keeps the key cookie on https only, also on
-  localhost; without it the application refuses to start.
+- Serve over https: browsers run a service worker only there, and on localhost.
 - Serve `index.html` for paths that are not files, so a forced reload or a
   first visit on a deep link lands on the page that starts the worker.
 - Do not cache `sw.js`, `config.js` and `eks_web.js` for long: a new deploy is
@@ -49,17 +48,23 @@ Hosting notes:
 - Every change is an event, as on the server. Each one is encrypted
   (AES-256-GCM) inside the application and stored in IndexedDB before the
   response is returned.
-- The key is 32 random bytes in the session cookie `eks-key`, made on the first
-  visit. It never leaves the browser's cookie jar other than as a cookie on
-  requests to the static host.
-- When the worker starts and the cookie is gone (the browser was closed), the
-  stored data is unreadable: it is erased and the user starts empty.
+- The key is 32 random bytes in the `sessionStorage` of the tab (`www/key.js`),
+  made on the first visit. It is never sent to the host. A worker cannot read
+  `sessionStorage`: when the browser has stopped it, the new instance asks the
+  open tabs for the key. A second tab gets the key from the worker.
+- When no tab has the key (the last tab was closed), the stored data is
+  unreadable. The next visit lands on the first page (`www/index.html`), which
+  makes a new key and has the worker erase what is stored.
 - "Gegevens wissen" in the menu erases the stored data and the key on request.
 - Data that cannot be read for another reason, such as events written by an
   older version, leads to that same erase page. There is no migration.
 
-A browser that restores its session at startup also restores session cookies,
-and with them the data.
+A browser that restores a closed tab or its last session also restores
+`sessionStorage`, and with it the data.
+
+A second tab that is opened while the first one cannot answer (frozen or
+unloaded by the browser to save memory) starts with a new key, which erases
+the data of the first.
 
 ## Tests
 
@@ -69,8 +74,8 @@ The Playwright specs run against a served `web/dist`:
 ```bash
 cd playwright
 PLAYWRIGHT_TEST_BASE_URL=http://127.0.0.1:8377 EKS_BROWSER_BUILD=1 \
-  npx playwright test browser-build e2e --project=chromium --project=firefox
+  npx playwright test browser-build e2e --project=chromium --project=firefox --project=webkit
 ```
 
-WebKit needs an https origin for these. Specs that use a login or the CSB
+Specs that use a login or the CSB
 section do not apply.

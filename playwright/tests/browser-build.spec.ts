@@ -77,6 +77,40 @@ test.describe("browser build", () => {
     expect(stylesheet).toBe(true);
   });
 
+  test("saves a form sent after the worker stopped", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "cannot stop the worker");
+    await new OverviewPage(page).linkGeneralInformation.click();
+    const listDesignationPage = new ListDesignationPage(page);
+    await listDesignationPage.selectStandalone.check();
+
+    // The new instance has to get the key from the page that sends the form.
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("ServiceWorker.enable");
+    await devtools.send("ServiceWorker.stopAllWorkers");
+    await listDesignationPage.buttonSaveAndNext.click();
+    await page.waitForURL("/political-group/information*");
+
+    expect(await hasData(page)).toBe(true);
+  });
+
+  test("shares the key with a second tab", async ({
+    noExistingData: page,
+    browserName,
+  }) => {
+    await enterData(page);
+
+    const second = await page.context().newPage();
+    await second.goto("/");
+    await second.locator("form.language-switch").waitFor();
+    await page.close();
+    await restartWorker(second, browserName);
+
+    expect(await hasData(second)).toBe(true);
+  });
+
   test("starts empty once the key is gone", async ({
     noExistingData: page,
     browserName,
@@ -84,8 +118,8 @@ test.describe("browser build", () => {
     await enterData(page);
     expect(await hasData(page)).toBe(true);
 
-    // What closing the browser does to a session cookie.
-    await page.context().clearCookies();
+    // What closing the tab does to its sessionStorage.
+    await page.evaluate(() => sessionStorage.clear());
     await restartWorker(page, browserName);
 
     expect(await hasData(page)).toBe(false);

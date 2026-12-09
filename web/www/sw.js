@@ -5,14 +5,15 @@
 // The application keeps its state in memory, and the browser stops an idle
 // worker within a minute. What survives are the encrypted records it hands
 // back with every response: they go to IndexedDB, and to the application
-// again on the next start. Their key lives in a session cookie, so closing the
-// browser leaves records nobody can read; they are dropped on the next visit.
+// again on the next start. Their key lives in the sessionStorage of the open
+// tabs (see key.js), which a worker cannot read: after a restart it asks them
+// for it. Once the tabs are closed nobody has the key, and what is stored is
+// dropped on the next visit.
 
 importScripts("/config.js", "/eks_web.js");
 
-const KEY_COOKIE = "eks-key";
 // Not answered by the application: the worker's own files and the frontend bundle.
-const STATIC = /^\/(static\/|(sw|boot|config|eks_web)\.js$|eks_web_bg\.wasm$)/;
+const STATIC = /^\/(static\/|(sw|boot|key|config|eks_web)\.js$|index\.html$|eks_web_bg\.wasm$)/;
 // Statuses a Response may not carry a body with.
 const NULL_BODY = new Set([101, 204, 205, 304]);
 
@@ -20,7 +21,7 @@ const NULL_BODY = new Set([101, 204, 205, 304]);
 // works without a network. The worker's own scripts are kept by the browser.
 const CACHE = `eks-${self.EKS_BUILD}`;
 
-// Files that are not kept (boot.js, another build's) come from the network.
+// Files that are not kept (another build's) come from the network.
 const cached = async (path) => (await (await caches.open(CACHE)).match(path)) ?? fetch(path);
 
 self.addEventListener("install", (event) =>
@@ -86,38 +87,84 @@ const clearRecords = () => records("readwrite", (store) => store.clear());
 // --- application ---
 
 let app;
+// In memory only; the open tabs keep it for when the worker restarts.
+let key;
 
-async function secret() {
-  const cookie = await cookieStore.get(KEY_COOKIE);
-  if (cookie) {
-    return cookie.value;
-  }
-  // No key (any more): what is stored can never be read again. Start fresh.
-  await clearRecords();
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const value = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  // No expiry: a session cookie, gone when the browser closes.
-  await cookieStore.set({ name: KEY_COOKIE, value, sameSite: "strict" });
-  // A browser that does not keep the cookie (cookies blocked, or no https)
-  // would lose everything each time the worker restarts: refuse to start.
-  if ((await cookieStore.get(KEY_COOKIE))?.value !== value) {
-    throw new KeyNotKept();
-  }
-  return value;
+const pages = () => self.clients.matchAll({ type: "window", includeUncontrolled: true });
+
+// Ask the open tabs (key.js); resolves with the first answer that is not empty.
+async function ask(message) {
+  const tabs = await pages();
+  return new Promise((resolve) => {
+    let waiting = tabs.length;
+    if (waiting === 0) {
+      resolve(null);
+    }
+    for (const tab of tabs) {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = ({ data }) => {
+        waiting -= 1;
+        if (data || waiting === 0) {
+          resolve(data);
+        }
+      };
+      tab.postMessage(message, [port2]);
+    }
+    // A tab that is frozen or still loading does not answer.
+    setTimeout(() => resolve(null), 1000);
+  });
 }
 
-class KeyNotKept extends Error {}
+class NoKey extends Error {}
+
+async function secret() {
+  key ??= await ask("key");
+  if (!key) {
+    throw new NoKey();
+  }
+  return key;
+}
+
+self.addEventListener("message", (event) => {
+  const [port] = event.ports;
+  // A tab opened next to another one asks for the key.
+  if (event.data === "key") {
+    port.postMessage(key ?? null);
+    return;
+  }
+  // boot.js hands over the key of its tab; a `fresh` one it has just made,
+  // so what is stored can never be read again.
+  const { key: handed, fresh } = event.data;
+  if (fresh || handed !== key) {
+    key = handed;
+    app = undefined;
+  }
+  event.waitUntil(
+    (async () => {
+      if (fresh) {
+        await clearRecords();
+        // Tabs that still hold the previous key would start the application with it.
+        for (const tab of await pages()) {
+          tab.postMessage({ key });
+        }
+      }
+      port.postMessage(null);
+    })(),
+  );
+});
 
 async function start() {
-  const key = await secret();
+  const secretKey = await secret();
   await wasm_bindgen({ module_or_path: cached("/eks_web_bg.wasm") });
-  return new wasm_bindgen.App(key, self.EKS_ELECTION, await readRecords());
+  return new wasm_bindgen.App(secretKey, self.EKS_ELECTION, await readRecords());
 }
 
 async function erase() {
   app = undefined;
+  key = undefined;
   await clearRecords();
-  await cookieStore.delete(KEY_COOKIE);
+  // The tabs forget the key; the next page makes a new one.
+  await ask({ key: null });
 }
 
 async function respond(request, url) {
@@ -153,11 +200,11 @@ async function respond(request, url) {
     console.error(error);
     // A panic leaves the instance unusable: start anew on the next request.
     app = undefined;
-    const message =
-      error instanceof KeyNotKept
-        ? "Deze toepassing bewaart de sleutel van uw gegevens in een cookie, maar uw browser slaat die niet op. Sta cookies voor deze website toe en laad de pagina opnieuw."
-        : "De toepassing kon dit verzoek niet verwerken. Laad de pagina opnieuw.";
-    return new Response(message, {
+    // No tab has the key: the first page makes one, then loads this page again.
+    if (error instanceof NoKey && request.mode === "navigate" && request.method === "GET") {
+      return cached("/index.html");
+    }
+    return new Response("De toepassing kon dit verzoek niet verwerken. Laad de pagina opnieuw.", {
       status: 500,
       headers: { "content-type": "text/plain; charset=utf-8" },
     });
