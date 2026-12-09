@@ -88,6 +88,24 @@ impl Journal {
         self.put(key, event)
     }
 
+    /// The elections a stream has events for that nothing has read back yet.
+    pub(super) fn elections(&self, stream_id: StreamId) -> Vec<ElectionConfig> {
+        let prefix = format!("event/{stream_id}/");
+        let stored = self.inner.stored.lock();
+        let mut elections: Vec<ElectionConfig> = stored
+            .range(prefix.clone()..)
+            .map_while(|(key, _)| key.strip_prefix(&prefix))
+            .filter_map(|rest| {
+                let mut parts = rest.split('/');
+                let (code, domain) = (parts.next()?, parts.next()?);
+                ElectionConfig::from_code_and_domain(code, Some(domain).filter(|d| *d != "-"))
+            })
+            .collect();
+        // The keys are sorted, so an election's events are adjacent.
+        elections.dedup();
+        elections
+    }
+
     /// Read back, once, the events kept for a stream, in event order.
     pub(super) fn take_events<E: DeserializeOwned>(
         &self,
@@ -151,6 +169,7 @@ mod tests {
         journal.put_event(StreamId::new(), election, &event(1))?;
 
         let reopened = Journal::open(&secret(), journal.take_pending());
+        assert_eq!(reopened.elections(stream), vec![election]);
         let ids: Vec<usize> = reopened
             .take_events::<u32>(stream, election)?
             .iter()
@@ -160,6 +179,7 @@ mod tests {
         assert_eq!(ids, vec![9, 10]);
         // Read back once: the store now holds them.
         assert!(reopened.take_events::<u32>(stream, election)?.is_empty());
+        assert!(reopened.elections(stream).is_empty());
         assert!(journal.take_pending().is_empty());
         Ok(())
     }

@@ -7,8 +7,7 @@ the documents. Nothing they enter leaves their browser.
 ## Build and serve
 
 ```bash
-bin/build-web                 # for EK27
-ELECTION=PS27 bin/build-web   # any value DEFAULT_ELECTION accepts
+bin/build-web
 ```
 
 The result is `web/dist`: static files for any web server. Needs the
@@ -38,7 +37,8 @@ Hosting notes:
 - `www/sw.js`, a service worker, answers every request of the site with that
   application (`eks::browser::BrowserApp`), except for the static files. The
   pages are the same server-rendered pages, forms and downloads.
-- There is one election, fixed at build time, and one local user.
+- There is one local user and no login. The user chooses the election, and
+  can switch between elections, as on the server.
 - On its install the worker stores the application and the frontend bundle
   (Cache Storage, one cache per build), so after the first visit the site works
   without a network. Only a forced reload still needs the host.
@@ -48,23 +48,29 @@ Hosting notes:
 - Every change is an event, as on the server. Each one is encrypted
   (AES-256-GCM) inside the application and stored in IndexedDB before the
   response is returned.
-- The key is 32 random bytes in the `sessionStorage` of the tab (`www/key.js`),
-  made on the first visit. It is never sent to the host. A worker cannot read
+- On the first visit the start page (`www/index.html`, `www/boot.js`) shows the
+  user a new key: 24 random characters (120 bits) in groups of four, without
+  I, O, 0 and 1. The user has to keep it; it is stored nowhere.
+- What encrypts the data is derived from that key (SHA-256 in the page, then
+  HKDF in the application). The derived value sits in the `sessionStorage` of
+  the tab (`www/key.js`) and is never sent to the host. A worker cannot read
   `sessionStorage`: when the browser has stopped it, the new instance asks the
-  open tabs for the key. A second tab gets the key from the worker.
-- When no tab has the key (the last tab was closed), the stored data is
-  unreadable. The next visit lands on the first page (`www/index.html`), which
-  makes a new key and has the worker erase what is stored.
-- "Gegevens wissen" in the menu erases the stored data and the key on request.
-- Data that cannot be read for another reason, such as events written by an
-  older version, leads to that same erase page. There is no migration.
+  open tabs. A second tab gets the key from the worker.
+- When no tab has the key (the browser was closed, or the user logged out with
+  "Afmelden"), the next visit lands on the start page. It asks for the key, or
+  offers to erase everything and start over with a new key. Nothing is erased
+  before the user starts with that new key.
+- A wrong key is refused: the application checks it against a record it wrote
+  under the right one.
+- Data that cannot be read although the key is right, such as events written
+  by an older version, leaves one page that tells the user to log out and
+  erase everything. There is no migration.
+
+The start page is in Dutch or English, after the language of the browser: the
+language chosen in the application is stored encrypted.
 
 A browser that restores a closed tab or its last session also restores
-`sessionStorage`, and with it the data.
-
-A second tab that is opened while the first one cannot answer (frozen or
-unloaded by the browser to save memory) starts with a new key, which erases
-the data of the first.
+`sessionStorage`: the user is then not asked for the key.
 
 ## Tests
 

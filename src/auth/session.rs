@@ -197,7 +197,7 @@ impl Session {
     /// its token is fixed; so is its CSRF token, for the caller to derive.
     pub(crate) fn for_browser(
         stream_id: StreamId,
-        election: ElectionConfig,
+        election: Option<ElectionConfig>,
         locale: Locale,
         csrf_token: TokenValue,
     ) -> Self {
@@ -205,7 +205,7 @@ impl Session {
             token_hash: hash_token(Self::BROWSER_TOKEN),
             raw_token: None,
             csrf_token,
-            ..Self::for_political_group(stream_id, String::new(), Some(election), locale)
+            ..Self::for_political_group(stream_id, String::new(), election, locale)
         }
     }
 

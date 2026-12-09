@@ -6,8 +6,7 @@ use axum::{
 
 use crate::{
     AnyLocale, AppError, AppRequestState, Context, ElectionConfig, Form, HtmlTemplate, Province,
-    Session, SessionUser, SwitchElectionForm, WaterCouncil, common::PgIndexPath,
-    csb::index::CsbIndexPath, filters,
+    Session, SessionUser, SwitchElectionForm, WaterCouncil, common::PgIndexPath, filters,
 };
 
 use super::SwitchElectionPath;
@@ -89,7 +88,7 @@ pub async fn switch_election_submit<S: AppRequestState>(
         ..
     } = &session.user
     else {
-        return Ok(Redirect::to(&CsbIndexPath {}.to_string()).into_response());
+        return Ok(super::committee_home());
     };
 
     // Short-circuit if already on this election.

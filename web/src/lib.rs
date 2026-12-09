@@ -25,15 +25,15 @@ pub struct App(BrowserApp);
 #[wasm_bindgen]
 impl App {
     /// Start over the stored `records`, an array of `[key, Uint8Array]`
-    /// pairs encrypted under `secret`. Fails when they cannot be read.
+    /// pairs encrypted under `secret`. Fails when that is another secret.
     #[wasm_bindgen(constructor)]
-    pub fn new(secret: &str, election: &str, records: Array) -> Result<App, JsError> {
+    pub fn new(secret: &str, records: Array) -> Result<App, JsError> {
         let records = records.iter().map(|record| {
             let record = Array::from(&record);
             let key = record.get(0).as_string().unwrap_or_default();
             (key, Uint8Array::new(&record.get(1)).to_vec())
         });
-        BrowserApp::start(secret, election, records)
+        BrowserApp::start(secret, records)
             .map(App)
             .map_err(|err| JsError::new(&err.to_string()))
     }

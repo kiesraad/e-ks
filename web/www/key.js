@@ -1,6 +1,7 @@
-// The key of the stored data lives here, in the sessionStorage of the tab: gone
-// when the tab is closed, and never sent to the host. The worker cannot read
-// it, so it asks for it (see sw.js). Loaded by every page.
+// The key of the stored data, derived from the one the user has (see boot.js),
+// lives here, in the sessionStorage of the tab: gone when the tab is closed,
+// and never sent to the host. The worker cannot read it, so it asks for it
+// (see sw.js). Loaded by every page.
 
 const KEY = "eks-key";
 
@@ -9,7 +10,7 @@ navigator.serviceWorker.addEventListener("message", ({ data, ports: [port] }) =>
     port.postMessage(sessionStorage.getItem(KEY));
     return;
   }
-  // Another tab made a new key, or the data was erased.
+  // Another tab got the key from the user, or the user logged out.
   if (data.key) {
     sessionStorage.setItem(KEY, data.key);
   } else {

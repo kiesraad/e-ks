@@ -1,5 +1,5 @@
 //! The browser build: the political group section for one local user, with
-//! no login, database or network.
+//! no login, database or network. The user picks an election as on the server.
 //!
 //! [`BrowserApp`] answers requests in-process. Its embedder (the service
 //! worker in `web/`) passes every page request to [`BrowserApp::handle`] and
@@ -28,7 +28,7 @@ use super::common_router::{app_feature_router, apply_no_store, apply_security_he
 use crate::{
     AppError, AppState, Config, ElectionConfig, Locale, PgStore, Session, StreamId, TokenValue,
     auth::csrf_guard::enforce_csrf,
-    common::{self, LogoutPath},
+    common::{self, LogoutPath, SelectElectionPath, SwitchLanguagePath},
     csrf_rejection_response, render_error_pages, render_session_error_pages,
     store::{Journal, MemoryStore, Record, StorePersistence},
     utils::{bag, sha256_hex},
@@ -39,8 +39,18 @@ const STREAM_ID: StreamId = StreamId(uuid::Uuid::from_u128(
     0x656b_732d_6272_6f77_7365_722d_7067_0001,
 ));
 
-/// Journal key of the chosen interface language.
+/// Journal keys of the chosen interface language and election.
 const LOCALE_KEY: &str = "locale";
+const ELECTION_KEY: &str = "election";
+/// Journal key of a record that only shows the secret is the right one.
+const CHECK_KEY: &str = "check";
+
+/// The routes that work before an election is chosen.
+const SESSION_PATHS: [&str; 3] = [
+    SelectElectionPath::PATH,
+    SwitchLanguagePath::PATH,
+    LogoutPath::PATH,
+];
 
 /// The political group section, answering requests in-process.
 pub struct BrowserApp {
@@ -52,50 +62,46 @@ pub struct BrowserApp {
 #[derive(Clone)]
 struct Local {
     state: AppState,
-    election: ElectionConfig,
     journal: Journal,
     csrf_token: TokenValue,
-    locale: Arc<Mutex<Locale>>,
+    /// What the user chose, also kept in the journal.
+    choices: Arc<Mutex<(Locale, Option<ElectionConfig>)>>,
 }
 
 impl BrowserApp {
     /// Start over the `records` kept from earlier runs (none on first use).
     ///
-    /// `secret` encrypts the records and must be the one they were written
-    /// under. `election` is the election this instance is for, as in
-    /// `DEFAULT_ELECTION` (e.g. `EK27`, `PS27:prov1`).
+    /// `secret` encrypts the records. Fails when it is not the one they were
+    /// written under.
     pub fn start(
         secret: &str,
-        election: &str,
         records: impl IntoIterator<Item = Record>,
     ) -> Result<Self, AppError> {
         let secret = &SecretString::from(secret);
-        let config = Config::for_browser(secret, election)?;
-        let election = config
-            .default_election
-            .ok_or(AppError::InternalServerError)?;
+        let config = Config::for_browser(secret)?;
 
         let journal = Journal::open(secret, records);
-        // An unreadable language is not worth failing the start for; unreadable
+        if journal.take::<bool>(CHECK_KEY)?.is_none() {
+            journal.put(CHECK_KEY.to_string(), &true)?;
+        }
+        // An unreadable choice is not worth failing the start for; unreadable
         // events are reported per request (see `local_session`).
-        let locale = journal
-            .take::<String>(LOCALE_KEY)
-            .ok()
-            .flatten()
+        let choice = |key| journal.take::<String>(key).ok().flatten();
+        let locale = choice(LOCALE_KEY)
             .and_then(|locale| locale.parse().ok())
             .unwrap_or_default();
+        let election = choice(ELECTION_KEY).and_then(|id| ElectionConfig::from_stable_id(&id));
 
         let persistence = StorePersistence::Memory(MemoryStore::with_journal(journal.clone()));
         let local = Local {
             state: AppState::new_for_browser(config, persistence)?,
-            election,
             journal: journal.clone(),
             // Derived, not random: a form rendered before the service worker
             // restarted must still submit after it.
             csrf_token: TokenValue(sha256_hex(
                 format!("e-KS browser csrf:{}", secret.expose_secret()).as_bytes(),
             )),
-            locale: Arc::new(Mutex::new(locale)),
+            choices: Arc::new(Mutex::new((locale, election))),
         };
 
         Ok(Self {
@@ -179,10 +185,10 @@ fn router(local: Local) -> Router {
 /// form posts like any other.
 async fn local_session(State(local): State<Local>, request: Request, next: Next) -> Response {
     let state = &local.state;
-    let locale = *local.locale.lock();
+    let (locale, election) = *local.choices.lock();
 
     // Made anew for every request, so the session never expires.
-    let session = Session::for_browser(STREAM_ID, local.election, locale, local.csrf_token.clone());
+    let session = Session::for_browser(STREAM_ID, election, locale, local.csrf_token.clone());
     state.sessions.insert(session.clone()).await;
 
     let mut request = match enforce_csrf(request, &session).await {
@@ -190,43 +196,62 @@ async fn local_session(State(local): State<Local>, request: Request, next: Next)
         Err(rejection) => return csrf_rejection_response(rejection, locale),
     };
 
-    match state
-        .store_for_stream(STREAM_ID, local.election, false)
-        .await
-    {
-        Ok(store) => {
-            let store = PgStore::own(store).with_limits(state.config.rate_limits);
-            request.extensions_mut().insert(store);
+    let path = request.uri().path();
+    let store = match election {
+        Some(election) => match state.store_for_stream(STREAM_ID, election, false).await {
+            Ok(store) => Some(store),
+            // What is stored cannot be read (events of another version): all
+            // that is left to do is log out and erase it.
+            Err(err) if path != LogoutPath::PATH => {
+                tracing::error!(error = %err, "stored data is unreadable");
+                return common::unreadable_data(&session);
+            }
+            Err(_) => None,
+        },
+        None if !SESSION_PATHS.contains(&path) => {
+            return Redirect::to(SelectElectionPath::PATH).into_response();
         }
-        // What is stored cannot be read (another key, or events of another
-        // version): all that is left to do is erase it.
-        Err(err) if request.uri().path() != LogoutPath::PATH => {
-            tracing::error!(error = %err, "stored data is unreadable");
-            return Redirect::to(LogoutPath::PATH).into_response();
-        }
-        Err(_) => {}
+        None => None,
+    };
+    if let Some(store) = store {
+        let store = PgStore::own(store).with_limits(state.config.rate_limits);
+        request.extensions_mut().insert(store);
     }
     request.extensions_mut().insert(session);
 
     let response = next.run(request).await;
-    local.keep_language().await;
+    local.keep_choices().await;
     response
 }
 
 impl Local {
-    /// The language switch writes to the session store: keep its choice for
-    /// the next request, and in the journal for the next start.
-    async fn keep_language(&self) {
+    /// The language and election pages write to the session store: keep their
+    /// choices for the next request, and in the journal for the next start.
+    async fn keep_choices(&self) {
         let Ok(Some(session)) = self.state.sessions.get(Session::BROWSER_TOKEN).await else {
             return;
         };
-        let changed = std::mem::replace(&mut *self.locale.lock(), session.locale) != session.locale;
-        if changed
-            && let Err(err) = self
-                .journal
-                .put(LOCALE_KEY.to_string(), &session.locale.to_string())
-        {
-            tracing::error!(error = %err, "failed to record the chosen language");
+        let chosen = (session.locale, session.user.election());
+        let kept = std::mem::replace(&mut *self.choices.lock(), chosen);
+        let changed = [
+            (
+                LOCALE_KEY,
+                (kept.0 != chosen.0).then(|| chosen.0.to_string()),
+            ),
+            (
+                ELECTION_KEY,
+                chosen
+                    .1
+                    .filter(|_| kept.1 != chosen.1)
+                    .map(|e| e.stable_id()),
+            ),
+        ];
+        for (key, value) in changed {
+            if let Some(value) = value
+                && let Err(err) = self.journal.put(key.to_string(), &value)
+            {
+                tracing::error!(error = %err, key, "failed to record a choice");
+            }
         }
     }
 }
@@ -235,15 +260,13 @@ impl Local {
 mod tests {
     use super::*;
 
-    /// Texts of the erase page, by interface language.
-    const DUTCH_ERASE: &str = "Gegevens wissen";
     const DUTCH: &str = ">Afmelden<";
     const ENGLISH: &str = ">Sign out<";
 
     const SECRET: &str = "browser-test-secret-of-32-characters";
 
     fn start(records: Vec<Record>) -> BrowserApp {
-        BrowserApp::start(SECRET, "EK27", records).expect("browser app")
+        BrowserApp::start(SECRET, records).expect("browser app")
     }
 
     async fn get(app: &BrowserApp, path: &str) -> (u16, String, Vec<Record>) {
@@ -256,15 +279,18 @@ mod tests {
         path: &str,
         form: &str,
     ) -> (u16, String, Vec<Record>) {
+        let reply = reply(app, method, path, form).await;
+        let body = String::from_utf8_lossy(&reply.body).into_owned();
+        (reply.status, body, reply.records)
+    }
+
+    async fn reply(app: &BrowserApp, method: &str, path: &str, form: &str) -> Reply {
         let content_type = (
             "content-type".to_string(),
             "application/x-www-form-urlencoded".to_string(),
         );
-        let reply = app
-            .handle(method, path, [content_type], form.as_bytes().to_vec())
-            .await;
-        let body = String::from_utf8_lossy(&reply.body).into_owned();
-        (reply.status, body, reply.records)
+        app.handle(method, path, [content_type], form.as_bytes().to_vec())
+            .await
     }
 
     /// The CSRF token as the pages render it.
@@ -274,22 +300,14 @@ mod tests {
         &page[start..start + page[start..].find('"').expect("closing quote")]
     }
 
-    #[tokio::test]
-    async fn serves_the_index_without_a_login() {
-        let (status, page, _) = get(&start(Vec::new()), "/").await;
-
-        assert_eq!(status, 200);
-        assert!(page.contains(DUTCH), "{page}");
-    }
-
-    /// Switch the language and write one event (closing the download
-    /// warning); returns the CSRF token and the records all of that wrote.
-    async fn use_app(app: &BrowserApp) -> (String, Vec<Record>) {
-        let (_, page, mut records) = get(app, "/").await;
+    /// Post each `(path, fields)` form; returns the CSRF token and the
+    /// records all of that wrote.
+    async fn post_all(app: &BrowserApp, forms: &[(&str, &str)]) -> (String, Vec<Record>) {
+        let (_, page, mut records) = get(app, "/select-election").await;
         let token = csrf_token(&page).to_string();
 
-        for (path, field) in [("/language", "lang=en&"), ("/hide-download-warning", "")] {
-            let form = format!("{field}csrf_token={token}");
+        for (path, fields) in forms {
+            let form = format!("{fields}csrf_token={token}");
             let (status, _, written) = send(app, "POST", path, &form).await;
             assert_eq!(status, 303, "{path}");
             assert!(!written.is_empty(), "{path}");
@@ -299,14 +317,36 @@ mod tests {
         (token, records)
     }
 
+    /// Choose an election, switch the language and write one event (closing
+    /// the download warning).
+    async fn use_app(app: &BrowserApp) -> (String, Vec<Record>) {
+        let forms = [
+            ("/select-election", "election=EK27&"),
+            ("/language", "lang=en&"),
+            ("/hide-download-warning", ""),
+        ];
+        post_all(app, &forms).await
+    }
+
+    #[tokio::test]
+    async fn asks_for_the_election_first() {
+        let app = start(Vec::new());
+        assert_eq!(get(&app, "/").await.0, 303);
+        let (status, page, _) = get(&app, "/select-election").await;
+        assert_eq!(status, 200);
+        assert!(page.contains(DUTCH), "{page}");
+
+        post_all(&app, &[("/select-election", "election=EK27&")]).await;
+
+        assert_eq!(get(&app, "/").await.0, 200);
+    }
+
     /// What a request wrote comes back as records, and a restart that is
     /// handed those records continues where it left off: with its event, the
-    /// language chosen, and the CSRF token old pages still carry.
+    /// election and language chosen, and the CSRF token old pages still carry.
     #[tokio::test]
     async fn a_restart_restores_what_the_records_hold() {
-        let app = start(Vec::new());
-        assert_eq!(get(&app, "/audit-log/1").await.0, 404);
-        let (token, records) = use_app(&app).await;
+        let (token, records) = use_app(&start(Vec::new())).await;
 
         let restarted = start(records);
         let (status, page, _) = get(&restarted, "/audit-log/1").await;
@@ -316,6 +356,24 @@ mod tests {
         assert_eq!(csrf_token(&page), token);
     }
 
+    /// An election that was not opened since the restart is still listed as
+    /// one to continue with.
+    #[tokio::test]
+    async fn a_restart_lists_the_elections_with_data() {
+        let forms = [
+            ("/select-election", "election=EK27&"),
+            ("/hide-download-warning", ""),
+            ("/switch-election", "election=PS27&domain_province=prov1&"),
+            ("/hide-download-warning", ""),
+        ];
+        let (_, records) = post_all(&start(Vec::new()), &forms).await;
+
+        let (status, page, _) = get(&start(records), "/switch-election").await;
+
+        assert_eq!(status, 200);
+        assert_eq!(page.matches(r#"<tr class=""#).count(), 2, "{page}");
+    }
+
     #[tokio::test]
     async fn refuses_a_post_without_the_csrf_token() {
         let app = start(Vec::new());
@@ -323,53 +381,60 @@ mod tests {
         let (status, _, records) = send(&app, "POST", "/language", "lang=en").await;
 
         assert_eq!(status, 400);
-        assert!(records.is_empty());
-        let (_, page, _) = get(&app, "/").await;
+        // The first reply carries the check record, whatever the request was.
+        assert!(records.iter().all(|(key, _)| key == CHECK_KEY));
+        let (_, page, _) = get(&app, "/select-election").await;
         assert!(page.contains(DUTCH));
     }
 
-    /// Erasing asks first, and the confirmed (CSRF-checked) post tells the
-    /// embedder to wipe its storage.
-    #[tokio::test]
-    async fn erasing_the_data_asks_first() {
-        let app = start(Vec::new());
-        let (status, page, _) = get(&app, "/logout").await;
-        assert_eq!(status, 200);
-        assert!(page.contains(DUTCH_ERASE), "{page}");
-
-        let form = format!("csrf_token={}", csrf_token(&page));
-        let content_type = (
-            "content-type".to_string(),
-            "application/x-www-form-urlencoded".to_string(),
-        );
-        let reply = app
-            .handle("POST", "/logout", [content_type], form.into_bytes())
-            .await;
-
-        assert_eq!(reply.status, 303);
-        assert!(
-            reply
+    fn drops_the_key(reply: &Reply) -> bool {
+        reply.status == 303
+            && reply
                 .headers
                 .iter()
                 .any(|(name, _)| name == "clear-site-data")
-        );
+    }
+
+    /// The CSRF-checked logout tells the embedder to forget the key.
+    #[tokio::test]
+    async fn logging_out_drops_the_key() {
+        let app = start(Vec::new());
+        let (_, page, _) = get(&app, "/select-election").await;
+
+        let form = format!("csrf_token={}", csrf_token(&page));
+        assert!(drops_the_key(&reply(&app, "POST", "/logout", &form).await));
 
         let (status, _, _) = send(&app, "POST", "/logout", "").await;
         assert_eq!(status, 400);
     }
 
-    /// Records of another secret cannot be read: every page then leads to
-    /// the one that erases them.
     #[tokio::test]
-    async fn unreadable_records_lead_to_the_erase_page() {
+    async fn another_secret_is_refused() {
         let (_, records) = use_app(&start(Vec::new())).await;
 
         let other = "another-browser-secret-of-32-chars!";
-        let app = BrowserApp::start(other, "EK27", records).expect("browser app");
 
-        assert_eq!(get(&app, "/").await.0, 303);
-        let (status, page, _) = get(&app, "/logout").await;
+        assert!(BrowserApp::start(other, records).is_err());
+    }
+
+    /// Events that cannot be read (here: moved to another key) leave one
+    /// page, from which the user can only log out.
+    #[tokio::test]
+    async fn unreadable_events_leave_only_the_logout() {
+        let (token, mut records) = use_app(&start(Vec::new())).await;
+        let check = records[0].1.clone();
+        for (key, value) in &mut records {
+            if key.starts_with("event/") {
+                value.clone_from(&check);
+            }
+        }
+
+        let app = start(records);
+        let (status, page, _) = get(&app, "/").await;
+
         assert_eq!(status, 200);
-        assert!(page.contains(DUTCH_ERASE), "{page}");
+        assert!(page.contains("Data cannot be read"), "{page}");
+        let form = format!("csrf_token={token}");
+        assert!(drops_the_key(&reply(&app, "POST", "/logout", &form).await));
     }
 }

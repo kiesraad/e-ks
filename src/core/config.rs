@@ -569,9 +569,8 @@ impl Config {
     }
 
     /// Configuration of the browser build (see [`crate::browser`]): nothing
-    /// to listen on or connect to, one fixed `election` (as in
-    /// `DEFAULT_ELECTION`), and `secret` for every key.
-    pub(crate) fn for_browser(secret: &SecretString, election: &str) -> Result<Self, AppError> {
+    /// to listen on or connect to, and `secret` for every key.
+    pub(crate) fn for_browser(secret: &SecretString) -> Result<Self, AppError> {
         let secret = secret.expose_secret();
         let vars = [
             ("STORAGE_URL", "memory://browser"),
@@ -579,7 +578,6 @@ impl Config {
             ("MASTER_ENCRYPTION_KEY", secret),
             ("BRP_URL", "http://brp.invalid"),
             ("DISABLE_AUTH_SERVICE", "true"),
-            ("DEFAULT_ELECTION", election),
         ]
         .into_iter()
         .map(|(name, value)| (name.to_string(), value.to_string()))

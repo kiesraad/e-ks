@@ -4,11 +4,66 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kandidaatstelling</title>
+    <link rel="icon" href="/static/favicon.svg" />
+    <link rel="stylesheet" href="/static/index.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      #new-key {
+        font-family: var(--font-number);
+        font-size: 1.25rem;
+        font-weight: bold;
+        white-space: nowrap;
+      }
+    </style>
     <script src="/key.js"></script>
     <script src="/boot.js" defer></script>
   </head>
   <body>
-    <p id="status">Bezig met laden…</p>
-    <noscript>Voor deze toepassing is JavaScript nodig.</noscript>
+    <header>
+      <nav aria-hidden="true"></nav>
+      <div class="header-content">
+        <h1>Kiesraad - Kandidaatstelling</h1>
+      </div>
+    </header>
+    <main>
+      <div class="container auth-container">
+        <p id="status" role="status">Bezig met laden…</p>
+        <noscript>Voor deze toepassing is JavaScript nodig.</noscript>
+
+        <!-- First visit, or starting over: a new key. Texts are in boot.js. -->
+        <form id="fresh" class="form" hidden>
+          <h2 data-text="freshTitle"></h2>
+          <p data-text="freshIntro"></p>
+          <p data-text="freshKeep"></p>
+          <p><output id="new-key"></output></p>
+          <p><button type="button" id="copy" class="button secondary" data-text="copy"></button></p>
+          <div id="erases" class="alert alert-warning" data-text="erases" hidden></div>
+          <p class="checkbox">
+            <input type="checkbox" id="saved" required />
+            <label for="saved" data-text="saved"></label>
+          </p>
+          <p>
+            <button type="submit" id="start" class="button" data-text="start"></button>
+            <button type="button" id="back" class="button secondary" data-text="back" hidden></button>
+          </p>
+        </form>
+
+        <!-- Data is stored, and no tab has its key. -->
+        <form id="locked" class="form" hidden>
+          <h2 data-text="lockedTitle"></h2>
+          <p data-text="lockedIntro"></p>
+          <div id="wrong" class="alert alert-error" role="alert" data-text="wrong" hidden></div>
+          <p class="form-field form-field-lg">
+            <label for="key" data-text="key"></label>
+            <input type="text" id="key" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+          </p>
+          <p><button type="submit" id="unlock" class="button" data-text="unlock"></button></p>
+          <p data-text="lost"></p>
+          <p><button type="button" id="erase" class="button secondary" data-text="erase"></button></p>
+        </form>
+      </div>
+    </main>
   </body>
 </html>

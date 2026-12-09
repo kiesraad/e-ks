@@ -1,6 +1,3 @@
-erase:
-  cancel: Back
-  message: Your data is stored in this browser only. Erasing it cannot be undone. First download the documents you want to keep.
-  nav: Erase data
-  submit: Erase data
-  title: Erase data
+unreadable:
+  message: The data stored in this browser cannot be read, for example because it was made with another version of the application. Sign out, then choose to erase all data to start over.
+  title: Data cannot be read

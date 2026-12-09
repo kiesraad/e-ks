@@ -24,6 +24,18 @@ type Fixtures = {
   csbOnlyImport: CsbLogin;
 };
 
+// The browser build (see web/README.md) shows a new key on its first page:
+// note it, start, and choose the first election. Returns the key.
+export async function startWithNewKey(page: Page): Promise<string> {
+  await page.locator("#fresh").waitFor();
+  const key = await page.locator("#new-key").innerText();
+  await page.locator("#saved").check();
+  await page.locator("#start").click();
+  await new SelectElectionPage(page).buttonContinue.click();
+  await page.locator("form.language-switch").waitFor();
+  return key;
+}
+
 export const test = base.extend<Fixtures>({
   // The overlay slides in over 240ms. A click that lands while it is still
   // moving is lost: mousedown focuses the button, mouseup misses it, so no
@@ -41,10 +53,10 @@ export const test = base.extend<Fixtures>({
 
   noExistingData: async ({ page }, use) => {
     if (process.env.EKS_BROWSER_BUILD) {
-      // The browser build (see web/README.md) has no login: its first page
-      // installs the service worker, then reloads into the empty application.
+      // The browser build has no login: its first page installs the service
+      // worker and leads into the empty application.
       await page.goto("/");
-      await page.locator("form.language-switch").waitFor();
+      await startWithNewKey(page);
     } else {
       await page.goto("/dev/login?fixtures=false");
     }
