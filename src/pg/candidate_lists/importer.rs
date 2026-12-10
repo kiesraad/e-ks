@@ -6,7 +6,7 @@ use crate::{
     AppError, Locale, PgEvent, PgStore,
     candidate_lists::{CSV_HEADERS, CandidateRecord, CandidateRecordCsv},
     core::{Csv, CsvError},
-    form::FieldErrors,
+    form::{FieldErrors, ValidationError},
     structs::{
         candidate_lists::CandidateList,
         persons::{IdentityMatch, Person, PersonId},
@@ -220,7 +220,10 @@ fn collect_persons(
     for (index, record) in records.into_iter().enumerate() {
         let candidate_number = index + 1;
         match validate_record(record, candidate_number, locale) {
-            Ok(person) => upsert_person(person, &mut prepared_people, &existing_persons),
+            Ok(person) if is_prepared(&person, &prepared_people) => {
+                errors.extend(duplicate_messages(&person, candidate_number, locale));
+            }
+            Ok(person) => prepared_people.push(prepare_person(person, &existing_persons)),
             Err(ImportCandidateListError::Messages(messages)) => errors.extend(messages),
             Err(error) => return Err(error),
         }
@@ -259,31 +262,20 @@ fn refresh_bag_checks(mut person: Person) -> Person {
     person
 }
 
-fn upsert_person(
-    person: Person,
-    prepared_people: &mut Vec<PreparedPerson>,
-    existing_persons: &[Person],
-) {
-    match find_prepared_person(&person, prepared_people) {
-        Some(prepared) => update_prepared_person(prepared, person),
-        None => prepared_people.push(prepare_person(person, existing_persons)),
-    }
-}
-
-fn find_prepared_person<'a>(
-    person: &Person,
-    prepared_people: &'a mut [PreparedPerson],
-) -> Option<&'a mut PreparedPerson> {
+fn is_prepared(person: &Person, prepared_people: &[PreparedPerson]) -> bool {
     prepared_people
-        .iter_mut()
-        .find(|prepared| same_import_identity(person, &prepared.person))
+        .iter()
+        .any(|prepared| same_import_identity(person, &prepared.person))
 }
 
-fn update_prepared_person(prepared: &mut PreparedPerson, person: Person) {
-    prepared.person = Person {
-        id: prepared.person.id,
-        ..person
+/// Same errors as the person form gives for a duplicate.
+fn duplicate_messages(person: &Person, candidate_number: usize, locale: Locale) -> Vec<String> {
+    let error = if person.personal_data.bsn().is_some() {
+        ("bsn".to_string(), ValidationError::BsnAlreadyExists)
+    } else {
+        ("achternaam".to_string(), ValidationError::NameAlreadyExists)
     };
+    field_error_messages(candidate_number, vec![error], locale)
 }
 
 fn same_import_identity(person: &Person, existing_person: &Person) -> bool {
@@ -560,14 +552,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn merges_no_bsn_duplicates_by_name_and_date_of_birth() -> Result<(), AppError> {
+    async fn rejects_no_bsn_duplicates_by_name_and_date_of_birth() -> Result<(), AppError> {
         let store = PgStore::new_for_test();
-        let list_id = CandidateListId::new();
-        let mut list = sample_candidate_list(list_id);
+        let mut list = sample_candidate_list(CandidateListId::new());
 
         list.create(&store).await?;
 
-        import_candidate_list_csv(
+        let result = import_candidate_list_csv(
             &mut list,
             &store,
             Bytes::from(duplicate_no_bsn_csv()),
@@ -575,44 +566,32 @@ mod tests {
             "test.csv".to_string(),
             0,
         )
-        .await
-        .expect("duplicate rows should merge");
+        .await;
 
-        let data = store.snapshot();
-        let candidate_id = data.get_candidate_list(list_id)?.candidates[0];
-
-        assert_eq!(store.snapshot().get_person_count(), 1);
-        assert_eq!(
-            store
-                .snapshot()
-                .get_candidate_list(list_id)?
-                .candidates
-                .len(),
-            1
-        );
-        assert_eq!(
-            store
-                .snapshot()
-                .get_person(candidate_id)?
-                .name
-                .first_name
-                .as_deref()
-                .map(ToString::to_string),
-            Some("Hendrik".to_string())
-        );
+        match result {
+            Err(ImportCandidateListError::Messages(messages)) => {
+                assert_eq!(messages.len(), 1);
+                assert!(messages[0].contains("line 3"));
+                assert!(
+                    messages[0]
+                        .contains("A person with this name and date of birth already exists.")
+                );
+            }
+            other => panic!("expected a duplicate error, got {other:?}"),
+        }
+        assert_eq!(store.snapshot().get_person_count(), 0);
 
         Ok(())
     }
 
     #[tokio::test]
-    async fn merges_duplicates_by_bsn() -> Result<(), AppError> {
+    async fn rejects_duplicates_by_bsn() -> Result<(), AppError> {
         let store = PgStore::new_for_test();
-        let list_id = CandidateListId::new();
-        let mut list = sample_candidate_list(list_id);
+        let mut list = sample_candidate_list(CandidateListId::new());
 
         list.create(&store).await?;
 
-        import_candidate_list_csv(
+        let result = import_candidate_list_csv(
             &mut list,
             &store,
             Bytes::from(duplicate_bsn_csv()),
@@ -620,31 +599,17 @@ mod tests {
             "test.csv".to_string(),
             0,
         )
-        .await
-        .expect("duplicate rows should merge");
+        .await;
 
-        let data = store.snapshot();
-        let candidate_id = data.get_candidate_list(list_id)?.candidates[0];
-
-        assert_eq!(store.snapshot().get_person_count(), 1);
-        assert_eq!(
-            store
-                .snapshot()
-                .get_candidate_list(list_id)?
-                .candidates
-                .len(),
-            1
-        );
-        assert_eq!(
-            store
-                .snapshot()
-                .get_person(candidate_id)?
-                .name
-                .first_name
-                .as_deref()
-                .map(ToString::to_string),
-            Some("Hendrik".to_string())
-        );
+        match result {
+            Err(ImportCandidateListError::Messages(messages)) => {
+                assert_eq!(messages.len(), 1);
+                assert!(messages[0].contains("line 3"));
+                assert!(messages[0].contains("This BSN is already in use."));
+            }
+            other => panic!("expected a duplicate error, got {other:?}"),
+        }
+        assert_eq!(store.snapshot().get_person_count(), 0);
 
         Ok(())
     }
