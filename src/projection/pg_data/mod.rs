@@ -14,10 +14,10 @@ use crate::{
     store::{StoreData, StoreEvent},
     structs::{
         candidate_lists::{CandidateList, CandidateListId},
-        common::UtcDateTime,
+        common::{Address, DutchAddress, UtcDateTime},
         list_submitters::ListSubmitter,
         name_authorisations::{NameAuthorisation, NameAuthorisationId},
-        persons::{Person, PersonId},
+        persons::{Person, PersonId, Representative},
         political_groups::PoliticalGroup,
     },
 };
@@ -33,6 +33,73 @@ pub struct PgStoreData {
     pub(super) substitute_submitters: Vec<ListSubmitter>,
     pub(super) events: Vec<StoreEvent<PgEvent>>,
 }
+
+/// The same data, whatever events led to it.
+impl PartialEq for PgStoreData {
+    fn eq(&self, other: &Self) -> bool {
+        self.compared() == other.compared()
+    }
+}
+
+impl PgStoreData {
+    /// What makes two projections the same data: everything but the events,
+    /// when a person changed and whether the BAG knows an address. Saving an
+    /// address looks it up again, also when nothing was changed.
+    fn compared(&self) -> impl PartialEq {
+        let Self {
+            political_group,
+            persons,
+            candidate_lists,
+            name_authorisations,
+            list_submitter,
+            substitute_submitters,
+            events: _,
+        } = self;
+        let unchecked = |address: DutchAddress| DutchAddress {
+            known_in_bag: None,
+            ..address
+        };
+        let person = |person: &Person| {
+            let Person {
+                id,
+                name,
+                personal_data,
+                address,
+                representative,
+                updated_at: _,
+            } = person.clone();
+            let representative = representative.map(|representative| Representative {
+                address: unchecked(representative.address),
+                name: representative.name,
+            });
+            (id, name, personal_data, unchecked(address), representative)
+        };
+        let submitter = |submitter: &ListSubmitter| {
+            let mut submitter = submitter.clone();
+            if let Address::Dutch(address) = submitter.address {
+                submitter.address = Address::Dutch(unchecked(address));
+            }
+            submitter
+        };
+
+        (
+            political_group,
+            persons
+                .iter()
+                .map(|(id, p)| (id, person(p)))
+                .collect::<HashMap<_, _>>(),
+            candidate_lists,
+            name_authorisations,
+            submitter(list_submitter),
+            substitute_submitters
+                .iter()
+                .map(submitter)
+                .collect::<Vec<_>>(),
+        )
+    }
+}
+
+impl Eq for PgStoreData {}
 
 impl StoreData for PgStoreData {
     type Event = PgEvent;
@@ -395,6 +462,30 @@ mod tests {
     /// A `PgStoreData` containing a single sample person.
     fn data_with_person(person_id: PersonId) -> PgStoreData {
         PgStoreData::from_events([PgEvent::CreatePerson(Box::new(sample_person(person_id)))])
+    }
+
+    #[test]
+    fn equality_ignores_timestamps_and_bag_lookups() {
+        let person_id = PersonId::new();
+        let data = data_with_person(person_id);
+        let mut same = data.clone();
+        let person = same.persons.get_mut(&person_id).unwrap();
+        person.updated_at = UtcDateTime::from(Timestamp::now() + SignedDuration::from_secs(60));
+        person.address.known_in_bag = Some(person.address.known_in_bag != Some(true));
+
+        assert_ne!(data.persons, same.persons);
+        assert_eq!(data, same);
+    }
+
+    #[test]
+    fn equality_sees_a_changed_value() {
+        let person_id = PersonId::new();
+        let data = data_with_person(person_id);
+        let mut changed = data.clone();
+        let person = changed.persons.get_mut(&person_id).unwrap();
+        person.name.last_name = "Pietersen".parse().unwrap();
+
+        assert_ne!(data, changed);
     }
 
     fn sample_address() -> DutchAddress {
