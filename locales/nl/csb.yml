@@ -100,6 +100,7 @@ finalise:
   no_lists: Er zijn geen lijsten om te nummeren.
   objections_note: Heeft iemand tijdens de zitting bezwaar gemaakt? Voeg het hieronder toe.
   objections_title: Bezwaar invoeren
+  order_error: "Een politieke groepering die bij de laatstgehouden verkiezing een of meer zetels heeft behaald, staat onder een groepering zonder zetels. Groeperingen met zetels moeten vooraan staan."
   order_note: "Politieke groeperingen die bij de laatstgehouden verkiezing een of meer zetels hebben behaald, staan vooraan op volgorde van het aantal stemmen. Versleep de lijsten in de volgorde die tijdens de zitting is vastgesteld."
   order_title: Partij volgorde
   position: Positie

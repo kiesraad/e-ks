@@ -42,6 +42,8 @@
         <p class="font-italic">{{ "csb.finalise.no_lists"|trans }}</p>
       {% else %}
         {% include "pg/common/components/reorder_error.html" %}
+        <div class="alert alert-error sortable-order-error{% if !numbering.has_seated_group_below_lot() %} hidden{% endif %}"
+             role="alert">{{ "csb.finalise.order_error"|trans }}</div>
         <table class="sortable list-order-table"
                id="list-order-table"
                data-sortable-update-url="{{ CsbListOrderPath }}">
@@ -58,7 +60,8 @@
           </thead>
           <tbody>
             {% for group in numbering.groups %}
-              <tr data-id="{{ group.stream_id }}">
+              <tr data-id="{{ group.stream_id }}"
+                  {% if group.numbered_on_votes %}data-sortable-leading{% endif %}>
                 <td class="drag-handle"></td>
                 <td>
                   <span class="badge position-badge">{{ loop.index }}</span>
