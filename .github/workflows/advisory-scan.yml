@@ -25,7 +25,7 @@ jobs:
 
       - id: deny
         continue-on-error: true
-        uses: EmbarkStudios/cargo-deny-action@81891abc19297b21343b15ef67dc61e4aea74fda
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
         with:
           arguments: --workspace --all-features --locked
           command: check advisories
