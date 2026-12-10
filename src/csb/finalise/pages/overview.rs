@@ -154,7 +154,7 @@ mod tests {
         .await;
 
         assert!(body.contains(r#"data-sortable-update-url="/csb/finalise/order""#));
-        assert!(body.contains(r#"data-sortable-update-key="stream_ids""#));
+        assert!(body.contains(r#"<dialog class="modal reorder-error""#));
         assert!(body.contains(&format!(r#"data-id="{stream_id}""#)));
         assert!(contains_word(&body, "1000"));
         assert!(!contains_word(&body, "42424"));
