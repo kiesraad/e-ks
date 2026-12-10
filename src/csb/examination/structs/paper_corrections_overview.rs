@@ -474,9 +474,8 @@ mod tests {
         add_list(&store, &[ElectoralDistrict::Utrecht], &[person.id]);
         let mut corrected = person.clone();
         corrected.name.initials = Some("A.B.".parse().unwrap());
-        for person in [corrected, person] {
-            paper_correct(&store, PgEvent::UpdatePerson(Box::new(person))).await;
-        }
+        paper_correct(&store, PgEvent::UpdatePerson(Box::new(corrected))).await;
+        paper_correct(&store, PgEvent::UpdatePerson(Box::new(person))).await;
 
         assert!(overview(&store).is_empty());
     }
@@ -496,6 +495,27 @@ mod tests {
             )
             .await;
         }
+
+        assert!(overview(&store).is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_address_saved_unchanged_is_no_correction() {
+        let store = imported_store();
+        let person = sample_person(PersonId::new());
+        store.add_person(person.clone());
+        add_list(&store, &[ElectoralDistrict::Utrecht], &[person.id]);
+        // Saving looks the address up in the BAG again.
+        let mut address = person.address.clone();
+        address.known_in_bag = Some(address.known_in_bag != Some(true));
+        paper_correct(
+            &store,
+            PgEvent::UpdatePersonAddress {
+                person_id: person.id,
+                address: Box::new(address),
+            },
+        )
+        .await;
 
         assert!(overview(&store).is_empty());
     }
