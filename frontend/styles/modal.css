@@ -41,3 +41,16 @@
     }
   }
 }
+
+/* Opened by the sortable table when a new order could not be saved. */
+.reorder-error {
+  h3 {
+    margin-bottom: var(--space-6);
+  }
+
+  .reorder-error-actions {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+}

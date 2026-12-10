@@ -346,7 +346,7 @@ mod tests {
             |a| a.rp_id = "example.nl".to_string(),
             |a| {
                 a.signing_key =
-                    p256::ecdsa::SigningKey::from_bytes(&[0x43; 32].into()).expect("key")
+                    p384::ecdsa::SigningKey::from_bytes(&[0x43; 48].into()).expect("key")
             },
         ];
         for tamper in tampers {

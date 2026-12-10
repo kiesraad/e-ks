@@ -645,29 +645,54 @@ export class SortableTable {
 }
 
 // Helper function to send the new order to the server after a drag-and-drop
-// interaction, as a JSON object with the row ids under `key`.
-export function reorderList(updateUrl: string, key: string, ids: string[]) {
+// interaction, together with the order the page showed before the change as a JSON object.
+// Resolves to whether the order was saved
+export async function reorderList(
+  updateUrl: string,
+  previous: string[],
+  order: string[],
+): Promise<boolean> {
   // CSRF token from the layout's meta tag; the CSRF guard requires it.
   const csrfToken =
     document
       .querySelector('meta[name="csrf-token"]')
       ?.getAttribute("content") ?? "";
-  fetch(updateUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRF-Token": csrfToken,
-    },
-    body: JSON.stringify({ [key]: ids }),
-  })
-    .then((response) => {
-      if (!response.ok) {
-        console.error("Failed to update order", response.status);
-      }
-    })
-    .catch((error) => {
-      console.error("Failed to update order", error);
+  try {
+    const response = await fetch(updateUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({ previous, order }),
     });
+    if (response.status === 204) {
+      return true;
+    }
+    console.error("Failed to update order", response.status);
+  } catch (error) {
+    console.error("Failed to update order", error);
+  }
+  return false;
+}
+
+// Open the server-rendered dialog asking the user to refresh the page.
+export function showReorderError() {
+  const dialog: HTMLDialogElement | null = document.querySelector(
+    "dialog.reorder-error",
+  );
+  if (!dialog) {
+    return;
+  }
+
+  dialog
+    .querySelector("button.reorder-error-refresh")
+    ?.addEventListener("click", () => globalThis.location.reload(), {
+      once: true,
+    });
+  if (!dialog.open) {
+    dialog.showModal();
+  }
 }
 
 // Public setup function to initialize sortable tables on the page.
@@ -681,15 +706,34 @@ export default function setupSortable() {
   }
 
   const updateUrl = table.dataset.sortableUpdateUrl;
-  const updateKey = table.dataset.sortableUpdateKey ?? "person_ids";
   const sortable = new SortableTable(tbody);
 
   sortable.attachHandleEvents();
   sortable.attachGlobalEvents();
 
   if (updateUrl) {
+    // The last order the server has stored, as far as this page knows.
+    let confirmedOrder = Array.from(
+      tbody.querySelectorAll<HTMLTableRowElement>("tr"),
+      (row) => row.dataset.id ?? "",
+    );
+    // Requests are sent one at a time, so each starts from the order the
+    // previous one stored.
+    let pending = Promise.resolve();
+    let failed = false;
+
     sortable.setOnChange((order: string[]) => {
-      reorderList(updateUrl, updateKey, order);
+      pending = pending.then(async () => {
+        if (failed) {
+          return;
+        }
+        if (await reorderList(updateUrl, confirmedOrder, order)) {
+          confirmedOrder = order;
+        } else {
+          failed = true;
+          showReorderError();
+        }
+      });
     });
   }
 

@@ -8,7 +8,7 @@
 use std::fmt::Display;
 
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-use p256::{ecdsa::VerifyingKey, pkcs8::DecodePublicKey};
+use p384::{ecdsa::VerifyingKey, pkcs8::DecodePublicKey};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use sha2::{Digest, Sha256};
 use url::{Origin, Url};
@@ -66,7 +66,7 @@ pub struct CsbWebauthnConfig {
 pub struct CsbWebauthnUser {
     pub username: CsbUsername,
     pub credential_id: CredentialId,
-    /// The ES256 (P-256) public key of that credential.
+    /// The ES384 (P-384) public key of that credential.
     pub public_key: VerifyingKey,
 }
 
@@ -159,7 +159,7 @@ fn parse_user(entry: &str) -> Result<CsbWebauthnUser, String> {
         .decode(public_key)
         .map_err(|_| format!("public key of {username} is not unpadded base64url"))?;
     let public_key = VerifyingKey::from_public_key_der(&public_key)
-        .map_err(|_| format!("public key of {username} is not a P-256 public key"))?;
+        .map_err(|_| format!("public key of {username} is not a P-384 public key"))?;
     Ok(CsbWebauthnUser {
         username: username.parse()?,
         credential_id: CredentialId(credential_id),
@@ -170,7 +170,7 @@ fn parse_user(entry: &str) -> Result<CsbWebauthnUser, String> {
 #[cfg(test)]
 pub(crate) mod test_support {
     use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-    use p256::{ecdsa::SigningKey, pkcs8::EncodePublicKey};
+    use p384::{ecdsa::SigningKey, pkcs8::EncodePublicKey};
 
     use super::CredentialId;
 
@@ -178,7 +178,7 @@ pub(crate) mod test_support {
 
     /// Private key of the test security key, so tests can sign assertions.
     pub(crate) fn test_signing_key() -> SigningKey {
-        SigningKey::from_bytes(&[0x42; 32].into()).expect("valid scalar")
+        SigningKey::from_bytes(&[0x42; 48].into()).expect("valid scalar")
     }
 
     pub(crate) fn test_credential_id() -> CredentialId {
@@ -274,6 +274,10 @@ mod tests {
             format!("alice:not*base64:{key}"),
             format!("alice::{key}"),
             format!("alice:{id}:{}", BASE64_URL_SAFE_NO_PAD.encode("not a key")),
+            // An ES256 (P-256) key: only ES384 is supported.
+            format!(
+                "alice:{id}:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOHDLJgSc8HFXFBl9XTB_SKJwHDjzNAJaeen9KDNMH2o8vsI9Vl8_eQ1G0TqpRRDvZwPdHrcDb_WBtFcuI_Mlxg"
+            ),
             // Standard base64 (padded, with + and /) is not accepted.
             format!("alice:{id}:{}", BASE64_STANDARD.encode([0xfb, 0xff])),
             format!("alice:{id}=:{key}"),

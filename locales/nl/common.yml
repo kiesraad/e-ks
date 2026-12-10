@@ -62,6 +62,10 @@ rate_limit:
   substitute_submitters_message: "Dit account bevat al het maximum van {} vervangers voor het herstel van verzuimen. Verwijder vervangers die u niet meer nodig heeft voordat u nieuwe toevoegt."
   substitute_submitters_title: Maximum aantal vervangers bereikt
   title: Te veel verzoeken
+reorder_error:
+  failed_message: Uw wijziging van de volgorde kon niet worden opgeslagen. Ververs de pagina om de huidige volgorde te zien en probeer het opnieuw.
+  refresh: Pagina verversen
+  title: Volgorde niet opgeslagen
 request_error:
   conflict_message: "De gegevens zijn gewijzigd terwijl uw verzoek werd verwerkt, mogelijk in een ander tabblad. Ververs de pagina en probeer het opnieuw."
   conflict_title: Gegevens gewijzigd

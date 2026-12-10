@@ -152,7 +152,8 @@ window.setupSortable = ${setupSortable.toString()};
     expect(fetchCall?.input).toBe("/reorder");
     expect(fetchCall?.init?.method).toBe("POST");
     expect(JSON.parse(fetchCall?.init?.body || "")).toEqual({
-      person_ids: ["2", "1", "3"],
+      previous: ["1", "2", "3"],
+      order: ["2", "1", "3"],
     });
   });
 });
