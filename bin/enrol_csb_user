@@ -76,7 +76,8 @@ echo "Enter the key's PIN when prompted, then touch the key." >&2
 # PIN-only keys reject. A key with a PIN set asks for it anyway, and -V -v
 # refuses the credential unless the PIN was verified. No -r either: the
 # credential is deliberately non-discoverable, see docs/csb-enrolment.md.
-fido2-cred -M -i "$workdir/param" "$device" | fido2-cred -V -v -o "$workdir/cred"
+# es384 is the only algorithm the login verifies.
+fido2-cred -M -i "$workdir/param" "$device" es384 | fido2-cred -V -v -o "$workdir/cred" es384
 
 credential_id=$(head -n 1 "$workdir/cred" | to_base64url)
 public_key=$(sed '1d; /^-----/d' "$workdir/cred" | to_base64url)

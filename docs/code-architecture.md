@@ -686,7 +686,7 @@ development default either; enabling it for `bin/dev` takes:
 
 ```sh
 CSB_WEBAUTHN_ORIGIN=http://localhost:3000
-CSB_WEBAUTHN_USERS=alice:zGJB3Yi...:MFkwEwYH...
+CSB_WEBAUTHN_USERS=alice:zGJB3Yi...:MHYwEAYH...
 ```
 
 `bin/enrol_csb_user alice localhost` prints the `CSB_WEBAUTHN_USERS` entry

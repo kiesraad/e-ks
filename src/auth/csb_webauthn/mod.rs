@@ -159,7 +159,7 @@ pub(crate) fn sign_count_advanced(stored: u32, reported: u32) -> bool {
 #[cfg(test)]
 pub(crate) mod test_support {
     use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-    use p256::ecdsa::{Signature, SigningKey, signature::Signer};
+    use p384::ecdsa::{Signature, SigningKey, signature::Signer};
     use sha2::{Digest, Sha256};
 
     pub(crate) use crate::core::csb_webauthn_test_support::*;

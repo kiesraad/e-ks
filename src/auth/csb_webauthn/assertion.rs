@@ -1,7 +1,7 @@
 //! Verification of a WebAuthn assertion for the CSB login: the relying-party
 //! steps of §7.2 of the specification
 //! (<https://w3c.github.io/webauthn/#sctn-verifying-assertion>), for the one
-//! shape in use: ES256 keys, non-discoverable credentials, no extensions, no
+//! shape in use: ES384 keys, non-discoverable credentials, no extensions, no
 //! framing. Step numbers in the comments are those of that section. Only the
 //! data the authenticator signed is trusted; the rest of what the browser
 //! sends is checked for shape and otherwise ignored.
@@ -16,7 +16,7 @@
 use std::fmt::Display;
 
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
-use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+use p384::ecdsa::{Signature, VerifyingKey, signature::Verifier};
 use serde::{Deserialize, Deserializer};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
@@ -233,7 +233,8 @@ impl Assertion {
     }
 
     /// Steps 20 and 21: the signature is over
-    /// authenticatorData || SHA-256(clientDataJSON).
+    /// authenticatorData || SHA-256(clientDataJSON), hashed with SHA-384
+    /// for ES384.
     fn verify_signature(&self, public_key: &VerifyingKey) -> Result<(), AssertionError> {
         let mut signed = self.response.authenticator_data.clone();
         signed.extend_from_slice(&Sha256::digest(&self.response.client_data_json));
@@ -425,7 +426,7 @@ mod tests {
     fn rejects_a_signature_by_another_key() {
         let mut assertion = TestAssertion::new(&CHALLENGE);
         assertion.signing_key =
-            p256::ecdsa::SigningKey::from_bytes(&[0x43; 32].into()).expect("valid scalar");
+            p384::ecdsa::SigningKey::from_bytes(&[0x43; 48].into()).expect("valid scalar");
         assert_eq!(verify(&assertion), Err(AssertionError::SignatureInvalid));
     }
 
