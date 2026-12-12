@@ -1,0 +1,12 @@
+{
+  "eks": {
+    "name": "e-KS",
+    "external_id": "eks",
+    "token_endpoint_auth_method": "none",
+    "client_authentication_method": "private_key_jwt",
+    "redirect_uris": ["http://localhost:3000/oidc/callback"],
+    "response_types": ["code"],
+    "client_certificate_path": "client.crt",
+    "login_methods": ["digid_mock"]
+  }
+}

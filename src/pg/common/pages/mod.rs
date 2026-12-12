@@ -65,20 +65,13 @@ pub fn always_public_router<S: AppRequestState>() -> Router<S> {
 }
 
 /// Routes mounted outside the session middleware (no session required):
-/// - `/login`: GET shows the DigiD start page, POST starts SAML SSO. No CSRF
-///   token pre-session; the fetch-metadata layer blocks cross-site POSTs.
+/// - `/login`: GET shows the DigiD start page. The app mounts the selected
+///   provider on POST at the same path.
 /// - `/logged-out`: the post-logout confirmation (TVS T7, also the SLO
 ///   landing), reached once the session is gone.
-pub fn public_router<S>() -> Router<S>
-where
-    S: AppRequestState + AuthState,
-    AuthServiceState: FromRef<S>,
-{
+pub fn public_router<S: AppRequestState>() -> Router<S> {
     Router::new()
-        .route(
-            LoginStartPath::PATH,
-            get(auth::login_start).post(auth_service::handle_login::<S>),
-        )
+        .route(LoginStartPath::PATH, get(auth::login_start))
         .typed_get(auth::logged_out)
 }
 

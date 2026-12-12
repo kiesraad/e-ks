@@ -11,12 +11,12 @@ use crate::{CsbUser, CsbWebauthnConfig, ElectionConfig, Scope, StreamId};
 /// existing one across variants.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SessionUser {
-    /// A political group, logged in via SAML (DigiD/TVS) or the dev login.
+    /// A political group, logged in via MAX, direct TVS or dev login.
     PoliticalGroup {
         /// Stream derived from the login identity; fixed for the session.
         stream_id: StreamId,
         /// SAML `NameID` from the authenticating Assertion, needed for the
-        /// `LogoutRequest` (eID §7.7.1); a placeholder for dev logins.
+        /// `LogoutRequest` (eID §7.7.1); empty for MAX, a placeholder for dev logins.
         saml_name_id: String,
         /// Election picked at `/select-election`; `None` until then.
         election: Option<ElectionConfig>,

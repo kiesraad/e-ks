@@ -1,10 +1,11 @@
 //! Application state container and request extractors.
 //! Holds, among others: configuration, store, and CSRF tokens for handlers.
 
-use std::net::IpAddr;
+use std::{net::IpAddr, sync::Arc};
 
 use auth_service::{AuthServiceState, config::AuthConfig};
 use axum::extract::FromRef;
+use max_auth_service::MaxClient;
 use secrecy::ExposeSecret;
 
 use crate::{
@@ -13,6 +14,7 @@ use crate::{
     SessionStore, StreamId,
     app::middleware::csb_access::AlertThrottle,
     constants::CSB_ALERT_HOURS_REPEAT_INTERVAL,
+    core::AuthProvider,
     crypto::MasterKey,
     projection::CSB_MAIN_STREAM_ID,
     store::{Store, StoreRegistry},
@@ -38,15 +40,14 @@ pub struct AppState {
     pub csb_main_store_registry: StoreRegistry<CsbMainStoreData>,
     /// Active sessions for this application instance (backed by the configured storage).
     pub sessions: SessionStore,
-    /// Outstanding SAML AuthnRequest IDs for the `InResponseTo` replay check
-    /// (eID §9.7), backed by the configured storage so they survive restarts
-    /// and are shared across instances.
+    /// One-shot SAML, OIDC and WebAuthn requests shared across instances.
     pub pending_requests: PendingRequestStore,
     /// ACME challenge tokens, shared across instances.
     #[cfg(feature = "acme")]
     pub acme_store: crate::AcmeStore,
     pub id_deriver: IdDeriver,
     pub auth_service_state: AuthServiceState,
+    pub max_client: Option<Arc<MaxClient>>,
     pub db_health: DbHealth,
     pub brp_client: BrpClient,
     /// Keeps the `CSB_ALERT_HOURS` warning to one per committee user and peer
@@ -149,11 +150,18 @@ impl AppState {
             PendingRequestStore::from_storage_url(config.storage_url.expose_secret())?;
         let id_deriver = IdDeriver::new(&config.id_derivation_key);
 
-        let auth_service_state = match &config.auth {
-            Some(settings) => {
-                AuthServiceState::from_config(AuthConfig::new(settings.clone()).await?).await?
+        let (auth_service_state, max_client) = match &config.auth {
+            Some(AuthProvider::Tvs(settings)) => (
+                AuthServiceState::from_config(AuthConfig::new(settings.clone()).await?).await?,
+                None,
+            ),
+            Some(AuthProvider::Max(settings)) => {
+                let client = MaxClient::new(settings, cfg!(feature = "dev-features"))
+                    .await
+                    .map_err(|e| AppError::ConfigLoadError(e.to_string()))?;
+                (AuthServiceState::new_empty(), Some(Arc::new(client)))
             }
-            None => AuthServiceState::new_empty(),
+            None => (AuthServiceState::new_empty(), None),
         };
 
         let brp_client = BrpClient::new(&config.brp_client)?;
@@ -173,6 +181,7 @@ impl AppState {
             acme_store,
             id_deriver,
             auth_service_state,
+            max_client,
             db_health: DbHealth::default(),
             brp_client,
             csb_alert_throttle: AlertThrottle::new(CSB_ALERT_HOURS_REPEAT_INTERVAL),
@@ -287,6 +296,7 @@ impl AppState {
             acme_store,
             id_deriver,
             auth_service_state,
+            max_client: None,
             db_health: DbHealth::default(),
             brp_client,
             csb_alert_throttle: AlertThrottle::new(CSB_ALERT_HOURS_REPEAT_INTERVAL),

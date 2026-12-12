@@ -21,3 +21,35 @@ services:
       - ASPNETCORE_ENVIRONMENT=Release
       - ASPNETCORE_URLS=http://+:5010
     ports: ['127.0.0.1:5010:5010']
+
+  max:
+    profiles: [max]
+    build: ./development/max
+    networks: [max]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--cacert", "tls.crt", "https://127.0.0.1:8006/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    ports: ['127.0.0.1:8006:8006']
+    volumes:
+      - ./tmp/max/client.crt:/max/client.crt:ro
+      - ./tmp/max/tls.crt:/max/tls.crt:ro
+      - ./tmp/max/tls.key:/max/tls.key:ro
+    depends_on:
+      max-redis:
+        condition: service_healthy
+
+  max-redis:
+    profiles: [max]
+    networks: [max]
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
+
+networks:
+  max:

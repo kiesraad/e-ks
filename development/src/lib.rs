@@ -149,6 +149,9 @@ mod tests {
             "0.0.0.0:80->80/tcp, [::]:5010->8080/tcp"
         ));
         assert!(!publishes_dev_port("127.0.0.1:15432->5432/tcp"));
+        // The MAX launcher starts both of these before handing off to bin/dev.
+        assert!(!publishes_dev_port("127.0.0.1:8006->8006/tcp"));
+        assert!(!publishes_dev_port("6379/tcp"));
         assert!(!publishes_dev_port("5432/tcp"));
         assert!(!publishes_dev_port(""));
     }

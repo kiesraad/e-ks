@@ -6,7 +6,7 @@ use axum::{
     Extension, Router,
     http::{HeaderName, HeaderValue, header},
     middleware,
-    routing::get,
+    routing::{get, post},
 };
 use axum_extra::routing::TypedPath;
 use tower_http::{csrf::CsrfLayer, set_header::SetResponseHeaderLayer};
@@ -79,7 +79,7 @@ pub fn create_with(state: AppState, csb_routes: WithCsbRoutes) -> Router<AppStat
     #[cfg(not(feature = "dev-features"))]
     let router = app_router;
 
-    let router = router.merge(public_router(csb_routes));
+    let router = router.merge(public_router(csb_routes, &state));
 
     let router = router
         .layer(middleware::from_fn_with_state(
@@ -97,12 +97,13 @@ pub fn create_with(state: AppState, csb_routes: WithCsbRoutes) -> Router<AppStat
 
     let router = mount_static_assets(router).merge(common::always_public_router());
 
-    let router = router
-        .layer(csrf_layer())
-        .layer(middleware::from_fn_with_state(
-            state.clone(),
-            eks_key_middleware,
-        ));
+    let router =
+        router
+            .layer(csrf_layer(state.max_client.is_none()))
+            .layer(middleware::from_fn_with_state(
+                state.clone(),
+                eks_key_middleware,
+            ));
 
     // The CSB IP allow list sits outside the session middleware, so an
     // unlisted peer is refused rather than redirected to login. `Config` only
@@ -143,15 +144,34 @@ fn session_only_routes() -> Router<AppState> {
 /// middleware's token check. SAML single logout is exempt (cross-site IdP
 /// POSTs, signature-validated); the typed path is shared with the route
 /// registration in `auth_service::router`, so route and bypass cannot drift.
-fn csrf_layer() -> CsrfLayer {
-    CsrfLayer::new().with_insecure_bypass(|_, uri| uri.path() == SamlLogoutPath::PATH)
+fn csrf_layer(saml: bool) -> CsrfLayer {
+    CsrfLayer::new().with_insecure_bypass(move |_, uri| saml && uri.path() == SamlLogoutPath::PATH)
 }
 
 /// Routes mounted outside the session middleware (no session required): the
-/// SAML auth-service endpoints, the PG login and logged-out pages, and the
-/// CSB security-key login.
-fn public_router(csb_routes: WithCsbRoutes) -> Router<AppState> {
-    let router = auth_service::router().merge(common::public_router());
+/// selected provider, PG login and logged-out pages, and CSB security-key login.
+fn public_router(csb_routes: WithCsbRoutes, state: &AppState) -> Router<AppState> {
+    let login = common::LoginStartPath::PATH;
+    let router = if let Some(client) = &state.max_client {
+        // Browsers also check form-action on the redirect after POST /login.
+        // Allow only the validated MAX origin, only on the public auth pages.
+        let policy = CONTENT_SECURITY_POLICY.replace(
+            "form-action 'self'",
+            &format!("form-action 'self' {}", client.issuer()),
+        );
+        common::public_router()
+            .route(login, post(super::max::login))
+            .route(max_auth_service::CALLBACK, get(super::max::callback))
+            .layer(Extension(client.clone()))
+            .layer(SetResponseHeaderLayer::overriding(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_str(&policy).expect("validated MAX origin"),
+            ))
+    } else {
+        auth_service::router()
+            .merge(common::public_router())
+            .route(login, post(auth_service::handle_login::<AppState>))
+    };
 
     match csb_routes {
         WithCsbRoutes::Included => router.merge(csb::login::public_router()),
@@ -234,7 +254,7 @@ const PERMISSIONS_POLICY: &str = concat!(
 /// so a change to a browser's fallback chain cannot widen the policy. Trusted
 /// Types is enforced because the bundle assigns to no injection sink.
 ///
-/// `form-action 'self'` holds for every page but one: the SAML auto-submit
+/// `form-action 'self'` is widened for MAX in `public_router`. The SAML auto-submit
 /// page POSTs to the IdP endpoint from the verified RD metadata, so it sets
 /// its own policy (`auth_service::bindings::http_post::autosubmit_csp`) that
 /// widens `form-action` by exactly that URL.

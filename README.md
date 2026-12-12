@@ -49,6 +49,10 @@ bin/init
 bin/dev
 ```
 
+To use the local [MAX OIDC login](max-auth-service/README.md) with its DigiD
+mock, run `development/max/start.sh bin/dev` in step 3. This also requires OpenSSL.
+The linked guide explains the local TLS certificate and test BSN.
+
 ## Faster local builds
 
 Each distinct cargo configuration (features, rustflags, linker) gets its own

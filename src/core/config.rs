@@ -25,6 +25,12 @@ use crate::{
     constants::{BRP_REQUEST_INTERVAL_MS, BRP_TIMEOUT, STORE_CACHE_IDLE_MINUTES},
 };
 
+#[derive(Debug, Clone)]
+pub enum AuthProvider {
+    Tvs(AuthSettings),
+    Max(max_auth_service::Settings),
+}
+
 /// Development defaults for the variables that have none otherwise.
 #[cfg(feature = "dev-features")]
 const DEV_DEFAULTS: [(&str, &str); 4] = [
@@ -128,11 +134,8 @@ pub struct Config {
     /// Local hours in which committee activity is reported (not blocked). Set
     /// via `CSB_ALERT_HOURS`, e.g. `22:00-06:00`.
     pub csb_alert_hours: Option<CsbAlertHours>,
-    /// Live auth-service (TVS login) settings, from `TVS_ENV`, `CERTS_DIR`,
-    /// `BASE_URL` and `PRESELECTED_AD`. `DISABLE_AUTH_SERVICE` sets it to
-    /// `None`, skipping the startup IdP-metadata fetch, for environments that
-    /// only use the `/dev/login` bypass (e.g. the Playwright container).
-    pub auth: Option<AuthSettings>,
+    /// One login provider per deployment. Disabled for dev-login-only setups.
+    pub auth: Option<AuthProvider>,
     pub brp_client: BrpConfig,
     /// Security-key (WebAuthn) login for CSB users; the `/csb/login` routes
     /// answer 404 when unset. Set via `CSB_WEBAUTHN_ORIGIN` and
@@ -192,6 +195,10 @@ struct Env {
     csb_webauthn_users: Option<String>,
     #[serde(default)]
     disable_auth_service: bool,
+    max_issuer: Option<String>,
+    max_client_id: Option<String>,
+    max_private_key: Option<PathBuf>,
+    max_ca_cert: Option<PathBuf>,
     #[serde(default, deserialize_with = "parsed")]
     tvs_env: Option<TvsEnvironment>,
     certs_dir: Option<PathBuf>,
@@ -410,9 +417,8 @@ fn csb_webauthn(env: &Env) -> Result<Option<CsbWebauthnConfig>, AppError> {
     }
 }
 
-/// The auth-service settings; `tvs-mock` builds carry an embedded bundle, so
-/// only they may omit `CERTS_DIR`.
-fn auth(env: &Env) -> Result<Option<AuthSettings>, AppError> {
+/// MAX takes precedence over direct TVS, including the TVS mock defaults.
+fn auth(env: &Env) -> Result<Option<AuthProvider>, AppError> {
     if env.disable_auth_service {
         return Ok(None);
     }
@@ -421,16 +427,40 @@ fn auth(env: &Env) -> Result<Option<AuthSettings>, AppError> {
             "{what} is required unless DISABLE_AUTH_SERVICE is set"
         ))
     };
+    let base_url = env.base_url.clone().ok_or_else(|| required("BASE_URL"))?;
+    // A partial MAX configuration must never silently select the TVS.
+    if env.max_issuer.is_some()
+        || env.max_client_id.is_some()
+        || env.max_private_key.is_some()
+        || env.max_ca_cert.is_some()
+    {
+        return Ok(Some(AuthProvider::Max(max_auth_service::Settings {
+            issuer: env
+                .max_issuer
+                .clone()
+                .ok_or_else(|| required("MAX_ISSUER"))?,
+            client_id: env
+                .max_client_id
+                .clone()
+                .ok_or_else(|| required("MAX_CLIENT_ID"))?,
+            private_key: env
+                .max_private_key
+                .clone()
+                .ok_or_else(|| required("MAX_PRIVATE_KEY"))?,
+            ca_cert: env.max_ca_cert.clone(),
+            base_url,
+        })));
+    }
     #[cfg(not(feature = "tvs-mock"))]
     if env.certs_dir.is_none() {
         return Err(required("CERTS_DIR"));
     }
-    Ok(Some(AuthSettings {
+    Ok(Some(AuthProvider::Tvs(AuthSettings {
         environment: env.tvs_env.ok_or_else(|| required("TVS_ENV"))?,
         certs_dir: env.certs_dir.clone(),
         preselected_ad: env.preselected_ad.unwrap_or_default(),
-        base_url: env.base_url.clone().ok_or_else(|| required("BASE_URL"))?,
-    }))
+        base_url,
+    })))
 }
 
 /// The BRP client settings; only `BRP_URL` has no default.
@@ -688,7 +718,8 @@ mod tests {
     #[cfg(feature = "dev-features")]
     #[test]
     fn from_env_uses_defaults_in_dev_features() {
-        let config = from_vars(&[]).expect("dev defaults");
+        // dev-features can also be used without the TVS mock defaults.
+        let config = from_vars(&[("DISABLE_AUTH_SERVICE", "true")]).expect("dev defaults");
 
         let (_, storage_url) = DEV_DEFAULTS
             .iter()
@@ -1146,6 +1177,47 @@ mod tests {
         ));
     }
 
+    fn tvs_settings(config: Config) -> AuthSettings {
+        let Some(AuthProvider::Tvs(settings)) = config.auth else {
+            panic!("expected TVS settings")
+        };
+        settings
+    }
+
+    #[test]
+    fn max_needs_no_tvs_settings_and_cannot_fall_back_to_tvs() {
+        let vars: Vec<_> = REQUIRED
+            .into_iter()
+            .filter(|(name, _)| !["TVS_ENV", "CERTS_DIR"].contains(name))
+            .chain([
+                ("MAX_ISSUER", "https://max.example"),
+                ("MAX_CLIENT_ID", "eks"),
+                ("MAX_PRIVATE_KEY", "client.pem"),
+            ])
+            .collect();
+        assert!(matches!(
+            from_vars(&vars).expect("config").auth,
+            Some(AuthProvider::Max(_))
+        ));
+        assert!(rejected_naming(
+            config_from(&[("MAX_ISSUER", "https://max.example")]),
+            "MAX_CLIENT_ID"
+        ));
+        assert!(rejected_naming(
+            config_from(&[("MAX_CLIENT_ID", "eks")]),
+            "MAX_ISSUER"
+        ));
+        assert!(
+            config_from(&[
+                ("MAX_ISSUER", "https://max.example"),
+                ("DISABLE_AUTH_SERVICE", "true")
+            ])
+            .expect("disabled")
+            .auth
+            .is_none()
+        );
+    }
+
     #[test]
     fn from_env_reads_auth_settings() {
         let config = config_from(&[
@@ -1155,7 +1227,7 @@ mod tests {
             ("BASE_URL", "https://preview.kandidaatstellen.nl"),
         ])
         .expect("config");
-        let auth = config.auth.expect("auth settings");
+        let auth = tvs_settings(config);
         assert_eq!(auth.environment, TvsEnvironment::Preproduction);
         assert_eq!(auth.certs_dir, Some(PathBuf::from("/opt/eks/certs")));
         assert_eq!(auth.preselected_ad, PreselectedAd::DigiD);
@@ -1165,16 +1237,10 @@ mod tests {
     #[test]
     fn from_env_preselected_ad_defaults_to_select_when_unset_or_empty() {
         let config = config_from(&[]).expect("config");
-        assert_eq!(
-            config.auth.expect("auth settings").preselected_ad,
-            PreselectedAd::Select
-        );
+        assert_eq!(tvs_settings(config).preselected_ad, PreselectedAd::Select);
 
         let config = config_from(&[("PRESELECTED_AD", "")]).expect("config");
-        assert_eq!(
-            config.auth.expect("auth settings").preselected_ad,
-            PreselectedAd::Select
-        );
+        assert_eq!(tvs_settings(config).preselected_ad, PreselectedAd::Select);
 
         assert!(rejected_naming(
             config_from(&[("PRESELECTED_AD", "nonsense")]),
@@ -1220,10 +1286,7 @@ mod tests {
             .into_iter()
             .filter(|(name, _)| !["TVS_ENV", "CERTS_DIR", "BASE_URL"].contains(name))
             .collect();
-        let auth = from_vars(&vars)
-            .expect("config")
-            .auth
-            .expect("auth settings");
+        let auth = tvs_settings(from_vars(&vars).expect("config"));
         assert_eq!(auth.environment, TvsEnvironment::Test);
         assert_eq!(auth.certs_dir, None);
         assert_eq!(auth.base_url, "http://localhost:3000");

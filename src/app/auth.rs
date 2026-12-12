@@ -18,6 +18,51 @@ use crate::{
 };
 
 impl AppState {
+    /// Shared by direct TVS and MAX. Only direct TVS supplies a SAML logout ID.
+    pub(super) async fn login_with_bsn(
+        &self,
+        id_code: secrecy::SecretString,
+        name_id: Option<NameId>,
+        jar: CookieJar,
+        headers: &HeaderMap,
+    ) -> Response {
+        let stream_id = self.id_deriver.derive_stream_id(&id_code);
+
+        let (election, redirect_to) = match self.login_election(stream_id).await {
+            Ok(Some(election)) => (Some(election), PgIndexPath.to_string()),
+            Ok(None) => (None, SelectElectionPath.to_string()),
+            Err(err) => return err.into_response(),
+        };
+
+        let mut session = Session::for_political_group(
+            stream_id,
+            name_id.map(NameId::into_string).unwrap_or_default(),
+            election,
+            Locale::default(),
+        );
+        session.set_user_agent_hash(user_agent_hash(headers));
+        let scope = session.scope();
+
+        // The identity provider returns the user through a cross-site redirect, so the
+        // first cookie is `Lax`; the middleware hardens it on the next request.
+        let jar =
+            match establish_session(&self.sessions, jar.clone(), session, LoginOrigin::CrossSite)
+                .await
+            {
+                Ok(jar) => jar,
+                Err(err) => return self.session_storage_error(err, jar, "/login"),
+            };
+
+        info!(
+            event = "auth.login",
+            stream_id = %stream_id,
+            scope = scope.as_str(),
+            "user authenticated"
+        );
+
+        (jar, Redirect::to(&redirect_to)).into_response()
+    }
+
     /// The election to attach to the session: the pinned `DEFAULT_ELECTION`,
     /// else the one the stream already has data for, else `None` (the user
     /// picks one at `/select-election`). The store is primed and the login
@@ -139,42 +184,8 @@ impl AuthState for AppState {
                 .on_authentication_failed(AuthFailure::Error, jar, true)
                 .await;
         }
-        let id_code = subject_id.value;
-        let stream_id = self.id_deriver.derive_stream_id(&id_code);
-
-        let (election, redirect_to) = match self.login_election(stream_id).await {
-            Ok(Some(election)) => (Some(election), PgIndexPath.to_string()),
-            Ok(None) => (None, SelectElectionPath.to_string()),
-            Err(err) => return err.into_response(),
-        };
-
-        let mut session = Session::for_political_group(
-            stream_id,
-            name_id.into_string(),
-            election,
-            Locale::default(),
-        );
-        session.set_user_agent_hash(user_agent_hash(headers));
-        let scope = session.scope();
-
-        // The RD returns the user through a cross-site redirect, so the
-        // first cookie is `Lax`; the middleware hardens it on the next request.
-        let jar =
-            match establish_session(&self.sessions, jar.clone(), session, LoginOrigin::CrossSite)
-                .await
-            {
-                Ok(jar) => jar,
-                Err(err) => return self.session_storage_error(err, jar, "/login"),
-            };
-
-        info!(
-            event = "auth.login",
-            stream_id = %stream_id,
-            scope = scope.as_str(),
-            "user authenticated"
-        );
-
-        (jar, Redirect::to(&redirect_to)).into_response()
+        self.login_with_bsn(subject_id.value, Some(name_id), jar, headers)
+            .await
     }
 
     async fn logout_session(
@@ -241,9 +252,7 @@ impl AuthState for AppState {
 
 /// Whether the ended session had a SAML identity to log out at the RD.
 ///
-/// Only political-group sessions take part in SAML, and even one of those has no
-/// NameID when it came from the dev-login bypass: both end locally without an
-/// SLO round-trip.
+/// MAX sessions have no SAML NameID and end locally.
 fn ended_session(user: SessionUser) -> LoggedOutSession {
     match user {
         SessionUser::PoliticalGroup { saml_name_id, .. } => match NameId::parse(saml_name_id) {

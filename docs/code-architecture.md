@@ -9,7 +9,7 @@ specific election. The application guides the user through the nomination
 procedure: it validates the data that is entered and generates the correct,
 officially formatted documents (the H-models) from that data.
 
-Each "account" is scoped to a single user, who logs in via TVS / DigiD. That
+Each "account" is scoped to a single user, who logs in with DigiD through direct TVS or MAX. That
 scoping lets the application persist a user's work throughout the nomination
 period, so the candidate list can be built up over multiple sessions before it
 is submitted.
@@ -35,7 +35,9 @@ graph LR
         pdf["textris-pdf\n(PDF generation)"]
     end
 
-    TVS <-- "authentication" --> eks
+    TVS <-- "direct SAML" --> eks
+    TVS <-- "SAML" --> MAX
+    MAX <-- "alternative OIDC login" --> eks
     DB <--> eks
     BRP <-- "person data\nverification" --> eks
     eks <--> User
@@ -113,7 +115,7 @@ Each configuration carries:
 ### Crates
 
 e-KS is a Cargo workspace: a single Rust binary (`eks`, the root crate) plus
-the member crates `validate`, `auth-service`, `development`, `tools/locales`,
+the member crates `validate`, `auth-service`, `max-auth-service`, `development`, `tools/locales`,
 `tools/utils` and `tools/districts-codegen`, sharing one `Cargo.lock` and a
 workspace-level dependency list.
 
@@ -126,10 +128,11 @@ workspace-level dependency list.
   *domain* struct, driven by `#[validate(...)]` field attributes
   (`target`, `parse`, `optional`, `required`, `not_empty`, `flatten`, `ignore`).
   This is what the per-domain `forms/` modules build on.
-- **`auth-service/`**: a small, application-agnostic crate providing the
-  `/login` and `/logout` routes and an `AuthState` trait. The `eks` crate
-  implements `AuthState` for its `AppState` and mounts this router; the crate
-  itself knows nothing about e-KS domain types.
+- **`auth-service/`** implements direct TVS login over SAML. The application
+  implements its `AuthState` hooks to manage local sessions.
+- **[`max-auth-service/`](../max-auth-service/README.md)** implements OIDC with
+  MAX. With MAX configured, e-KS skips TVS initialization and mounts the MAX
+  callback. Both providers use the same BSN-based session and election logic.
 - **`development/`** (`eks-development`): a sibling crate that is *not* a
   dependency of `eks`. It ships local-only tooling: the `dev` orchestrator
   that brings up Docker dependencies and runs the app, the `setup` binary,
@@ -278,8 +281,8 @@ committee session. Every login flow establishes a session through one shared
 helper (`establish_session`), and a role can never be changed by mutating an
 existing session: the storage layer refuses cross-role updates, so an
 escalation always means a new session through that same helper. (The
-development login can create either kind of session; the TVS login flow
-currently creates political-group sessions only.)
+development login can create either kind of session; the TVS and MAX login flows
+create political-group sessions only.)
 
 #### Session lifetime and the expiry warning
 
@@ -649,10 +652,14 @@ the variable in lowercase, so an error names that field (e.g. ``missing field
 | `DEFAULT_ELECTION` | Pins the application to one election: the election code, with the election domain appended after a colon where the type needs one (e.g. `EK27`, `PS27:prov1`). A political group's first login then gets a stream for that election without the `/select-election` page, `/switch-election` answers 404, and CSB and dev logins land on it. Unset, a political group picks its election at login and can switch later, the CSB login page asks which election to sign in to, and the dev login lands on `EK27`. |
 | `BIND_ADDRESS` | Address the server binds to (default `0.0.0.0:3000`; the first CLI argument overrides it). |
 | `LOG_FORMAT` | `json` for one JSON object per log event on stdout (for ingestion by a Loki agent); unset keeps the human-readable format. The filter itself comes from `RUST_LOG`. |
-| `DISABLE_AUTH_SERVICE` | `true` boots without the live auth-service (no startup IdP-metadata fetch), for environments that only use the `/dev/login` bypass, e.g. the Playwright container. The four variables below are then not needed. |
+| `DISABLE_AUTH_SERVICE` | `true` boots without the live auth-service (no startup IdP-metadata fetch), for environments that only use the `/dev/login` bypass, e.g. the Playwright container. This also disables MAX. |
+| `MAX_ISSUER` | HTTPS issuer origin for [MAX login](../max-auth-service/README.md). Any MAX setting selects OIDC in place of direct TVS. |
+| `MAX_CLIENT_ID` | Registered OIDC client ID. Required with MAX. |
+| `MAX_PRIVATE_KEY` | RSA PEM key path for MAX client assertions and UserInfo decryption. Required with MAX. |
+| `MAX_CA_CERT` | Optional PEM trust anchor for MAX. |
 | `TVS_ENV` | TVS environment for the login: `test` (the shared TVS mock), `preproduction` or `production`. Everything environment-specific (RD endpoints, DV EntityID / ServiceUUID, trust anchor) derives from it. `tvs-mock` builds default to `test` and refuse anything else. |
 | `CERTS_DIR` | Directory holding the DV certificate/key bundle for the TVS login. `tvs-mock` builds fall back to their embedded test bundle when it is unset or holds no bundle. |
-| `BASE_URL` | Public origin the SAML ACS/SLO URLs derive from; must be `https` outside `TVS_ENV=test`. `tvs-mock` builds default to `http://localhost:3000`. |
+| `BASE_URL` | Public origin for OIDC callbacks or SAML ACS/SLO. MAX requires HTTPS except on development loopback. Direct TVS must be `https` outside `TVS_ENV=test`. `tvs-mock` builds default to `http://localhost:3000`. |
 | `PRESELECTED_AD` | Authentication service to pre-select on the TVS: `Select` (default, the TVS shows its own picker), `DigiD`, `eHerkenning` or `eIDAS`. |
 | `CSB_BIND_ADDRESS` | Serve the CSB section on a second listener, so it can be published on a domain of its own: a port number (bound on `0.0.0.0`) or an `address:port` with a numeric address. `/csb` is then unreachable on `BIND_ADDRESS`, and the `BIND_ADDRESS` listener refuses committee sessions altogether (the session store is shared and cookies are not port-scoped). The second listener serves the whole application, since a committee session correcting paper documents uses the political-group routes as well. It is not behind the `EKS_KEY` gate. |
 | `CSB_DOMAIN` | Domain the CSB listener is published on. With ACME it gets a certificate of its own, stored next to the `TLS_CERT_PATH` / `TLS_KEY_PATH` files with a `csb-` name prefix; without it the CSB listener presents the certificate ordered for `ACME_DOMAIN`. |

@@ -71,6 +71,7 @@ allow-build-scripts = [
     "prettyplease",
     "proc-macro2",
     "quote",
+    "radium@0.7", # Target atomic-width detection via josekit -> ed448 -> bitvec.
     "rustls",
     "rustversion",
     "serde",

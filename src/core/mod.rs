@@ -24,7 +24,7 @@ pub mod translate;
 pub use config::AcmeConfig;
 #[cfg(any(feature = "tls", test))]
 pub use config::TlsConfig;
-pub use config::{BrpConfig, Config};
+pub use config::{AuthProvider, BrpConfig, Config};
 pub use csb_access::{CsbAlertHours, CsbIpAllowList};
 pub use csb_username::CsbUsername;
 #[cfg(test)]

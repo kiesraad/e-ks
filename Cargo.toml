@@ -1,5 +1,5 @@
 [workspace]
-members = ["validate", "auth-service", "development", "tools/locales", "tools/utils", "tools/districts-codegen"]
+members = ["validate", "auth-service", "max-auth-service", "development", "tools/locales", "tools/utils", "tools/districts-codegen"]
 resolver = "3"
 
 # Fields shared by every crate in the workspace. Individual crates inherit these
@@ -160,13 +160,14 @@ memory-serve = ["dep:memory-serve"]
 # Serve over HTTPS via rustls and connect to the database over TLS (production deployments)
 tls = ["dep:axum-server", "dep:rustls", "sqlx?/tls-rustls-aws-lc-rs", "reqwest/rustls"]
 # Renew the TLS certificate via ACME (Let's Encrypt)
-acme = ["tls", "database", "dep:instant-acme", "dep:x509-parser", "dep:rcgen", "dep:time"]
+acme = ["tls", "database", "dep:instant-acme", "dep:x509-parser", "dep:rcgen"]
 
 [dependencies]
 aes-gcm = { workspace = true, features = ["zeroize"] }
 askama = { workspace = true }
 async_zip = { workspace = true }
 auth-service = { path = "auth-service" }
+max-auth-service = { path = "max-auth-service" }
 axum = { workspace = true, features = ["multipart", "macros"] }
 axum-extra = { workspace = true, features = ["routing", "typed-routing", "form", "typed-header"] }
 axum-server = { workspace = true, optional = true }
@@ -203,7 +204,7 @@ sha2 = { workspace = true }
 sqlx = { workspace = true, optional = true }
 subtle = { workspace = true }
 textris-pdf = { workspace = true }
-time = { workspace = true, optional = true }
+time.workspace = true
 tokio = { workspace = true }
 tokio-util = { workspace = true }
 tower-http = { workspace = true }

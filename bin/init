@@ -5,21 +5,21 @@ set -euo pipefail
 CURRENT_VERSION=$(cat ./bin/version || echo "none")
 CARGO_VERSION=$(sed -n '/^\[package\]/,/^\[/ s/^version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' development/Cargo.toml)
 
-if [ "$CURRENT_VERSION" != "$CARGO_VERSION" ]; then
-    echo "Version mismatch: bin/dev is version $CURRENT_VERSION but development crate is version $CARGO_VERSION. Rebuilding..."
+if [ "$CURRENT_VERSION" != "$CARGO_VERSION" ] || [ ! -x bin/dev ]; then
+    echo "Building development tools $CARGO_VERSION..."
+    cargo build --locked --release -p eks-development
+
+    # Replace the executable atomically even if a dev session is still running.
+    for tool in dev setup update_locales; do
+        cp "target/release/$tool" "bin/$tool.new"
+        mv "bin/$tool.new" "bin/$tool"
+    done
+    echo "$CARGO_VERSION" > bin/version
 else
     echo "Binaries already have the correct version. Skipping build."
-    bin/setup "$@"
-    exit 0
 fi
 
-# The development crate is a workspace member, so its binaries land in the
-# shared workspace target/ directory rather than development/target/.
-cargo build --locked --release -p eks-development
-
-cp target/release/dev bin/dev
-cp target/release/setup bin/setup
-cp target/release/update_locales bin/update_locales
-
-echo "$CARGO_VERSION" > bin/version
-bin/setup "$@"
+# Launchers can refresh the binaries without running the database setup.
+if [ "${1:-}" != --build-only ]; then
+    bin/setup "$@"
+fi
