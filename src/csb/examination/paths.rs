@@ -143,15 +143,6 @@ pub struct CsbHearingDetailsPath {
 }
 
 #[derive(TypedPath, Deserialize)]
-#[typed_path(
-    "/csb/examination/{stream_id}/paper-corrections/warn",
-    rejection(AppError)
-)]
-pub struct CsbPaperCorrectionsWarnPath {
-    pub stream_id: StreamId,
-}
-
-#[derive(TypedPath, Deserialize)]
 #[typed_path("/csb/examination/{stream_id}/paper-corrections", rejection(AppError))]
 pub struct CsbPaperCorrectionsStartPath {
     pub stream_id: StreamId,
@@ -409,12 +400,6 @@ impl CsbPoliticalGroup {
 
     pub fn start_paper_corrections_path(&self) -> impl TypedPath {
         CsbPaperCorrectionsStartPath {
-            stream_id: self.stream_id,
-        }
-    }
-
-    pub fn warn_paper_corrections_path(&self) -> impl TypedPath {
-        CsbPaperCorrectionsWarnPath {
             stream_id: self.stream_id,
         }
     }
