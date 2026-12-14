@@ -247,7 +247,7 @@ mod tests {
         assert!(body.contains("formenctype=\"multipart/form-data\""));
         // The CSRF guard reads the token for multipart POSTs from the form's
         // action query string, not the body.
-        assert!(body.contains(&format!("?csrf_token={csrf_token}\"")));
+        assert!(body.contains(&format!("?csrf_token={csrf_token}'")));
         assert!(!body.contains("one-click-upload"));
 
         Ok(())

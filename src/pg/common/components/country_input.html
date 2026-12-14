@@ -1,13 +1,6 @@
 <div class="country-input input-icon">
   <span class="icon">🌐</span>
-  <input type="text"
-         name="country"
-         id="country"
-         value="{{ country_value }}"
-         minlength="2"
-         maxlength="2"
-         required
-         class="uppercase" />
+  <input type="text" name="country" id="country" value="{{ country_value }}" minlength="2" maxlength="2" required class="uppercase" />
   <ul>
     {% for country in crate::structs::common::COUNTRY_CODES %}
       <li data-country="{{ country }}">

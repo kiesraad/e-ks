@@ -37,8 +37,7 @@
       {% let election = "election"|election_value %}
       {% let max_candidates = "max_candidates"|integer_value %}
       {% for candidate_list in candidate_lists %}
-        <div class="card card-candidate-list"
-             data-href="{{ candidate_list.data.list.view_path() }}">
+        <div class="card card-candidate-list" data-href="{{ candidate_list.data.list.view_path() }}">
           <div class="card-header">
             <div class="badge badge-candidates-list {{ candidate_list.problems.highest_severity_class() }}"></div>
             <div>
@@ -58,21 +57,20 @@
           </div>
           <div class="card-content">
             <p class="{% if candidate_list.data.candidate_count() > candidate_list.data.max_count %}warning{% endif %}">
-              {{ "candidate_list.candidate_count"|trans(&candidate_list.data.candidate_count().to_string() ,
-              &max_candidates.to_string())|safe }}
+              {{ "candidate_list.candidate_count"|trans(&candidate_list.data.candidate_count().to_string() , &max_candidates.to_string())|safe }}
             </p>
             {% if !election.has_only_one_district() %}
               <div class="tags">
                 <h5 class="tags-label">{{ "common.electoral_districts"|trans }}:</h5>
-                {% if candidate_list.data.list.electoral_districts.len() == election.electoral_districts().len() &&
-                  candidate_list.data.duplicate_districts.is_empty() %}
+                {% if candidate_list.data.list.electoral_districts.len() == election.electoral_districts().len() && candidate_list.data.duplicate_districts.is_empty() %}
                   <p>{{ "candidate_list.districts.all"|trans }}</p>
                 {% else %}
                   <ul class="tags-list">
                     {% for district in candidate_list.data.list.electoral_districts %}
                       <li class="tag {% if candidate_list.data.duplicate_districts.contains(district) %}error{% endif %}">
-                        <a href="{{ candidate_list.data.list.update_path_from(CandidateList::list_path() ) }}"
-                           {% if candidate_list.data.duplicate_districts.contains(district) %}class="error"{% endif %}>
+                        <a
+                          href="{{ candidate_list.data.list.update_path_from(CandidateList::list_path() ) }}"
+                          {% if candidate_list.data.duplicate_districts.contains(district) %}class="error"{% endif %}>
                           {{ district|district_name }}
                         </a>
                       </li>
@@ -91,20 +89,16 @@
         {# do not show the add button #}
       {% else if election.has_only_one_district() %}
         {# creating the one list is a state change, so it takes a POST #}
-        <form class="card card-add-list card-form"
-              method="post"
-              action="{{ CandidateList::create_path() }}">
+        <form class="card card-add-list card-form" method="post" action="{{ CandidateList::create_path() }}">
           {{ macros::csrf_field() }}
           <div class="card-header">
             <h3 class="h4">{{ "candidate_list.actions.add_first"|trans }}</h3>
           </div>
-          <button type="submit"
-                  class="button circular-button icon-plus"
-                  aria-label="{{ "candidate_list.actions.add_first"|trans }}"></button>
+          <button type="submit" class="button circular-button icon-plus" aria-label='{{ "candidate_list.actions.add_first"|trans }}'>
+          </button>
         </form>
       {% else %}
-        <div class="card card-add-list"
-             data-href="{{ CandidateList::create_path() }}">
+        <div class="card card-add-list" data-href="{{ CandidateList::create_path() }}">
           <div class="card-header">
             <h3 class="h4">
               {% if has_list %}
@@ -114,9 +108,10 @@
               {% endif %}
             </h3>
           </div>
-          <a href="{{ CandidateList::create_path() }}"
-             class="button {% if has_list %}secondary{% endif %} circular-button icon-plus"
-             aria-label="{% if has_list %}{{ "candidate_list.actions.add_more"|trans }}{% else %}{{ "candidate_list.actions.add_first"|trans }}{% endif %}"></a>
+          <a
+            href="{{ CandidateList::create_path() }}"
+            class="button {% if has_list %}secondary{% endif %} circular-button icon-plus"
+            aria-label='{% if has_list %}{{ "candidate_list.actions.add_more"|trans }}{% else %}{{ "candidate_list.actions.add_first"|trans }}{% endif %}'></a>
           <p>{{ "candidate_list.add_list_note"|trans(&election|election_type_title) }}</p>
         </div>
       {% endif %}

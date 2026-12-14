@@ -2,6 +2,14 @@
 {% import "csb/components/paper_corrected.html" as paper_corrected %}
 {% import "csb/components/restorations.html" as restorations %}
 {% import "csb/components/header_examination_actions.html" as header %}
+{% macro candidate_name(candidate) %}
+  {% if candidate.name.differs() || candidate.name.csb_corrected.is_some() %}
+    {{ paper_corrected::value(candidate.name) }}
+  {% else %}
+    <strong>{{ candidate.person.name.last_name_with_prefix_appended() }},</strong>
+    {{ candidate.person|initials_as_printed_on_list }}
+  {% endif %}
+{% endmacro %}
 {% block breadcrumbs %}
   {{ breadcrumb(political_group.overview_path() , political_group.overview_title_key()) }}
   {{ breadcrumb(political_group.group_path() , political_group.csb_appellation(), is_translatable=false) }}
@@ -99,17 +107,10 @@
               </td>
               <td class="break-anywhere">
                 {% if political_group.mode.is_recovery() && candidate.is_scrapped %}
-                  <s class="imported-value">
-                  {% endif %}
-                  {% if candidate.name.differs() || candidate.name.csb_corrected.is_some() %}
-                    {{ paper_corrected::value(candidate.name) }}
-                  {% else %}
-                    <strong>{{ candidate.person.name.last_name_with_prefix_appended() }},</strong>
-                    {{ candidate.person|initials_as_printed_on_list }}
-                  {% endif %}
-                  {% if political_group.mode.is_recovery() && candidate.is_scrapped %}
-                  </s>
+                  <s class="imported-value">{{ candidate_name(candidate) }}</s>
                   <span class="restoration-tag restoration-tag-scrapped">{{ "csb.recovery.scrapped"|trans }}</span>
+                {% else %}
+                  {{ candidate_name(candidate) }}
                 {% endif %}
               </td>
               <td class="break-anywhere">
@@ -136,8 +137,7 @@
               {% endif %}
               <td>{{ omission_badge(candidate.restoration_status) }}</td>
               <td class="actions">
-                <a href="{{ political_group.candidate_path(list_id, candidate.person.id) }}"
-                   aria-label="{{ "action.edit"|trans }}"></a>
+                <a href="{{ political_group.candidate_path(list_id, candidate.person.id) }}" aria-label='{{ "action.edit"|trans }}'></a>
               </td>
             </tr>
           {% endfor %}

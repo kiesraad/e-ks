@@ -1,12 +1,10 @@
 <div class="steps-nav">
   <ul>
     <li>
-      <a href="{{ overlay.forward(omission_target.add_url() ) }}"
-         class="{% if !is_overview %}active{% endif %}">{{ "csb.omission.action.add"|trans }}</a>
+      <a href="{{ overlay.forward(omission_target.add_url() ) }}" class="{% if !is_overview %}active{% endif %}">{{ "csb.omission.action.add"|trans }}</a>
     </li>
     <li>
-      <a href="{{ overlay.forward(omission_target.overview_url() ) }}"
-         class="{% if is_overview %}active{% endif %}">{{ "csb.omission.overview.title"|trans }}</a>
+      <a href="{{ overlay.forward(omission_target.overview_url() ) }}" class="{% if is_overview %}active{% endif %}">{{ "csb.omission.overview.title"|trans }}</a>
     </li>
   </ul>
 </div>

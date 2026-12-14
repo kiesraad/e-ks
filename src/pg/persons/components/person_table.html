@@ -43,8 +43,7 @@
   </thead>
   <tbody>
     {% for person in person_pagination.persons %}
-      <tr class="clickable {{ person.problems.highest_severity_class() }}"
-          data-id="{{ person.data.id }}">
+      <tr class="clickable {{ person.problems.highest_severity_class() }}" data-id="{{ person.data.id }}">
         <td class="truncate">{{ person.data.name.last_name_with_prefix_appended() }}</td>
         <td class="truncate">{{ person.data.name.initials|display }}</td>
         <td class="truncate">{{ person.data.name.first_name|display }}</td>
@@ -53,9 +52,10 @@
         <td class="nowrap">{{ person.data.updated_at|datetime }}</td>
         <td>
           {% let summary = person.problems.problem_summary(locale) %}
-          <a href="{{ person.data.update_path() }}"
-             aria-label="{{ "action.edit"|trans }}"
-             {% if summary.is_some() %}aria-describedby="person-{{ person.data.id }}-help"{% endif %}>
+          <a
+            href="{{ person.data.update_path() }}"
+            aria-label='{{ "action.edit"|trans }}'
+            {% if summary.is_some() %}aria-describedby="person-{{ person.data.id }}-help"{% endif %}>
             <span>{{ "action.edit"|trans }}</span>
           </a>
           {% if let Some(summary) = summary %}

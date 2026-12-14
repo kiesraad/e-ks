@@ -6,8 +6,7 @@
 {% block back_navigation %}{{ macros::back_link(crate::csb::index::CsbIndexPath, "common.page_names.home"|trans|lower) }}{% endblock %}
 {% block content %}
   <div class="examination-main card card-plain">
-    <a href="{{ crate::csb::registered_political_groups::CsbAddRegisteredPoliticalGroupPath }}"
-       class="button secondary icon-plus">{{ "csb.action.add_political_group"|trans }}</a>
+    <a href="{{ crate::csb::registered_political_groups::CsbAddRegisteredPoliticalGroupPath }}" class="button secondary icon-plus">{{ "csb.action.add_political_group"|trans }}</a>
     {% if groups.is_empty() %}
       <p class="font-italic">{{ "csb.registered_political_groups.none"|trans }}</p>
     {% else %}
@@ -29,7 +28,7 @@
               <td class="font-number">{{ group.previous_votes }}</td>
               <td class="font-number">{{ group.previous_seats }}</td>
               <td>
-                <a href="{{ group.edit_path() }}" title="{{ "action.edit"|trans }}"></a>
+                <a href="{{ group.edit_path() }}" title='{{ "action.edit"|trans }}'></a>
               </td>
             </tr>
           {% endfor %}

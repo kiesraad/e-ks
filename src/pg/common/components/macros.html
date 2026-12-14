@@ -1,11 +1,11 @@
 {% macro csrf_field() %}
-  <input type="hidden" name="csrf_token" value="{{ "csrf_token"|str_value }}">
+  <input type="hidden" name="csrf_token" value='{{ "csrf_token"|str_value }}'>
 {% endmacro csrf_field %}
 {% macro delete_modal(delete_action, delete_title, delete_warning_text = "") %}
   <dialog class="modal">
     <form method="post" action="{{ delete_action }}" class="form">
       {{ csrf_field() }}
-      <button class="close-modal" aria-label="{{ "action.close"|trans }}">
+      <button class="close-modal" aria-label='{{ "action.close"|trans }}'>
         <span>{{ "action.close"|trans }}</span>
       </button>
       <h3>{{ delete_title }}</h3>

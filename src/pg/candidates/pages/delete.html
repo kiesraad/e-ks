@@ -15,14 +15,17 @@
       <h3>{{ "person.form.delete_from_list_title"|trans }}</h3>
     </legend>
     <input type="hidden" name="position" value="{{ candidate.position }}">
-    <p>{{ "person.form.delete_from_list"|trans}}</p>
-    <p>{{ "person.form.delete_from_list_info"|trans}}</p>
+    <p>{{ "person.form.delete_from_list"|trans }}</p>
+    <p>{{ "person.form.delete_from_list_info"|trans }}</p>
     <div class="form-actions">
-      <button type="submit"
-              class="button tertiary-destructive icon-trash"
-              formaction="{{ candidate.update_position_path() }}"
-              name="action"
-              value="remove">{{ "person.actions.delete_from_list"|trans }}</button>
+      <button
+        type="submit"
+        class="button tertiary-destructive icon-trash"
+        formaction="{{ candidate.update_position_path() }}"
+        name="action"
+        value="remove">
+        {{ "person.actions.delete_from_list"|trans }}
+      </button>
     </div>
   </fieldset>
   {% include "pg/persons/components/delete_everywhere_form.html" %}

@@ -7,8 +7,9 @@
       {% else if frisian_export_allowed %}
         <div>{{ "common.languages.dutch"|trans }}:</div>
       {% endif %}
-      <a {% if downloadable %}href="{{ href }}"{% else %}disabled aria-disabled="true"{% endif %}
-         class="button {{ download_variant }} icon-download{% if !downloadable %} disabled{% endif %}">{{ download_label }}</a>
+      <a
+        {% if downloadable %}href="{{ href }}"{% else %}disabled aria-disabled="true"{% endif %}
+        class="button {{ download_variant }} icon-download{% if !downloadable %} disabled{% endif %}">{{ download_label }}</a>
     </div>
   {% endfor %}
 </div>

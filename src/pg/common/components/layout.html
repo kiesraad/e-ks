@@ -1,7 +1,7 @@
 {% extends "pg/common/components/base.html" %}
 {% import "pg/common/components/macros.html" as macros %}
 {% block head_extra %}
-  <meta name="csrf-token" content="{{ "csrf_token"|str_value }}">
+  <meta name="csrf-token" content='{{ "csrf_token"|str_value }}'>
 {% endblock %}
 {% block body %}
   <header>
@@ -9,12 +9,12 @@
       <div>
         <ul>
           <li>
-            <a href="/" class="home" aria-label="{{ "common.home"|trans }}">
+            <a href="/" class="home" aria-label='{{ "common.home"|trans }}'>
               <span>{{ "common.home"|trans }}</span>
             </a>
           </li>
           <li>
-            <a href="{{ "general_information_path"|str_value }}">{{ "common.general_information"|trans }}</a>
+            <a href='{{ "general_information_path"|str_value }}'>{{ "common.general_information"|trans }}</a>
           </li>
           <li>
             <a href="{{ crate::structs::candidate_lists::CandidateList::list_path() }}">
@@ -34,18 +34,14 @@
           {% include "pg/common/components/logout_nav_item.html" %}
           {% let locale = "locale"|locale_value %}
           <li>
-            <form action="{{ crate::common::SwitchLanguagePath{}.to_string() }}"
-                  method="post"
-                  class="language-switch">
+            <form action="{{ crate::common::SwitchLanguagePath{}.to_string() }}" method="post" class="language-switch">
               {{ macros::csrf_field() }}
-              <button class="button sm {% if locale == crate::Locale::Nl %}active{% endif %}"
-                      type="submit"
-                      name="lang"
-                      value="nl">NL</button>
-              <button class="button sm {% if locale == crate::Locale::En %}active{% endif %}"
-                      type="submit"
-                      name="lang"
-                      value="en">EN</button>
+              <button class="button sm {% if locale == crate::Locale::Nl %}active{% endif %}" type="submit" name="lang" value="nl">
+                NL
+              </button>
+              <button class="button sm {% if locale == crate::Locale::En %}active{% endif %}" type="submit" name="lang" value="en">
+                EN
+              </button>
             </form>
           </li>
         </ul>
@@ -62,7 +58,7 @@
               {{ "csb.paper_corrections.banner"|trans(&paper_corrections_group_name) }}
             {% endif %}
           </div>
-          <form method="post" action="{{ "paper_corrections_exit_path"|str_value }}">
+          <form method="post" action='{{ "paper_corrections_exit_path"|str_value }}'>
             {{ macros::csrf_field() }}
             <button type="submit" class="button sm secondary">{{ "csb.paper_corrections.stop"|trans }}</button>
           </form>
@@ -94,12 +90,9 @@
     <div class="download-warning-banner">
       <div class="alert alert-warning alert-floating">
         <div>{{ "common.download_warning"|trans }}</div>
-        <form method="post"
-              action="{{ crate::common::HideDownloadWarningPath{}.to_string() }}">
+        <form method="post" action="{{ crate::common::HideDownloadWarningPath{}.to_string() }}">
           {{ macros::csrf_field() }}
-          <button type="submit"
-                  class="close-overlay"
-                  aria-label="{{ "action.close"|trans }}">
+          <button type="submit" class="close-overlay" aria-label='{{ "action.close"|trans }}'>
             <span>{{ "action.close"|trans }}</span>
           </button>
         </form>

@@ -18,9 +18,12 @@
 {% block overlay_actions %}
   {% include "pg/common/components/submit.html" %}
   {% if let Some(objection) = objection %}
-    <button type="submit"
-            class="button tertiary-destructive icon-trash lg mt-md"
-            formaction="{{ overlay.forward(objection.delete_path() ) }}"
-            name="action">{{ "action.delete"|trans }}</button>
+    <button
+      type="submit"
+      class="button tertiary-destructive icon-trash lg mt-md"
+      formaction="{{ overlay.forward(objection.delete_path() ) }}"
+      name="action">
+      {{ "action.delete"|trans }}
+    </button>
   {% endif %}
 {% endblock %}

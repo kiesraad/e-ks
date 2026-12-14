@@ -9,8 +9,7 @@
 {% block back_navigation %}{{ macros::back_link(crate::csb::index::CsbIndexPath, "common.page_names.home"|trans|lower) }}{% endblock %}
 {% block content %}
   <div class="examination-main card card-plain">
-    <a href="{{ crate::csb::pre_submission::CsbPreSubmissionImportPath }}"
-       class="button secondary icon-plus">{{ "csb.action.add_political_group"|trans }}</a>
+    <a href="{{ crate::csb::pre_submission::CsbPreSubmissionImportPath }}" class="button secondary icon-plus">{{ "csb.action.add_political_group"|trans }}</a>
     <h2>{{ "csb.added"|trans }}</h2>
     {% if groups.is_empty() %}
       <p class="font-italic">{{ "csb.pre_submission.none"|trans }}</p>
@@ -29,8 +28,7 @@
               <td>{{ group.appellation }}</td>
               <td>{{ brp_badge(group.brp, group.path() ) }}</td>
               <td>
-                <a href="{{ group.path() }}"
-                   title="{{ "csb.pre_submission.view"|trans }}"></a>
+                <a href="{{ group.path() }}" title='{{ "csb.pre_submission.view"|trans }}'></a>
               </td>
             </tr>
           {% endfor %}

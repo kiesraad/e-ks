@@ -10,16 +10,18 @@
     {% endif %}
     <div class="form-field form-field-lg {% if error.is_some() %}error{% endif %}">
       <label for="hash">{{ "csb.form.hash"|trans }}</label>
-      <input id="hash"
-             type="text"
-             name="hash"
-             value="{{ hash }}"
-             required
-             autocomplete="off"
-             minlength="8"
-             class="font-number uppercase"
-             data-hash-input
-             data-invalid-hash-message="{{ "csb.import.error.invalid_hash"|trans }}" />
+      <input
+        id="hash"
+        type="text"
+        name="hash"
+        value="{{ hash }}"
+        required
+        autocomplete="off"
+        minlength="8"
+        class="font-number uppercase"
+        data-hash-input
+        data-invalid-hash-message='{{ "csb.import.error.invalid_hash"|trans }}'
+      />
       {% if let Some(msg) = error %}<span class="error">{{ msg }}</span>{% endif %}
     </div>
     <div class="form-actions">

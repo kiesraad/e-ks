@@ -7,28 +7,26 @@
     {% else %}
       <p class="form-field form-field-full">
         <label for="search">{{ "candidate_list.search_existing_person"|trans }}</label>
-        <input type="text"
-               name="search"
-               placeholder="{{ "candidate_list.search_placeholder"|trans }}"
-               class="form-control w-full"
-               id="search" />
+        <input
+          type="text"
+          name="search"
+          placeholder='{{ "candidate_list.search_placeholder"|trans }}'
+          class="form-control w-full"
+          id="search"
+        />
       </p>
-      <input type="hidden"
-             name="added_position"
-             value="{{ form.data.added_position }}" />
+      <input type="hidden" name="added_position" value="{{ form.data.added_position }}" />
       {% if show_add_all %}
         <p class="mt-md">
-          <button type="submit"
-                  class="button secondary float-right icon-plus"
-                  name="action"
-                  value="add-all">{{ "candidate_list.add_all"|trans }}</button>
+          <button type="submit" class="button secondary float-right icon-plus" name="action" value="add-all">
+            {{ "candidate_list.add_all"|trans }}
+          </button>
         </p>
       {% elif show_remove_all %}
         <p class="mt-md">
-          <button type="submit"
-                  class="button secondary float-right icon-trash"
-                  name="action"
-                  value="remove-all">{{ "candidate_list.remove_all_added_candidates"|trans }}</button>
+          <button type="submit" class="button secondary float-right icon-trash" name="action" value="remove-all">
+            {{ "candidate_list.remove_all_added_candidates"|trans }}
+          </button>
         </p>
       {% endif %}
       {% include "pg/candidates/components/add_table.html" %}

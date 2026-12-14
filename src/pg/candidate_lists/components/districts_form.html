@@ -10,13 +10,16 @@
   <div class="checklist grid" id="district_list">
     {% for d in election.electoral_districts() %}
       {% let on_other_list = districts_on_other_lists.contains_key(&d) %}
-      <div class="checkbox {% if !available_districts.contains(&d) %}disabled{% endif %} {% if on_other_list && form.data.electoral_districts.contains(&d) %}error{% endif %}"
-           {% if on_other_list %}data-on-other-list="{{ d.code() }}"{% endif %}>
-        <input type="checkbox"
-               name="electoral_districts"
-               id="electoral_district_{{ d.code() }}"
-               value="{{ d.serde_name() }}"
-               {% if form.data.electoral_districts.contains(&d) %}checked{% endif %} />
+      <div
+        class="checkbox {% if !available_districts.contains(&d) %}disabled{% endif %} {% if on_other_list && form.data.electoral_districts.contains(&d) %}error{% endif %}"
+        {% if on_other_list %}data-on-other-list="{{ d.code() }}"{% endif %}>
+        <input
+          type="checkbox"
+          name="electoral_districts"
+          id="electoral_district_{{ d.code() }}"
+          value="{{ d.serde_name() }}"
+          {% if form.data.electoral_districts.contains(&d) %}checked{% endif %}
+        />
         <label for="electoral_district_{{ d.code() }}">{{ d|district_name }}</label>
       </div>
     {% endfor %}
@@ -24,8 +27,9 @@
   {% for (d, other) in districts_on_other_lists %}
     {% let name = d|district_name %}
     {% let fix_path = other.update_path_from(&close_action).to_string() %}
-    <span class="error district-duplicate-warning mt-md {% if !form.data.electoral_districts.contains(d) %}hidden{% endif %}"
-          data-district="{{ d.code() }}">{{ "candidate_list.districts.duplicate_warning"|trans(&name, &fix_path) |safe }}</span>
+    <span
+      class="error district-duplicate-warning mt-md {% if !form.data.electoral_districts.contains(d) %}hidden{% endif %}"
+      data-district="{{ d.code() }}">{{ "candidate_list.districts.duplicate_warning"|trans(&name, &fix_path) |safe }}</span>
   {% endfor %}
   {% for error in form|error("electoral_districts") %}<span class="error">{{ error }}</span>{% endfor %}
 </fieldset>

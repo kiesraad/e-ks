@@ -20,6 +20,7 @@ cargo build --locked --release -p eks-development
 cp target/release/dev bin/dev
 cp target/release/setup bin/setup
 cp target/release/update_locales bin/update_locales
+cp target/release/format_templates bin/format_templates
 
 echo "$CARGO_VERSION" > bin/version
 bin/setup "$@"

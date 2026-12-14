@@ -9,16 +9,14 @@
         <ul class="tags-list">
           {% for district in full_list.list.electoral_districts %}
             <li class="tag {% if duplicate_districts.contains(district) %}error{% endif %}">
-              <a href="{{ full_list.list.update_path() }}"
-                 {% if duplicate_districts.contains(district) %}class="error"{% endif %}>
+              <a href="{{ full_list.list.update_path() }}" {% if duplicate_districts.contains(district) %}class="error"{% endif %}>
                 {{ district|district_name }}
               </a>
             </li>
           {% endfor %}
         </ul>
       {% endif %}
-      <a href="{{ full_list.list.update_path() }}"
-         class="button tertiary icon-edit">{{ "candidate_list.form.update.title"|trans }}</a>
+      <a href="{{ full_list.list.update_path() }}" class="button tertiary icon-edit">{{ "candidate_list.form.update.title"|trans }}</a>
     </div>
   {% endif %}
 {% endblock %}
@@ -46,9 +44,10 @@
       <div>
         {% if !("paper_correction_mode"|value_true) %}
           <p>{{ "candidate_list.actions.import_export"|trans }}:</p>
-          <a href="{{ full_list.list.import_path() }}"
-             class="button secondary icon-upload"
-             title="{{ "candidate_list.actions.import_export"|trans }}"></a>
+          <a
+            href="{{ full_list.list.import_path() }}"
+            class="button secondary icon-upload"
+            title='{{ "candidate_list.actions.import_export"|trans }}'></a>
         {% endif %}
       </div>
       {% if full_list.candidates.len() < candidate_limit %}
@@ -59,14 +58,10 @@
               {% if all_persons_added %}
                 <span class="button secondary icon-plus disabled" aria-disabled="true">{{ "candidate_list.actions.from_candidate_register"|trans }}</span>
               {% else %}
-                <a href="{{ full_list.list.add_candidate_path() }}"
-                   class="button secondary icon-plus open-modal"
-                   type="button">{{ "candidate_list.actions.from_candidate_register"|trans }}</a>
+                <a href="{{ full_list.list.add_candidate_path() }}" class="button secondary icon-plus open-modal" type="button">{{ "candidate_list.actions.from_candidate_register"|trans }}</a>
               {% endif %}
             {% endif %}
-            <a href="{{ full_list.list.create_candidate_path() }}"
-               class="button secondary icon-plus open-modal"
-               type="button">{{ "candidate_list.actions.add_new"|trans }}</a>
+            <a href="{{ full_list.list.create_candidate_path() }}" class="button secondary icon-plus open-modal" type="button">{{ "candidate_list.actions.add_new"|trans }}</a>
           </div>
         </div>
       {% endif %}

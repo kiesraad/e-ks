@@ -25,12 +25,9 @@
           </div>
         </div>
         <div class="examination-strip">
-          <a href="{{ political_group.brp_overview_pdf_path() }}"
-             class="button primary icon-download">{{ "csb.finish_examination.download_pdf"|trans }}</a>
-          <a href="{{ political_group.brp_overview_docx_path() }}"
-             class="button secondary icon-download">{{ "csb.finish_examination.download_word"|trans }}</a>
-          <a href="{{ political_group.brp_overview_markdown_path() }}"
-             class="button secondary icon-download">{{ "csb.finish_examination.download_markdown"|trans }}</a>
+          <a href="{{ political_group.brp_overview_pdf_path() }}" class="button primary icon-download">{{ "csb.finish_examination.download_pdf"|trans }}</a>
+          <a href="{{ political_group.brp_overview_docx_path() }}" class="button secondary icon-download">{{ "csb.finish_examination.download_word"|trans }}</a>
+          <a href="{{ political_group.brp_overview_markdown_path() }}" class="button secondary icon-download">{{ "csb.finish_examination.download_markdown"|trans }}</a>
         </div>
       </div>
     {% endif %}
@@ -38,8 +35,7 @@
       {% if brp_running %}
         <div class="examination-panel-header">
           <div class="examination-panel-actions">
-            <a class="button secondary"
-               href="{{ political_group.all_brp_findings_path() }}">{{ "csb.brp.refresh"|trans }}</a>
+            <a class="button secondary" href="{{ political_group.all_brp_findings_path() }}">{{ "csb.brp.refresh"|trans }}</a>
           </div>
         </div>
       {% else if brp_incomplete.is_some() %}

@@ -2,21 +2,22 @@
   <ul>
     <li>
       {% let election = "election"|election_value %}
-      <a href="{{ overlay.forward(person.update_path() ) }}"
-         class="{{ person.personal_info_class(election) }}">{{ "person.personal_details"|trans }}</a>
+      <a href="{{ overlay.forward(person.update_path() ) }}" class="{{ person.personal_info_class(election) }}">{{ "person.personal_details"|trans }}</a>
     </li>
     {% if !person.needs_representative() || conditional_next_step|default(false) %}
       <li class="show-nl">
-        <a href="{{ overlay.forward(person.update_address_path() ) }}"
-           class="{% if person.address.get_problems(crate::structs::common::Severity::Info).is_all_good() %}ok{% else if should_warn|default(true) %}warning{% endif %}">
+        <a
+          href="{{ overlay.forward(person.update_address_path() ) }}"
+          class="{% if person.address.get_problems(crate::structs::common::Severity::Info).is_all_good() %}ok{% else if should_warn|default(true) %}warning{% endif %}">
           {{ "person.correspondence_address"|trans }}
         </a>
       </li>
     {% endif %}
     {% if person.needs_representative() || conditional_next_step|default(false) %}
       <li class="hide-nl">
-        <a href="{{ overlay.forward(person.update_representative_path() ) }}"
-           class="{% if person.is_representative_complete() %}ok{% else if should_warn|default(true) %}warning{% endif %}">
+        <a
+          href="{{ overlay.forward(person.update_representative_path() ) }}"
+          class="{% if person.is_representative_complete() %}ok{% else if should_warn|default(true) %}warning{% endif %}">
           {{ "person.representative"|trans }}
         </a>
       </li>

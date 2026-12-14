@@ -159,7 +159,7 @@ mod tests {
 
     fn general_information_card_link(initial: bool) -> String {
         format!(
-            "\"{}\"",
+            "'{}'",
             if initial {
                 ListDesignation::update_path()
                     .with_query_params(QueryParamState::initial())

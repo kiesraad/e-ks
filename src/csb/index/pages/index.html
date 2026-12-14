@@ -5,11 +5,11 @@
 {% block content %}
   {% let election = "election"|election_value %}
   <div class="cards cards-csb-phases">
-    <a class="card csb-phase-card {% if current_phase == 1 %}csb-phase-active{% else %}csb-phase-completed{% endif %}"
-       href="{{ crate::csb::registered_political_groups::CsbRegisteredPoliticalGroupsPath }}">
+    <a
+      class="card csb-phase-card {% if current_phase == 1 %}csb-phase-active{% else %}csb-phase-completed{% endif %}"
+      href="{{ crate::csb::registered_political_groups::CsbRegisteredPoliticalGroupsPath }}">
       <div class="card-header">
-        <div class="csb-phase-badge {% if current_phase == 1 %}csb-phase-badge-unlocked{% else %}csb-phase-badge-check{% endif %}">
-        </div>
+        <div class="csb-phase-badge {% if current_phase == 1 %}csb-phase-badge-unlocked{% else %}csb-phase-badge-check{% endif %}"></div>
         <div>
           <h4>{{ "csb.index.phase"|trans("0") }}</h4>
         </div>
@@ -26,11 +26,11 @@
       </div>
       <p class="card-footer">{{ "csb.index.go_to_registered_political_groups"|trans }}</p>
     </a>
-    <a class="card csb-phase-card {% if current_phase == 1 %}csb-phase-active{% else %}csb-phase-completed{% endif %}"
-       href="{{ crate::csb::pre_submission::CsbPreSubmissionOverviewPath }}">
+    <a
+      class="card csb-phase-card {% if current_phase == 1 %}csb-phase-active{% else %}csb-phase-completed{% endif %}"
+      href="{{ crate::csb::pre_submission::CsbPreSubmissionOverviewPath }}">
       <div class="card-header">
-        <div class="csb-phase-badge {% if current_phase == 1 %}csb-phase-badge-unlocked{% else %}csb-phase-badge-check{% endif %}">
-        </div>
+        <div class="csb-phase-badge {% if current_phase == 1 %}csb-phase-badge-unlocked{% else %}csb-phase-badge-check{% endif %}"></div>
         <div>
           <h4>{{ "csb.index.phase"|trans("1") }}</h4>
         </div>
@@ -51,11 +51,11 @@
       </div>
       <p class="card-footer">{{ "csb.index.go_to_pre_submission"|trans }}</p>
     </a>
-    <a class="card csb-phase-card {% if current_phase == 2 %}csb-phase-active{% else %}csb-phase-muted{% endif %}"
-       href="{{ crate::csb::examination::CsbExaminationOverviewPath }}">
+    <a
+      class="card csb-phase-card {% if current_phase == 2 %}csb-phase-active{% else %}csb-phase-muted{% endif %}"
+      href="{{ crate::csb::examination::CsbExaminationOverviewPath }}">
       <div class="card-header">
-        <div class="csb-phase-badge {% if current_phase > 2 %}csb-phase-badge-check{% else %}csb-phase-badge-unlocked{% endif %}">
-        </div>
+        <div class="csb-phase-badge {% if current_phase > 2 %}csb-phase-badge-check{% else %}csb-phase-badge-unlocked{% endif %}"></div>
         <div>
           <h4>{{ "csb.index.phase"|trans("2") }}</h4>
         </div>
@@ -77,11 +77,11 @@
       </div>
       <p class="card-footer">{{ "csb.index.go_to_examination"|trans }}</p>
     </a>
-    <a class="card csb-phase-card {% if current_phase == 3 %}csb-phase-active{% else %}csb-phase-muted{% endif %}"
-       href="{{ crate::csb::recovery::CsbRecoveryOverviewPath }}">
+    <a
+      class="card csb-phase-card {% if current_phase == 3 %}csb-phase-active{% else %}csb-phase-muted{% endif %}"
+      href="{{ crate::csb::recovery::CsbRecoveryOverviewPath }}">
       <div class="card-header">
-        <div class="csb-phase-badge {% if current_phase > 3 %}csb-phase-badge-check{% else %}csb-phase-badge-unlocked{% endif %}">
-        </div>
+        <div class="csb-phase-badge {% if current_phase > 3 %}csb-phase-badge-check{% else %}csb-phase-badge-unlocked{% endif %}"></div>
         <div>
           <h4>{{ "csb.index.phase"|trans("3") }}</h4>
         </div>
@@ -102,8 +102,9 @@
       </div>
       <p class="card-footer">{{ "csb.index.go_to_recovery"|trans }}</p>
     </a>
-    <a class="card csb-phase-card {% if current_phase == 4 %}csb-phase-active{% else %}csb-phase-muted{% endif %}"
-       href="{{ crate::csb::finalise::CsbFinalisePath }}">
+    <a
+      class="card csb-phase-card {% if current_phase == 4 %}csb-phase-active{% else %}csb-phase-muted{% endif %}"
+      href="{{ crate::csb::finalise::CsbFinalisePath }}">
       <div class="card-header">
         <div class="csb-phase-badge csb-phase-badge-unlocked"></div>
         <div>

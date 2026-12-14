@@ -10,8 +10,7 @@
     {{ omission_strip(overview_url, rows) }}
     {% if show_go_to_all %}
       <div class="float-right mt-md">
-        <a class="button secondary icon-chevron-end"
-           href="{{ political_group.all_restorations_path() }}">{{ "csb.group.omission_all"|trans }}</a>
+        <a class="button secondary icon-chevron-end" href="{{ political_group.all_restorations_path() }}">{{ "csb.group.omission_all"|trans }}</a>
       </div>
     {% endif %}
   </div>
@@ -23,8 +22,7 @@
       {% for view in omissions %}
         <li>
           {% if let Some(path) = view.path %}
-            <a class="restoration-tag{% if !view.omission.recoverable %} restoration-tag-unrecoverable{% endif %}"
-               href="{{ path }}">{{ view.omission.title }}</a>
+            <a class="restoration-tag{% if !view.omission.recoverable %} restoration-tag-unrecoverable{% endif %}" href="{{ path }}">{{ view.omission.title }}</a>
           {% else %}
             <span class="restoration-tag{% if !view.omission.recoverable %} restoration-tag-unrecoverable{% endif %}">{{ view.omission.title }}</span>
           {% endif %}
@@ -34,26 +32,29 @@
   </div>
 {% endmacro omission_group %}
 {% macro status_buttons(political_group, omission, redirect, part, size="", part_field="electoral_district") %}
-  <form method="post"
-        class="omission-status-control"
-        data-keep-scroll
-        action="{{ political_group.set_omission_status_path(omission.id, redirect) }}">
-    <input type="hidden" name="csrf_token" value="{{ "csrf_token"|str_value }}">
+  <form
+    method="post"
+    class="omission-status-control"
+    data-keep-scroll
+    action="{{ political_group.set_omission_status_path(omission.id, redirect) }}">
+    <input type="hidden" name="csrf_token" value='{{ "csrf_token"|str_value }}'>
     {% if !part.is_empty() %}
       <input type="hidden" name="{{ part_field }}" value="{{ part }}">
     {% endif %}
-    <button type="submit"
-            name="status"
-            value="{% if omission.status.is_recovered() %}pending{% else %}recovered{% endif %}"
-            aria-pressed="{{ omission.status.is_recovered() }}"
-            class="button {{ size }} {% if omission.status.is_recovered() %}selected{% else %}secondary{% endif %}">
+    <button
+      type="submit"
+      name="status"
+      value="{% if omission.status.is_recovered() %}pending{% else %}recovered{% endif %}"
+      aria-pressed="{{ omission.status.is_recovered() }}"
+      class="button {{ size }} {% if omission.status.is_recovered() %}selected{% else %}secondary{% endif %}">
       {{ "csb.recovery.recovered"|trans }}
     </button>
-    <button type="submit"
-            name="status"
-            value="{% if omission.status.is_not_recovered() %}pending{% else %}not-recovered{% endif %}"
-            aria-pressed="{{ omission.status.is_not_recovered() }}"
-            class="button {{ size }} {% if omission.status.is_not_recovered() %}primary-destructive selected{% else %}secondary{% endif %}">
+    <button
+      type="submit"
+      name="status"
+      value="{% if omission.status.is_not_recovered() %}pending{% else %}not-recovered{% endif %}"
+      aria-pressed="{{ omission.status.is_not_recovered() }}"
+      class="button {{ size }} {% if omission.status.is_not_recovered() %}primary-destructive selected{% else %}secondary{% endif %}">
       {{ "csb.recovery.not_recovered"|trans }}
     </button>
   </form>
@@ -77,16 +78,18 @@
                 {% if !loop.first %}<span class="districts-separator" aria-hidden="true">|</span>{% endif %}
                 {{ district|district_name }}
               {% endfor %}
-            {% endmatch %}
-          </th>
-          <td>{{ status_buttons(political_group, part_row.omission, redirect, part_row.value() , size="xs", part_field=part_row.field()) }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  {{ status_buttons(political_group, row.omission, redirect, "") }}
-{% endif %}
+              {% endmatch %}
+            </th>
+            <td>
+              {{ status_buttons(political_group, part_row.omission, redirect, part_row.value() , size="xs", part_field=part_row.field()) }}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    {{ status_buttons(political_group, row.omission, redirect, "") }}
+  {% endif %}
 {% endmacro status_control %}
 {% macro districts_line(districts) %}
   {% let election = "election"|election_value %}
@@ -122,12 +125,12 @@
   {% let election = "election"|election_value %}
   {% let lists = row.omission.candidate_lists() %}
   {% let per_part = scope_list.is_empty() && row.omission.is_actionable() && row.parts.len() > 1 %}
-  <li class="omission-status-row{% if per_part %} omission-status-row-per-part{% endif %}"
-      data-id="{{ row.omission.id }}{% for part in row.parts %} {{ part.omission.id }}{% endfor %}">
+  <li
+    class="omission-status-row{% if per_part %} omission-status-row-per-part{% endif %}"
+    data-id="{{ row.omission.id }}{% for part in row.parts %} {{ part.omission.id }}{% endfor %}">
     <div class="omission-status-text">
       {% if let Some(path) = row.path %}
-        <a class="restoration-tag{% if !row.omission.recoverable %} restoration-tag-unrecoverable{% endif %}"
-           href="{{ path }}">{{ row.omission.title }}</a>
+        <a class="restoration-tag{% if !row.omission.recoverable %} restoration-tag-unrecoverable{% endif %}" href="{{ path }}">{{ row.omission.title }}</a>
       {% else %}
         <span class="restoration-tag{% if !row.omission.recoverable %} restoration-tag-unrecoverable{% endif %}">{{ row.omission.title }}</span>
       {% endif %}
@@ -179,8 +182,7 @@
     {{ caller() }}
     {% if show_go_to_all %}
       <div class="float-right mt-md">
-        <a class="button secondary icon-chevron-end"
-           href="{{ political_group.all_restorations_path() }}">{{ "csb.group.omission_all"|trans }}</a>
+        <a class="button secondary icon-chevron-end" href="{{ political_group.all_restorations_path() }}">{{ "csb.group.omission_all"|trans }}</a>
       </div>
     {% endif %}
   </div>
@@ -202,14 +204,12 @@
   </div>
 {% endmacro omission_strip %}
 {% macro brp_strip(brp, badges, incomplete_reason, problems, findings_url) %}
-  <div class="restoration-strip {% if brp.has_unhandled_errors() %}restoration-strip-error{% endif %}"
-       data-brp-strip>
+  <div class="restoration-strip {% if brp.has_unhandled_errors() %}restoration-strip-error{% endif %}" data-brp-strip>
     <ul class="restoration-tags">
       {% for badge in badges %}
         <li>
           {% if let Some(url) = findings_url.as_ref() && badge.has_findings() %}
-            <a class="restoration-tag restoration-tag-{{ badge.css() }}"
-               href="{{ url }}">{{ badge.strip_label_key() |trans(&badge.strip_label_count() ) }}</a>
+            <a class="restoration-tag restoration-tag-{{ badge.css() }}" href="{{ url }}">{{ badge.strip_label_key() |trans(&badge.strip_label_count() ) }}</a>
           {% else %}
             <span class="restoration-tag restoration-tag-{{ badge.css() }}">{{ badge.strip_label_key() |trans(&badge.strip_label_count() ) }}</span>
           {% endif %}
@@ -227,9 +227,7 @@
   {% endif %}
 {% endmacro brp_strip %}
 {% macro brp_finished_notice(status_url) %}
-  <div class="alert alert-success"
-       hidden
-       data-brp-status-url="{{ status_url }}">{{ "csb.brp.finished"|trans }}</div>
+  <div class="alert alert-success" hidden data-brp-status-url="{{ status_url }}">{{ "csb.brp.finished"|trans }}</div>
 {% endmacro brp_finished_notice %}
 {% macro brp_group(candidate) %}
   <h3 class="examination-panel-group">{{ candidate.person.name.display() }}</h3>
@@ -238,8 +236,9 @@
       {% for finding in candidate.findings %}
         <li>
           {% if let Some(url) = candidate.path %}
-            <a class="restoration-tag {% if finding.handled %}restoration-tag-handled{% else %}restoration-tag-error{% endif %}"
-               href="{{ url }}">{{ finding.message }}</a>
+            <a
+              class="restoration-tag {% if finding.handled %}restoration-tag-handled{% else %}restoration-tag-error{% endif %}"
+              href="{{ url }}">{{ finding.message }}</a>
           {% else %}
             <span class="restoration-tag restoration-tag-{{ finding.css() }}">{{ finding.message }}</span>
           {% endif %}
@@ -250,8 +249,8 @@
   </div>
 {% endmacro brp_group %}
 {% macro icon_tag(modifier, label) %}
-  <span class="restoration-tag restoration-tag-{{ modifier }} restoration-tag-icon-only"
-        title="{{ label }}"><span class="visually-hidden">{{ label }}</span></span>
+  <span class="restoration-tag restoration-tag-{{ modifier }} restoration-tag-icon-only" title="{{ label }}"><span
+      class="visually-hidden">{{ label }}</span></span>
 {% endmacro icon_tag %}
 {% macro problems_group(label, url, problems) %}
   {% if !label.is_empty() %}<h3 class="examination-panel-group">{{ label }}</h3>{% endif %}
@@ -265,8 +264,7 @@
   {% for problem in problems %}
     <li>
       {% if let Some(url) = url %}
-        <a class="restoration-tag restoration-tag-{{ problem.severity().restoration_tag_modifier() }}"
-           href="{{ url }}">{{ problem.translate(locale) }}</a>
+        <a class="restoration-tag restoration-tag-{{ problem.severity().restoration_tag_modifier() }}" href="{{ url }}">{{ problem.translate(locale) }}</a>
       {% else %}
         <span class="restoration-tag restoration-tag-{{ problem.severity().restoration_tag_modifier() }}">{{ problem.translate(locale) }}</span>
       {% endif %}

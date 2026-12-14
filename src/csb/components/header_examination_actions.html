@@ -1,8 +1,7 @@
 {% macro header_actions(political_group, include_all_restorations=false) %}
   <div class="header-buttons">
     {% if include_all_restorations %}
-      <a class="button secondary icon-restoration"
-         href="{{ political_group.all_restorations_path() }}">
+      <a class="button secondary icon-restoration" href="{{ political_group.all_restorations_path() }}">
         {% if political_group.mode.is_recovery() %}
           {{ "csb.recovery.omissions_title"|trans }}
           {% if political_group.recovery.pending > 0 %}

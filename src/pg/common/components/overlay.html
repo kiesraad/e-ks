@@ -4,15 +4,14 @@
 {% block page_heading %}{% endblock %}
 {% block overlay %}
   <div class="overlay-backdrop">
-    <form method="post"
-          class="overlay {% if "overlay_active"|value_true %}no-animation{% else %}animation{% endif %}"
-          {% if overlay.is_create() %}data-create{% endif %}>
+    <form
+      method="post"
+      class='overlay {% if "overlay_active"|value_true %}no-animation{% else %}animation{% endif %}'
+      {% if overlay.is_create() %}data-create{% endif %}>
       {{ macros::csrf_field() }}
       <header>
         <h2>{% block overlay_heading %}{{ overlay_title }}{% endblock %}</h2>
-        <a href="{{ overlay.close_url(close_action) }}"
-           class="close-overlay"
-           aria-label="{{ "action.close"|trans }}">
+        <a href="{{ overlay.close_url(close_action) }}" class="close-overlay" aria-label='{{ "action.close"|trans }}'>
           <span>{{ "action.close"|trans }}</span>
         </a>
       </header>

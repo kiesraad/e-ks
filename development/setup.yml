@@ -34,19 +34,6 @@ commands:
       - up
       - --quiet-pull
       - --detach
-  build_djlint_docker_image:
-    command: docker
-    args:
-      - build
-      - --build-arg
-      - UID=__UID__
-      - --build-arg
-      - GID=__GID__
-      - -f
-      - development/djlint.Dockerfile
-      - -t
-      - djlint
-      - .
   esbuild_bundle:
     command: ./bin/esbuild
     args:

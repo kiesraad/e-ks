@@ -90,6 +90,14 @@ jobs:
     steps:
       - *checkout
 
+      - &setup-stable-rust
+        name: Setup Rust
+        shell: bash
+        run: >
+          rustup update stable &&
+          rustup default stable &&
+          rustup component add --toolchain stable clippy
+
       # Version is read from development/setup.yml
       - name: Install biome
         run: |
@@ -100,19 +108,11 @@ jobs:
           chmod +x bin/biome
           bin/biome --version
 
-      - name: Build djlint image
-        run: docker build --build-arg "UID=$(id -u)" --build-arg "GID=$(id -g)" -f development/djlint.Dockerfile -t djlint .
-
       - name: Lint Typescript, CSS and playwright tests using Biome
         run: ./bin/biome ci --error-on-warnings ./frontend/scripts ./frontend/styles ./playwright/tests
 
-      - name: Lint HTML with djlint
-        run: |
-          docker run --rm \
-          -v ./src:/work/templates \
-          -v ./djlint.toml:/work/djlint.toml \
-          djlint \
-          djlint --lint --check --configuration=djlint.toml templates
+      - name: Check HTML template formatting with markup_fmt
+        run: cargo run --locked -p eks-development --bin format_templates -- --check
 
   lockfile:
     name: Cargo.lock up to date
@@ -123,14 +123,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - *checkout
-
-      - &setup-stable-rust
-        name: Setup Rust
-        shell: bash
-        run: >
-          rustup update stable &&
-          rustup default stable &&
-          rustup component add --toolchain stable clippy
+      - *setup-stable-rust
 
       - name: Check Cargo.lock against Cargo.toml
         run: cargo tree --locked --depth 0 > /dev/null

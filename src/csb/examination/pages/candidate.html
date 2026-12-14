@@ -69,11 +69,9 @@
           <div class="examination-panel-actions">
             {% if brp.state.is_not_checked() %}
               {% if brp.running %}
-                <a class="button secondary"
-                   href="{{ political_group.candidate_path(list_id, candidate.id) }}">{{ "csb.brp.refresh"|trans }}</a>
+                <a class="button secondary" href="{{ political_group.candidate_path(list_id, candidate.id) }}">{{ "csb.brp.refresh"|trans }}</a>
               {% else %}
-                <form method="post"
-                      action="{{ political_group.candidate_brp_check_path(list_id, candidate.id) }}">
+                <form method="post" action="{{ political_group.candidate_brp_check_path(list_id, candidate.id) }}">
                   {{ macros::csrf_field() }}
                   <button type="submit" class="button secondary">{{ "csb.brp.check_candidate"|trans }}</button>
                 </form>
@@ -123,14 +121,19 @@
                     </ul>
                   </td>
                   <td class="actions">
-                    <form method="post"
-                          data-keep-scroll
-                          action="{{ political_group.candidate_brp_finding_handled_path(list_id, candidate.id, row.index) }}">
+                    <form
+                      method="post"
+                      data-keep-scroll
+                      action="{{ political_group.candidate_brp_finding_handled_path(list_id, candidate.id, row.index) }}">
                       {{ macros::csrf_field() }}
                       {% if row.tag.handled %}
-                        <button type="submit" name="handled" value="false" class="button xs tertiary">{{ "csb.brp.handled.unignore"|trans }}</button>
+                        <button type="submit" name="handled" value="false" class="button xs tertiary">
+                          {{ "csb.brp.handled.unignore"|trans }}
+                        </button>
                       {% else %}
-                        <button type="submit" name="handled" value="true" class="button xs secondary">{{ "csb.brp.handled.ignore"|trans }}</button>
+                        <button type="submit" name="handled" value="true" class="button xs secondary">
+                          {{ "csb.brp.handled.ignore"|trans }}
+                        </button>
                       {% endif %}
                     </form>
                   </td>
@@ -148,8 +151,7 @@
           </div>
         {% endif %}
         <div class="float-right mt-md">
-          <a class="button secondary icon-chevron-end"
-             href="{{ political_group.all_brp_findings_path() }}">{{ "csb.group.examine_all"|trans }}</a>
+          <a class="button secondary icon-chevron-end" href="{{ political_group.all_brp_findings_path() }}">{{ "csb.group.examine_all"|trans }}</a>
         </div>
       </div>
     {% else %}

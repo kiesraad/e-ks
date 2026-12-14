@@ -6,7 +6,7 @@
   <ins>{{ cell_content(c) }}</ins>
   {% when None %}
   {{ cell_content(c) }}
-{% endmatch %}
+  {% endmatch %}
 {% endmacro %}
 {% macro cell_content(c) %}
   {% if let Some(marker) = c.marker %}<span class="position">{{ marker }}</span>{% endif %}
@@ -60,7 +60,8 @@
         {% for row in group.rows %}
           <tr>
             <td class="kind-col">
-              <span class="{{ row.kind.css_class() }}"><span aria-hidden="true">{{ row.kind.symbol() }}</span><span class="visually-hidden">{{ row.kind.label_key() |trans }}</span></span>
+              <span class="{{ row.kind.css_class() }}"><span aria-hidden="true">{{ row.kind.symbol() }}</span><span
+                  class="visually-hidden">{{ row.kind.label_key() |trans }}</span></span>
             </td>
             <th scope="row">{{ row.label }}</th>
             {% match row.detail %}
@@ -112,10 +113,10 @@
                 </ul>
               {% endif %}
             </td>
-          {% endmatch %}
-        </tr>
-      {% endfor %}
-    </tbody>
-  {% endfor %}
-</table>
+            {% endmatch %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    {% endfor %}
+  </table>
 {% endmacro %}

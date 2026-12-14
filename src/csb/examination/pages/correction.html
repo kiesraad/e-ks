@@ -33,13 +33,15 @@
           {% when CorrectionFieldType::Initials %}
           <p class="form-field form-field-sm">
             <label for="value">{{ "csb.correction.form.value_label"|trans }}</label>
-            <input type="text"
-                   name="value"
-                   id="value"
-                   value="{{ form.data.value }}"
-                   placeholder="{{ placeholder }}"
-                   class="initials-input"
-                   autocomplete="off" />
+            <input
+              type="text"
+              name="value"
+              id="value"
+              value="{{ form.data.value }}"
+              placeholder="{{ placeholder }}"
+              class="initials-input"
+              autocomplete="off"
+            />
             <label class="autoformat">
               <input type="checkbox" checked tabindex="-1" />
               <span>{{ "person.autoformat_initials"|trans }}</span>
@@ -51,37 +53,45 @@
             <label for="day_of_birth">{{ "csb.correction.form.value_label"|trans }}</label>
             <span class="date-input-row">
               <span class="date-separate hidden">
-                <input type="text"
-                       class="day"
-                       name="day_of_birth"
-                       id="day_of_birth"
-                       placeholder="{{ "common.date_field.day_placeholder"|trans }}"
-                       inputmode="numeric" />
+                <input
+                  type="text"
+                  class="day"
+                  name="day_of_birth"
+                  id="day_of_birth"
+                  placeholder='{{ "common.date_field.day_placeholder"|trans }}'
+                  inputmode="numeric"
+                />
                 <span class="dash">-</span>
-                <input type="text"
-                       class="month"
-                       name="month_of_birth"
-                       id="month_of_birth"
-                       placeholder="{{ "common.date_field.month_placeholder"|trans }}"
-                       aria-label="{{ "common.date_field.month"|trans }}"
-                       inputmode="numeric" />
+                <input
+                  type="text"
+                  class="month"
+                  name="month_of_birth"
+                  id="month_of_birth"
+                  placeholder='{{ "common.date_field.month_placeholder"|trans }}'
+                  aria-label='{{ "common.date_field.month"|trans }}'
+                  inputmode="numeric"
+                />
                 <span class="dash">-</span>
-                <input type="text"
-                       class="year"
-                       name="year_of_birth"
-                       id="year_of_birth"
-                       placeholder="{{ "common.date_field.year_placeholder"|trans }}"
-                       aria-label="{{ "common.date_field.year"|trans }}"
-                       inputmode="numeric" />
+                <input
+                  type="text"
+                  class="year"
+                  name="year_of_birth"
+                  id="year_of_birth"
+                  placeholder='{{ "common.date_field.year_placeholder"|trans }}'
+                  aria-label='{{ "common.date_field.year"|trans }}'
+                  inputmode="numeric"
+                />
               </span>
-              <input type="text"
-                     class="date"
-                     placeholder="{{ placeholder }}"
-                     name="date_of_birth"
-                     id="date_of_birth"
-                     value="{{ form.data.value }}"
-                     aria-label="{{ "person.fields.date_of_birth"|trans }}"
-                     inputmode="numeric" />
+              <input
+                type="text"
+                class="date"
+                placeholder="{{ placeholder }}"
+                name="date_of_birth"
+                id="date_of_birth"
+                value="{{ form.data.value }}"
+                aria-label='{{ "person.fields.date_of_birth"|trans }}'
+                inputmode="numeric"
+              />
             </span>
             {% for error in form|error("value") %}<span class="error">{{ error }}</span>{% endfor %}
           </p>
@@ -89,14 +99,17 @@
           {% let election = "election"|election_value %}
           <p class="form-field">
             <label for="locality">{{ "csb.correction.form.value_label"|trans }}</label>
-            <input type="text"
-                   placeholder="{{ placeholder }}"
-                   name="value"
-                   id="locality"
-                   value="{{ form.data.value }}"
-                   autocomplete="off" />
-            <span id="locality-suggestion"
-                  class="suggestion with-municipalities{% if election.frisian_export_allowed() %} frisian-aliases-allowed{% endif %} hidden">
+            <input
+              type="text"
+              placeholder="{{ placeholder }}"
+              name="value"
+              id="locality"
+              value="{{ form.data.value }}"
+              autocomplete="off"
+            />
+            <span
+              id="locality-suggestion"
+              class="suggestion with-municipalities{% if election.frisian_export_allowed() %} frisian-aliases-allowed{% endif %} hidden">
               {{ "person.fields.locality_suggestion"|trans }}
               <button type="button" id="locality-suggestion-name"></button>
             </span>
@@ -105,18 +118,13 @@
           {% when CorrectionFieldType::Text %}
           <p class="form-field">
             <label for="value">{{ "csb.correction.form.value_label"|trans }}</label>
-            <input type="text"
-                   name="value"
-                   id="value"
-                   value="{{ form.data.value }}"
-                   placeholder="{{ placeholder }}"
-                   autocomplete="off" />
+            <input type="text" name="value" id="value" value="{{ form.data.value }}" placeholder="{{ placeholder }}" autocomplete="off" />
             {% for error in form|error("value") %}<span class="error">{{ error }}</span>{% endfor %}
           </p>
-        {% endmatch %}
-      </div>
-    </fieldset>
-    {% include "pg/common/components/submit.html" %}
+          {% endmatch %}
+        </div>
+      </fieldset>
+      {% include "pg/common/components/submit.html" %}
+    </div>
   </div>
-</div>
 {% endblock %}

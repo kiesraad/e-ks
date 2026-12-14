@@ -4,16 +4,16 @@
 {% block content %}
   {% set audit_log_path = AuditLogPath.to_string() %}
   <section>
-    <form method="get"
-          action="{{ audit_log_path }}"
-          class="form audit-log-filters">
+    <form method="get" action="{{ audit_log_path }}" class="form audit-log-filters">
       <fieldset role="group">
-        <input type="text"
-               name="search"
-               placeholder="{{ "audit_log.filter.search_placeholder"|trans }}"
-               value="{{ filter.data.search }}"
-               class="form-control"
-               aria-label="{{ "audit_log.filter.search"|trans }}" />
+        <input
+          type="text"
+          name="search"
+          placeholder='{{ "audit_log.filter.search_placeholder"|trans }}'
+          value="{{ filter.data.search }}"
+          class="form-control"
+          aria-label='{{ "audit_log.filter.search"|trans }}'
+        />
         {% include "pg/common/components/audit_log_event_type_filter.html" %}
         <button type="submit" class="button">{{ "audit_log.filter.apply"|trans }}</button>
         {% if filter.data.is_active() %}

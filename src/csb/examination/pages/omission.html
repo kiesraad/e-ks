@@ -13,20 +13,20 @@
       <div class="omission-form-section">
         <h3>{{ "csb.omission.form.applies_to"|trans }}</h3>
         <div class="checkbox select-all-checkbox">
-          <input type="checkbox"
-                 for-checklist="omission_candidate_list"
-                 id="select-all-candidate-lists" />
+          <input type="checkbox" for-checklist="omission_candidate_list" id="select-all-candidate-lists" />
           <label for="select-all-candidate-lists">{{ "candidate_list.actions.select_all_candidate_lists"|trans }}</label>
         </div>
         <div class="checklist" id="omission_candidate_list">
           {% for option in available_candidate_lists %}
             <div class="checkbox {% if !option.applicable %}disabled{% endif %}">
-              <input type="checkbox"
-                     name="candidate_lists"
-                     id="omission_candidate_list_{{ option.id }}"
-                     value="{{ option.id }}"
-                     {% if form.data.candidate_lists.contains(&option.id) %}checked{% endif %}
-                     {% if !option.applicable %}disabled{% endif %} />
+              <input
+                type="checkbox"
+                name="candidate_lists"
+                id="omission_candidate_list_{{ option.id }}"
+                value="{{ option.id }}"
+                {% if form.data.candidate_lists.contains(&option.id) %}checked{% endif %}
+                {% if !option.applicable %}disabled{% endif %}
+              />
               <label for="omission_candidate_list_{{ option.id }}">{{ option.label }}</label>
             </div>
           {% endfor %}
@@ -41,22 +41,22 @@
       <div class="omission-form-section">
         <h3>{{ "csb.omission.form.applies_to"|trans }}</h3>
         <div class="checkbox select-all-checkbox">
-          <input type="checkbox"
-                 for-checklist="omission_district_list"
-                 id="select-all-districts" />
+          <input type="checkbox" for-checklist="omission_district_list" id="select-all-districts" />
           <label for="select-all-districts">{{ "candidate_list.actions.select_all_districts"|trans }}</label>
         </div>
         {% let election = "election"|election_value %}
         <div class="checklist grid" id="omission_district_list">
           {% for d in election.electoral_districts() %}
             <div class="checkbox {% if !available_districts.contains(&d) %}disabled{% endif %}">
-              <input type="checkbox"
-                     name="electoral_districts"
-                     data-district-nl="{{ d.title() }}"
-                     id="omission_district_{{ d.code() }}"
-                     value="{{ d.serde_name() }}"
-                     {% if form.data.electoral_districts.contains(&d) %}checked{% endif %}
-                     {% if !available_districts.contains(&d) %}disabled{% endif %} />
+              <input
+                type="checkbox"
+                name="electoral_districts"
+                data-district-nl="{{ d.title() }}"
+                id="omission_district_{{ d.code() }}"
+                value="{{ d.serde_name() }}"
+                {% if form.data.electoral_districts.contains(&d) %}checked{% endif %}
+                {% if !available_districts.contains(&d) %}disabled{% endif %}
+              />
               <label for="omission_district_{{ d.code() }}">{{ d|district_name }}</label>
             </div>
           {% endfor %}
@@ -74,14 +74,17 @@
           <ul class="omission-presets">
             {% for preset in group.presets %}
               <li>
-                <button type="button"
-                        class="omission-preset{% if !preset.recoverable %} omission-preset-unrecoverable{% endif %}"
-                        data-omission-preset
-                        data-title="{{ preset.title }}"
-                        data-description="{{ preset.description }}"
-                        data-help-text="{{ preset.help_text }}"
-                        data-recoverable="{{ preset.recoverable }}"
-                        {% if let Some(variants) = preset.district_variants %}data-district-variants="{{ variants }}"{% endif %}>{{ preset.title }}</button>
+                <button
+                  type="button"
+                  class="omission-preset{% if !preset.recoverable %} omission-preset-unrecoverable{% endif %}"
+                  data-omission-preset
+                  data-title="{{ preset.title }}"
+                  data-description="{{ preset.description }}"
+                  data-help-text="{{ preset.help_text }}"
+                  data-recoverable="{{ preset.recoverable }}"
+                  {% if let Some(variants) = preset.district_variants %}data-district-variants="{{ variants }}"{% endif %}>
+                  {{ preset.title }}
+                </button>
               </li>
             {% endfor %}
           </ul>
@@ -93,32 +96,26 @@
       <div class="form-row">
         <p class="form-field form-field-xl">
           <label for="title">{{ "csb.omission.form.title_label"|trans }}</label>
-          <input type="text"
-                 name="title"
-                 id="title"
-                 value="{{ form.data.title }}"
-                 data-omission-title />
+          <input type="text" name="title" id="title" value="{{ form.data.title }}" data-omission-title />
           {% for error in form|error("title") %}<span class="error">{{ error }}</span>{% endfor %}
         </p>
       </div>
       <div class="form-row">
         <p class="form-field form-field-xl">
           <label for="description">{{ "csb.omission.form.description_label"|trans }}</label>
-          <textarea name="description"
-                    id="description"
-                    rows="5"
-                    data-omission-description>{{ form.data.description }}</textarea>
+          <textarea name="description" id="description" rows="5" data-omission-description>{{ form.data.description }}</textarea>
           {% for error in form|error("description") %}<span class="error">{{ error }}</span>{% endfor %}
         </p>
       </div>
       <div class="form-row">
         <p class="form-field form-field-xl">
           <label for="help_text">{{ "csb.omission.form.help_text_label"|trans }}</label>
-          <textarea name="help_text"
-                    id="help_text"
-                    rows="5"
-                    data-omission-help-text
-                    {% if !form.data.recoverable %}readonly{% endif %}>{{ form.data.help_text }}</textarea>
+          <textarea
+            name="help_text"
+            id="help_text"
+            rows="5"
+            data-omission-help-text
+            {% if !form.data.recoverable %}readonly{% endif %}>{{ form.data.help_text }}</textarea>
           {% for error in form|error("help_text") %}<span class="error">{{ error }}</span>{% endfor %}
           <span class="hint">{{ "csb.omission.form.help_text_hint"|trans }}</span>
         </p>
@@ -126,12 +123,14 @@
       <div class="form-row">
         <div class="form-field form-field-xl">
           <div class="checkbox">
-            <input type="checkbox"
-                   name="recoverable"
-                   id="recoverable"
-                   value="true"
-                   data-omission-recoverable
-                   {% if form.data.recoverable %}checked{% endif %} />
+            <input
+              type="checkbox"
+              name="recoverable"
+              id="recoverable"
+              value="true"
+              data-omission-recoverable
+              {% if form.data.recoverable %}checked{% endif %}
+            />
             <label for="recoverable">{{ "csb.omission.form.recoverable_label"|trans }}</label>
           </div>
           <span class="warning hidden" data-omission-no-letter-warning>{{ "csb.omission.form.no_omission_letter_hint"|trans }}</span>

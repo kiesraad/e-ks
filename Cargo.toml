@@ -90,6 +90,7 @@ config = { version = "0.15.27", default-features = false } # 100M downloads (rus
 
 # development tooling
 dotenvy = "0.15.7"
+markup_fmt = "0.28.0"
 saphyr = { version = "0.4.1", default-features = false }
 serde-saphyr = { version = "2.0.0", default-features = false, features = ["deserialize"] }
 

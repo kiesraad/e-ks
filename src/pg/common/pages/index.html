@@ -2,8 +2,7 @@
 {% set browser_title = "common.overview"|trans %}
 {% block header_action %}
   {% if "can_switch_election"|value_true %}
-    <a href="{{ crate::common::SwitchElectionPath.to_string() }}"
-       class="button secondary">{{ "common.switch_election.label"|trans }}</a>
+    <a href="{{ crate::common::SwitchElectionPath.to_string() }}" class="button secondary">{{ "common.switch_election.label"|trans }}</a>
   {% endif %}
 {% endblock %}
 {% let election = "election"|election_value %}
@@ -15,7 +14,7 @@
 {% block content %}
   <h2 class="hidden">{{ "common.steps"|trans }}</h2>
   <div class="cards cards-home">
-    <a class="card" href="{{ "general_information_path"|str_value }}">
+    <a class="card" href='{{ "general_information_path"|str_value }}'>
       <div class="card-header">
         <div class="badge badge-data {{ general_problems_severity }}"></div>
         <div>
@@ -42,8 +41,7 @@
       </div>
       <p class="card-footer">{{ "action.manage_data"|trans }}</p>
     </a>
-    <a href="{{ crate::structs::candidate_lists::CandidateList::list_path() }}"
-       class="card card-candidate-list">
+    <a href="{{ crate::structs::candidate_lists::CandidateList::list_path() }}" class="card card-candidate-list">
       <div class="card-header">
         <div class="badge badge-candidates-list {{ problematic_lists_severity }}"></div>
         <div>

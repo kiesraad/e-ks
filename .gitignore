@@ -34,6 +34,7 @@ lcov.info
 /bin/dev
 /bin/setup
 /bin/update_locales
+/bin/format_templates
 /bin/version
 
 /models/*.pdf

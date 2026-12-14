@@ -225,7 +225,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = response_body_string(response).await;
         assert_eq!(
-            body.matches("<li class=\"omission-status-row").count(),
+            body.matches("class=\"omission-status-row").count(),
             1,
             "{body}"
         );
@@ -268,7 +268,7 @@ mod tests {
 
         assert_eq!(response.status(), StatusCode::OK);
         let body = response_body_string(response).await;
-        assert_eq!(body.matches("<li class=\"omission-status-row").count(), 2);
+        assert_eq!(body.matches("class=\"omission-status-row").count(), 2);
         assert!(body.contains("Groningen"), "{body}");
         assert!(body.contains("Utrecht"), "{body}");
     }

@@ -47,8 +47,7 @@
               <td>{{ appellation_label }}: {{ paper_corrected::value(group_info.appellation) }}</td>
               <td></td>
               <td class="actions">
-                <a href="{{ political_group.correction_appellation_path() }}"
-                   aria-label="{{ "action.edit"|trans }}"></a>
+                <a href="{{ political_group.correction_appellation_path() }}" aria-label='{{ "action.edit"|trans }}'></a>
               </td>
             </tr>
           {% else %}
@@ -115,7 +114,9 @@
                 <td></td>
               </tr>
               <tr>
-                <td><s>{{ "political_group.authorised_agent"|trans }}: {{ paper_corrected::value(name_authorisation.authorised_agent) }}</s></td>
+                <td>
+                  <s>{{ "political_group.authorised_agent"|trans }}: {{ paper_corrected::value(name_authorisation.authorised_agent) }}</s>
+                </td>
                 <td><span class="restoration-tag restoration-tag-scrapped">{{ "csb.recovery.scrapped"|trans }}</span></td>
                 <td></td>
               </tr>

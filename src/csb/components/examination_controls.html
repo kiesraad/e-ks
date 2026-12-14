@@ -7,10 +7,9 @@
         {{ "csb.group.unfinished"|trans }}
       {% endif %}
     </p>
-    <form method="post"
-          action="{{ political_group.examination_toggle_finish_path(toggle_redirect_url) }}">
+    <form method="post" action="{{ political_group.examination_toggle_finish_path(toggle_redirect_url) }}">
       {{ macros::csrf_field() }}
-      <label class="switch" aria-label="{{ "csb.group.toggle"|trans }}">
+      <label class="switch" aria-label='{{ "csb.group.toggle"|trans }}'>
         <input type="submit">
         <span class="slider"></span>
       </label>
@@ -18,7 +17,6 @@
   </div>
   {% if include_delete | default(false) %}
     <span class="examination-controls-divider" aria-hidden="true"></span>
-    <a class="button tertiary-destructive icon-trash-end"
-       href="{{ political_group.delete_path() }}">{{ "action.delete"|trans }}</a>
+    <a class="button tertiary-destructive icon-trash-end" href="{{ political_group.delete_path() }}">{{ "action.delete"|trans }}</a>
   {% endif %}
 </div>

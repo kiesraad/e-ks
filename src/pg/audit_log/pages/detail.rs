@@ -193,7 +193,7 @@ mod tests {
         assert!(body.contains("diff-table"));
         // Additions are marked with text as well as a glyph, and inserted values
         // are marked up as insertions.
-        assert!(body.contains(r#"<span class="visually-hidden">Added</span>"#));
+        assert!(body.contains(r#"class="visually-hidden">Added</span>"#));
         assert!(body.contains("<ins>"));
         // The address fields sit under their own heading.
         assert!(body.contains(r#"<th scope="colgroup" colspan="4">Correspondence address</th>"#));
@@ -227,7 +227,7 @@ mod tests {
         let body = response_body_string(response).await;
         assert!(body.contains(r#"<th scope="row">Locality</th>"#), "{body}");
         assert!(body.contains("Juinen") && body.contains("Nieuwegein"));
-        assert!(body.contains(r#"<span class="visually-hidden">Removed</span>"#));
+        assert!(body.contains(r#"class="visually-hidden">Removed</span>"#));
         assert!(body.contains(r#"<em class="empty-value">(empty)</em>"#));
         assert!(body.contains("<del>"));
 

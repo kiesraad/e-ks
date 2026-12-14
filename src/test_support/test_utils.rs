@@ -52,10 +52,10 @@ pub fn display_opt<T: std::fmt::Display>(value: &Option<T>) -> Option<String> {
 }
 
 pub fn extract_csrf_token(body: &str) -> Option<TokenValue> {
-    let marker = "name=\"csrf_token\" value=\"";
+    let marker = "name=\"csrf_token\" value='";
     body.split(marker)
         .nth(1)
-        .and_then(|rest| rest.split('"').next())
+        .and_then(|rest| rest.split('\'').next())
         .map(|token| TokenValue(token.to_string()))
 }
 

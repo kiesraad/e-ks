@@ -988,7 +988,11 @@ mod tests {
         assert!(!body.contains("restoration-tag-handled"));
         assert!(body.contains("Ignore a BRP error once"), "{body}");
         // One button per finding, not a handled/not handled pair.
-        assert_eq!(body.matches(">Ignore</button>").count(), 2, "{body}");
+        assert_eq!(
+            body.matches(r#"name="handled" value="true""#).count(),
+            2,
+            "{body}"
+        );
         assert!(!body.contains("Undo ignore"));
         // The panel leads back to the list of every finding of the group.
         assert!(body.contains(&format!(
@@ -1081,12 +1085,17 @@ mod tests {
         // The ignored finding offers, muted, to undo that; the other one to
         // ignore it.
         assert_eq!(
-            body.matches(r#"class="button xs tertiary">Undo ignore</button>"#)
+            body.matches(r#"name="handled" value="false" class="button xs tertiary">"#)
                 .count(),
             1,
             "{body}"
         );
-        assert_eq!(body.matches(">Ignore</button>").count(), 1, "{body}");
+        assert!(body.contains("Undo ignore"), "{body}");
+        assert_eq!(
+            body.matches(r#"name="handled" value="true""#).count(),
+            1,
+            "{body}"
+        );
     }
 
     #[tokio::test]

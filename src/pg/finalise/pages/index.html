@@ -24,7 +24,9 @@
                   <span class="help" id="legend-error-help" role="tooltip">{{ "problems.legend.error_help"|trans }}</span>
                 </span>
                 <span>
-                  <button type="button" class="warning" aria-describedby="legend-warning-help">{{ "problems.legend.warning"|trans }}</button>
+                  <button type="button" class="warning" aria-describedby="legend-warning-help">
+                    {{ "problems.legend.warning"|trans }}
+                  </button>
                   <span class="help" id="legend-warning-help" role="tooltip">{{ "problems.legend.warning_help"|trans }}</span>
                 </span>
               </div>
@@ -42,8 +44,7 @@
                     <ul class="warnings tags-list">
                       {% for problem in problems.general.general %}
                         <li class="tag link">
-                          <a class="{{ problem.severity().class() }}"
-                             href="{{ problem.general_fix_path() }}">{{ problem.translate(locale) }}</a>
+                          <a class="{{ problem.severity().class() }}" href="{{ problem.general_fix_path() }}">{{ problem.translate(locale) }}</a>
                         </li>
                       {% endfor %}
                     </ul>
@@ -55,8 +56,7 @@
                     <ul class="warnings tags-list">
                       {% for problem in &agent_pp.problems %}
                         <li class="tag link">
-                          <a class="{{ problem.severity().class() }}"
-                             href="{{ agent_pp.entity.update_path_from(FinalisePath {}) }}">{{ problem.translate(locale) }}</a>
+                          <a class="{{ problem.severity().class() }}" href="{{ agent_pp.entity.update_path_from(FinalisePath {}) }}">{{ problem.translate(locale) }}</a>
                         </li>
                       {% endfor %}
                     </ul>
@@ -68,8 +68,7 @@
                     <ul class="warnings tags-list">
                       {% for problem in ls.problems %}
                         <li class="tag link">
-                          <a class="{{ problem.severity().class() }}"
-                             href="{{ ListSubmitter::update_path_from(FinalisePath {}) }}">{{ problem.translate(locale) }}</a>
+                          <a class="{{ problem.severity().class() }}" href="{{ ListSubmitter::update_path_from(FinalisePath {}) }}">{{ problem.translate(locale) }}</a>
                         </li>
                       {% endfor %}
                     </ul>
@@ -81,8 +80,9 @@
                     <ul class="warnings tags-list">
                       {% for problem in &ss_pp.problems %}
                         <li class="tag link">
-                          <a class="{{ problem.severity().class() }}"
-                             href="{{ ss_pp.entity.substitute_update_path_from(FinalisePath {}) }}">{{ problem.translate(locale) }}</a>
+                          <a
+                            class="{{ problem.severity().class() }}"
+                            href="{{ ss_pp.entity.substitute_update_path_from(FinalisePath {}) }}">{{ problem.translate(locale) }}</a>
                         </li>
                       {% endfor %}
                     </ul>
@@ -99,8 +99,7 @@
                     <ul class="warnings tags-list">
                       {% for problem in &candidate_pp.problems %}
                         <li class="tag link">
-                          <a class="{{ problem.severity().class() }}"
-                             href="{{ problem.person_fix_path(&candidate_pp.entity) }}">{{ problem.translate(locale) }}</a>
+                          <a class="{{ problem.severity().class() }}" href="{{ problem.person_fix_path(&candidate_pp.entity) }}">{{ problem.translate(locale) }}</a>
                         </li>
                       {% endfor %}
                     </ul>
@@ -115,15 +114,13 @@
                   {# NOTE ordering only works because we assume all general list problems are of the highest severity #}
                   {% for problem in &problems.lists.general %}
                     <li class="tag link">
-                      <a class="{{ problem.severity().class() }}"
-                         href="{{ problem.general_fix_path() }}">{{ problem.translate(locale) }}</a>
+                      <a class="{{ problem.severity().class() }}" href="{{ problem.general_fix_path() }}">{{ problem.translate(locale) }}</a>
                     </li>
                   {% endfor %}
                   {% for list_problems in &problems.lists.per_list %}
                     {% for problem in &list_problems.problems %}
                       <li class="tag link">
-                        <a class="{{ problem.severity().class() }}"
-                           href="{{ problem.candidate_list_fix_path(&list_problems.entity) }}">{{ problem.translate(locale) }}</a>
+                        <a class="{{ problem.severity().class() }}" href="{{ problem.candidate_list_fix_path(&list_problems.entity) }}">{{ problem.translate(locale) }}</a>
                       </li>
                     {% endfor %}
                   {% endfor %}
@@ -137,8 +134,7 @@
                 <ul class="warnings tags-list">
                   {% for problem in problems.info_problems %}
                     <li class="tag link">
-                      <a class="{{ problem.severity().class() }}"
-                         href="{{ problem.fix_path() }}">{{ problem.translate(locale) }}</a>
+                      <a class="{{ problem.severity().class() }}" href="{{ problem.fix_path() }}">{{ problem.translate(locale) }}</a>
                     </li>
                   {% endfor %}
                 </ul>

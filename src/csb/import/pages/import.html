@@ -9,9 +9,7 @@
 {% block content %}
   {% set import_action = CsbImportPath{}.to_string() %}
   {% include "csb/components/import_hash_form.html" %}
-  <form action="{{ crate::csb::import::CsbCreateEmptyPath{}.to_string() }}"
-        method="post"
-        class="form mt-xl">
+  <form action="{{ crate::csb::import::CsbCreateEmptyPath{}.to_string() }}" method="post" class="form mt-xl">
     {{ macros::csrf_field() }}
     <fieldset>
       <p class="text-balance w-32">{{ "csb.form.create_empty_explanation"|trans }}</p>

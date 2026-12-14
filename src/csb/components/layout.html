@@ -1,12 +1,11 @@
 {% extends "pg/common/components/base.html" %}
 {% import "pg/common/components/macros.html" as macros %}
 {% block head_extra %}
-  <meta name="csrf-token" content="{{ "csrf_token"|str_value }}">
+  <meta name="csrf-token" content='{{ "csrf_token"|str_value }}'>
 {% endblock %}
 {% macro breadcrumb(href, name, is_translatable=true) %}
   <li class="breadcrumb">
-    <a href="{{ href }}"
-       {% if !is_translatable %}title="{{ name }}"{% endif %}>
+    <a href="{{ href }}" {% if !is_translatable %}title="{{ name }}"{% endif %}>
       {% if is_translatable %}
         {{ name|trans }}
       {% else %}
@@ -19,12 +18,10 @@
   {% if status.has_changes() %}
     <div class="icon-container">
       {% if status.has_omissions() %}
-        <div class="icon-small omission-icon-small"
-             title="{{ "csb.status.omission"|trans }}"></div>
+        <div class="icon-small omission-icon-small" title='{{ "csb.status.omission"|trans }}'></div>
       {% endif %}
       {% if status.has_corrections() %}
-        <div class="icon-small correction-icon-small"
-             title="{{ "csb.status.correction"|trans }}"></div>
+        <div class="icon-small correction-icon-small" title='{{ "csb.status.correction"|trans }}'></div>
       {% endif %}
     </div>
   {% endif %}
@@ -47,9 +44,7 @@
       <div>
         <ul class="breadcrumbs">
           <li>
-            <a href="{{ crate::csb::index::CsbIndexPath }}"
-               class="home"
-               aria-label="{{ "common.home"|trans }}">
+            <a href="{{ crate::csb::index::CsbIndexPath }}" class="home" aria-label='{{ "common.home"|trans }}'>
               <span>{{ "common.home"|trans }}</span>
             </a>
           </li>
@@ -61,27 +56,21 @@
             <a href="{{ crate::csb::audit_log::CsbAuditLogPath{}.to_string() }}">{{ "audit_log.title"|trans }}</a>
           </li>
           <li>
-            <form method="post"
-                  action="{{ crate::common::LogoutPath }}"
-                  class="logout-form">
+            <form method="post" action="{{ crate::common::LogoutPath }}" class="logout-form">
               {{ macros::csrf_field() }}
               <button type="submit" class="logout">{{ "action.signout"|trans }}</button>
             </form>
           </li>
           {% let locale = "locale"|locale_value %}
           <li>
-            <form action="{{ crate::common::SwitchLanguagePath{}.to_string() }}"
-                  method="post"
-                  class="language-switch">
+            <form action="{{ crate::common::SwitchLanguagePath{}.to_string() }}" method="post" class="language-switch">
               {{ macros::csrf_field() }}
-              <button class="button sm {% if locale == crate::Locale::Nl %}active{% endif %}"
-                      type="submit"
-                      name="lang"
-                      value="nl">NL</button>
-              <button class="button sm {% if locale == crate::Locale::En %}active{% endif %}"
-                      type="submit"
-                      name="lang"
-                      value="en">EN</button>
+              <button class="button sm {% if locale == crate::Locale::Nl %}active{% endif %}" type="submit" name="lang" value="nl">
+                NL
+              </button>
+              <button class="button sm {% if locale == crate::Locale::En %}active{% endif %}" type="submit" name="lang" value="en">
+                EN
+              </button>
             </form>
           </li>
         </ul>

@@ -1,14 +1,14 @@
 <div class="steps-nav">
   <ul>
     <li>
-      <a href="{{ overlay.forward(name_authorisation.update_path() ) }}"
-         class="{{ name_authorisation.get_problems(*() ).highest_severity_class() }}">{{ "political_group.legal_name_data"|trans }}</a>
+      <a
+        href="{{ overlay.forward(name_authorisation.update_path() ) }}"
+        class="{{ name_authorisation.get_problems(*() ).highest_severity_class() }}">{{ "political_group.legal_name_data"|trans }}</a>
     </li>
   </ul>
   <ul>
     <li>
-      <a href="{{ overlay.forward(name_authorisation.delete_path() ) }}"
-         class="trash">{{ "political_group.actions.delete_name_authorisation"|trans }}</a>
+      <a href="{{ overlay.forward(name_authorisation.delete_path() ) }}" class="trash">{{ "political_group.actions.delete_name_authorisation"|trans }}</a>
     </li>
   </ul>
 </div>

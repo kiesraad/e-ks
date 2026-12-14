@@ -4,12 +4,7 @@
   </legend>
   <p class="form-field form-field-sm">
     <label for="position">{{ "candidate_list.fields.position"|trans }}</label>
-    <input type="number"
-           id="position"
-           name="position"
-           min="1"
-           value="{{ form.data.position }}"
-           required>
+    <input type="number" id="position" name="position" min="1" value="{{ form.data.position }}" required>
     {% for error in form|error("position") %}<span class="error">{{ error }}</span>{% endfor %}
     {% if let Some(position_warning) = position_warning %}
       <span class="warning">{{ "common.warning_prefix"|trans }}: {{ "problems.position_warning"|trans(&position_warning.max_candidates.to_string() ) }}</span>

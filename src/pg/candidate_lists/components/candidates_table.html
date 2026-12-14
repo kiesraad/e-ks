@@ -1,23 +1,18 @@
 {% include "pg/common/components/reorder_error.html" %}
-<table class="sortable"
-       id="candidate-table"
-       data-sortable-update-url="{{ full_list.list.reorder_path() }}"
-       data-max="{{ max_candidates }}">
+<table class="sortable" id="candidate-table" data-sortable-update-url="{{ full_list.list.reorder_path() }}" data-max="{{ max_candidates }}">
   <thead>
     <tr>
       <th scope="col" colspan="2">{{ "candidate_list.fields.position"|trans }}</th>
       <th scope="col" class="col-name">{{ "person.fields.name"|trans }}</th>
       <th scope="col" class="col-residence">{{ "person.fields.place_of_residence"|trans }}</th>
-      <th scope="col"
-          class="statistic nowrap {% if full_list.candidates.len() > max_candidates %}warning{% endif %}">
+      <th scope="col" class="statistic nowrap {% if full_list.candidates.len() > max_candidates %}warning{% endif %}">
         {{ "candidate_list.candidate_count"|trans(&full_list.candidates.len().to_string(), &max_candidates.to_string())|safe }}
       </th>
     </tr>
   </thead>
   <tbody>
     {% for candidate in full_list.candidates %}
-      <tr class="clickable {{ candidate.problems.highest_severity_class() }}"
-          data-id="{{ candidate.data.person.id }}">
+      <tr class="clickable {{ candidate.problems.highest_severity_class() }}" data-id="{{ candidate.data.person.id }}">
         <td class="drag-handle"></td>
         <td>
           <span class="badge position-badge">{{ candidate.data.position }}</span>
@@ -36,15 +31,14 @@
         </td>
         <td>
           {% let summary = candidate.problems.problem_summary(locale) %}
-          <a href="{{ candidate.data.update_position_path() }}"
-             aria-label="{{ "action.edit"|trans }}"
-             {% if summary.is_some() %}aria-describedby="candidate-{{ candidate.data.person.id }}-help"{% endif %}>
+          <a
+            href="{{ candidate.data.update_position_path() }}"
+            aria-label='{{ "action.edit"|trans }}'
+            {% if summary.is_some() %}aria-describedby="candidate-{{ candidate.data.person.id }}-help"{% endif %}>
             <span>{{ "action.edit"|trans }}</span>
           </a>
           {% if let Some(summary) = summary %}
-            <span class="help"
-                  id="candidate-{{ candidate.data.person.id }}-help"
-                  role="tooltip">{{ summary }}</span>
+            <span class="help" id="candidate-{{ candidate.data.person.id }}-help" role="tooltip">{{ summary }}</span>
           {% endif %}
         </td>
       </tr>

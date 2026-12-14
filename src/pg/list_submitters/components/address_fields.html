@@ -6,10 +6,7 @@
 <div class="form-row">
   <div class="form-field hide-nl">
     <label for="state_or_province">{{ "person.fields.state_or_province"|trans }}</label>
-    <input type="text"
-           name="state_or_province"
-           id="state_or_province"
-           value="{{ form.data.address.state_or_province }}" />
+    <input type="text" name="state_or_province" id="state_or_province" value="{{ form.data.address.state_or_province }}" />
     {% for error in form|error("address.state_or_province") %}<span class="error">{{ error }}</span>{% endfor %}
   </div>
   <div class="form-field">

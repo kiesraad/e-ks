@@ -399,7 +399,9 @@ mod tests {
             persons::PersonId,
             political_groups::PoliticalGroup,
         },
-        test_utils::{response_body_string, sample_candidate_list, sample_political_group},
+        test_utils::{
+            contains_word, response_body_string, sample_candidate_list, sample_political_group,
+        },
     };
 
     fn sample_form() -> OmissionForm {
@@ -813,7 +815,7 @@ mod tests {
         )));
         // Each omission carries a remove button targeting its delete action.
         assert!(body.contains(&format!("/csb/examination/{stream_id}/delete-omission/")));
-        assert!(body.contains(">Remove</button>"));
+        assert!(contains_word(&body, "Remove"));
     }
 
     #[tokio::test]

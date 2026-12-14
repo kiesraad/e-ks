@@ -9,11 +9,13 @@
     <fieldset class="mb-lg">
       <legend>{{ "candidate_list.form.copy_candidates_from_previous_legend"|trans }}</legend>
       <div class="checkbox mt-sm">
-        <input type="checkbox"
-               name="copy_candidates"
-               id="copy_candidates"
-               value="true"
-               {% if form.data.copy_candidates %}checked{% endif %} />
+        <input
+          type="checkbox"
+          name="copy_candidates"
+          id="copy_candidates"
+          value="true"
+          {% if form.data.copy_candidates %}checked{% endif %}
+        />
         <label for="copy_candidates">{{ "candidate_list.form.copy_candidates_from_previous"|trans }}</label>
       </div>
     </fieldset>

@@ -51,6 +51,7 @@ allow-build-scripts = [
     "crc32fast",
     "crossbeam-utils",
     "cryptoki-sys",
+    "css_dataset",
     "curve25519-dalek",
     "encoding_rs",
     "fs-err",

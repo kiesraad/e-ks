@@ -13,13 +13,12 @@
           <div class="submitters">
             <p class="submitters-empty">{{ "political_group.no_list_submitter"|trans }}</p>
           </div>
-          <a href="{{ steps.step_url(ListSubmitter::update_path() ) }}"
-             class="button secondary icon-plus"
-             type="button">{{ "political_group.add_list_submitter"|trans }}</a>
+          <a href="{{ steps.step_url(ListSubmitter::update_path() ) }}" class="button secondary icon-plus" type="button">{{ "political_group.add_list_submitter"|trans }}</a>
         {% else %}
           <div class="submitters">
-            <a href="{{ steps.step_url(ListSubmitter::update_path() ) }}"
-               class="person-block {{ list_submitter.main_problems().highest_severity_class() }}">
+            <a
+              href="{{ steps.step_url(ListSubmitter::update_path() ) }}"
+              class="person-block {{ list_submitter.main_problems().highest_severity_class() }}">
               {{ list_submitter.name.display() }}
               <br />
               {{ list_submitter.address_line_1() }}
@@ -40,8 +39,9 @@
             <p class="submitters-empty">{{ "political_group.no_substitute_submitters"|trans }}</p>
           {% else %}
             {% for submitter in substitute_submitters %}
-              <a href="{{ steps.step_url(submitter.substitute_update_path() ) }}"
-                 class="person-block {{ submitter.substitute_problems().highest_severity_class() }}">
+              <a
+                href="{{ steps.step_url(submitter.substitute_update_path() ) }}"
+                class="person-block {{ submitter.substitute_problems().highest_severity_class() }}">
                 {{ submitter.name.display() }}
                 <br />
                 {{ submitter.address_line_1() }}
@@ -51,9 +51,7 @@
             {% endfor %}
           {% endif %}
         </div>
-        <a href="{{ steps.step_url(ListSubmitter::substitute_create_path() ) }}"
-           class="button secondary icon-plus"
-           type="button">{{ "political_group.add_substitute_submitter"|trans }}</a>
+        <a href="{{ steps.step_url(ListSubmitter::substitute_create_path() ) }}" class="button secondary icon-plus" type="button">{{ "political_group.add_substitute_submitter"|trans }}</a>
       </div>
       <p class="mt-xl">
         <a href="/" class="button">{{ "common.save_and_go_home"|trans }}</a>

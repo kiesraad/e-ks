@@ -15,7 +15,7 @@
     - Sigrid
     - SonarQube
     - Typescript/CSS linting (biome)
-    - HTML Template linting (djlint)
+    - HTML Template formatting (markup_fmt)
     - Zizmor
 - All relevant code documentation has been added
 - At least one review
