@@ -100,19 +100,15 @@ jobs:
           chmod +x bin/biome
           bin/biome --version
 
-      - name: Build djlint image
-        run: docker build --build-arg "UID=$(id -u)" --build-arg "GID=$(id -g)" -f development/djlint.Dockerfile -t djlint .
+      # The version is the last argument of the install_stitchfmt command in development/setup.yml
+      - name: Install stitchfmt
+        run: cargo install --locked stitchfmt --version "$(yq '.commands.install_stitchfmt.args[-1]' development/setup.yml)"
 
       - name: Lint Typescript, CSS and playwright tests using Biome
         run: ./bin/biome ci --error-on-warnings ./frontend/scripts ./frontend/styles ./playwright/tests
 
-      - name: Lint HTML with djlint
-        run: |
-          docker run --rm \
-          -v ./src:/work/templates \
-          -v ./djlint.toml:/work/djlint.toml \
-          djlint \
-          djlint --lint --check --configuration=djlint.toml templates
+      - name: Check HTML template formatting with stitchfmt
+        run: stitchfmt --check src
 
   lockfile:
     name: Cargo.lock up to date

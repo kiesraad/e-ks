@@ -90,7 +90,7 @@
     {% if form.data.personal_data.is_date_of_birth_too_young(election) && should_warn %}
       <span class="warning">{{ "common.warning_prefix"|trans }}: {{ "problems.candidate_too_young_long"|trans }}</span>
     {% else if form.data.personal_data.is_date_of_birth_very_old() && should_warn %}
-      <span class="warning">{{ "common.warning_prefix"|trans }}: {{ "problems.very_old_date_of_birth"|trans(&crate::structs::common::DateOfBirth::WARN_AGE.to_string() ) }}</span>
+      <span class="warning">{{ "common.warning_prefix"|trans }}: {{ "problems.very_old_date_of_birth"|trans(&crate::structs::common::DateOfBirth::WARN_AGE.to_string()) }}</span>
     {% endif %}
   </p>
 </div>
@@ -102,13 +102,13 @@
     </label>
     <select name="gender" id="gender">
       <option value=""
-              {% if form.data.personal_data.gender=="" %}selected{% endif %}>{{ "common.gender.empty"|trans }}</option>
+              {% if form.data.personal_data.gender == "" %}selected{% endif %}>{{ "common.gender.empty"|trans }}</option>
       <option value="male"
-              {% if form.data.personal_data.gender=="male" %}selected{% endif %}>
+              {% if form.data.personal_data.gender == "male" %}selected{% endif %}>
         {{ "common.gender.male"|trans }}
       </option>
       <option value="female"
-              {% if form.data.personal_data.gender=="female" %}selected{% endif %}>
+              {% if form.data.personal_data.gender == "female" %}selected{% endif %}>
         {{ "common.gender.female"|trans }}
       </option>
     </select>

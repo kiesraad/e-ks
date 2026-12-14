@@ -3,12 +3,12 @@
   <option value="">{{ "audit_log.filter.all_events"|trans }}</option>
   {% for group in event_types_by_category %}
     {% let category_key = format!("audit_log.filter.category.{}", group.key) %}
-    <optgroup label="{{ category_key.as_str() |trans }}">
+    <optgroup label="{{ category_key.as_str()|trans }}">
       {% for event_key in group.event_types.iter() %}
         {% let event_label_key = format!("audit_log.event.{}", event_key) %}
         <option value="{{ event_key }}"
                 {% if filter.data.event_type == **event_key %}selected{% endif %}>
-          {{ event_label_key.as_str() |trans }}
+          {{ event_label_key.as_str()|trans }}
         </option>
       {% endfor %}
     </optgroup>

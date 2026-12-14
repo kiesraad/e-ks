@@ -12,7 +12,7 @@
            required>
     {% for error in form|error("position") %}<span class="error">{{ error }}</span>{% endfor %}
     {% if let Some(position_warning) = position_warning %}
-      <span class="warning">{{ "common.warning_prefix"|trans }}: {{ "problems.position_warning"|trans(&position_warning.max_candidates.to_string() ) }}</span>
+      <span class="warning">{{ "common.warning_prefix"|trans }}: {{ "problems.position_warning"|trans(&position_warning.max_candidates.to_string()) }}</span>
     {% endif %}
   </p>
   <div id="position-preview-container">

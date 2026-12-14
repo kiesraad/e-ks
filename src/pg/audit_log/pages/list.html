@@ -50,7 +50,7 @@
               <td class="truncate">{{ entry.details }}</td>
               <td class="subject-id">{% if let Some(subject) = entry.subject %}{{ subject_id::subject_id(subject) }}{% endif %}</td>
               <td>
-                <a href="{{ entry.detail_path_with_return(return_url.as_str() ) }}">
+                <a href="{{ entry.detail_path_with_return(return_url.as_str()) }}">
                   <span>{{ "audit_log.fields.details"|trans }}</span>
                 </a>
               </td>

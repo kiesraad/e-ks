@@ -8,7 +8,7 @@
   <div class="examination-panels">
     <div class="examination-panel">
       {% if unassessed_omission_count > 0 %}
-        <div class="alert alert-warning">{{ "csb.finalise.unassessed_warning"|trans(&unassessed_omission_count.to_string() )|safe }}</div>
+        <div class="alert alert-warning">{{ "csb.finalise.unassessed_warning"|trans(&unassessed_omission_count.to_string())|safe }}</div>
       {% endif %}
       <div class="examination-panel-header">
         <div>
@@ -17,7 +17,7 @@
         </div>
       </div>
       <a class="button {% if has_hearing_details %}secondary{% else %}primary{% endif %} icon-plus-end mb-lg"
-         href="{{ crate::csb::examination::CsbHearingDetailsPath { model: crate::structs::csb::HearingModel::I4 } }}">{{ "csb.finish_examination.hearing_details"|trans }}</a>
+         href="{{ crate::csb::examination::CsbHearingDetailsPath{ model: crate::structs::csb::HearingModel::I4 } }}">{{ "csb.finish_examination.hearing_details"|trans }}</a>
       <h4 class="mb-sm">{{ "csb.finalise.draft_title"|trans }}</h4>
       <div class="examination-strip">
         <a class="button secondary icon-download{% if !has_hearing_details %} disabled{% endif %}"

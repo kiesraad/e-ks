@@ -3,9 +3,9 @@
 {% import "csb/components/restorations.html" as restorations %}
 {% import "csb/components/header_examination_actions.html" as header %}
 {% block breadcrumbs %}
-  {{ breadcrumb(political_group.overview_path() , political_group.overview_title_key()) }}
-  {{ breadcrumb(political_group.group_path() , political_group.csb_appellation(), is_translatable=false) }}
-  {{ breadcrumb(political_group.candidate_list_path(list_id) , "candidate_list.title_single") }}
+  {{ breadcrumb(political_group.overview_path(), political_group.overview_title_key()) }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable = false) }}
+  {{ breadcrumb(political_group.candidate_list_path(list_id), "candidate_list.title_single") }}
 {% endblock %}
 {% set page_title = "candidate_list.title_single"|trans %}
 {% block page_heading %}
@@ -48,16 +48,16 @@
     {% endif %}
   </div>
 {% endblock %}
-{% block back_navigation %}{{ macros::back_link(political_group.group_path() , political_group.csb_appellation()) }}{% endblock %}
+{% block back_navigation %}{{ macros::back_link(political_group.group_path(), political_group.csb_appellation()) }}{% endblock %}
 {% block header_action %}
   {{ header::header_actions(political_group) }}
 {% endblock %}
 {% block content %}
   <section class="general-information candidate-list">
     {% if political_group.mode.is_examination() %}
-      {{ restorations::omission_panel("csb.omission.title_for.candidate_list"|trans, "csb.list.add_text"|trans, political_group.add_candidate_list_omission_path(list_id) , political_group.manage_candidate_list_omissions_path(list_id) , omissions.as_slice()) }}
+      {{ restorations::omission_panel("csb.omission.title_for.candidate_list"|trans, "csb.list.add_text"|trans, political_group.add_candidate_list_omission_path(list_id), political_group.manage_candidate_list_omissions_path(list_id), omissions.as_slice()) }}
     {% else %}
-      {% call restorations::status_panel(political_group, "csb.omission.title_for.candidate_list"|trans, "csb.recovery.omissions_explanation"|trans, omissions.as_slice() , political_group.candidate_list_path(list_id), scope_list=list_id.to_string()) %}
+      {% call restorations::status_panel(political_group, "csb.omission.title_for.candidate_list"|trans, "csb.recovery.omissions_explanation"|trans, omissions.as_slice(), political_group.candidate_list_path(list_id), scope_list = list_id.to_string()) %}
         {% if !declarations_of_support_omissions.is_empty() %}
           <div class="restoration-strip restoration-strip-omission">
             <ul class="restoration-tags">
@@ -80,7 +80,9 @@
             <th scope="col">{{ "candidate_list.fields.position"|trans }}</th>
             <th scope="col">{{ "person.fields.name"|trans }}</th>
             <th scope="col">{{ "person.fields.place_of_residence"|trans }}</th>
-            {% if political_group.mode.is_examination() %}<th scope="col">{{ "csb.list.brp_check"|trans }}</th>{% endif %}
+            {% if political_group.mode.is_examination() %}
+              <th scope="col">{{ "csb.list.brp_check"|trans }}</th>
+            {% endif %}
             <th scope="col"></th>
             <th scope="col"></th>
           </tr>
@@ -127,7 +129,7 @@
               {% if political_group.mode.is_examination() %}
                 <td>
                   <div class="icon-container">
-                    {{ brp_badge(candidate.brp, political_group.candidate_path(list_id, candidate.person.id) ) }}
+                    {{ brp_badge(candidate.brp, political_group.candidate_path(list_id, candidate.person.id)) }}
                     {% if PersonProblems::get_highest_severity_for_person(candidate_problems, *candidate.person.id).is_some() %}
                       <span class="restoration-tag restoration-tag-warning">{{ "csb.group.problems_present"|trans }}</span>
                     {% endif %}

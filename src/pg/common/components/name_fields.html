@@ -8,7 +8,7 @@
            class="initials-input"
            required />
     <label class="autoformat">
-      <input type="checkbox" checked  tabindex="-1" />
+      <input type="checkbox" checked tabindex="-1" />
       <span>{{ "person.autoformat_initials"|trans }}</span>
     </label>
     {% for error in form|error("name.initials") %}<span class="error">{{ error }}</span>{% endfor %}

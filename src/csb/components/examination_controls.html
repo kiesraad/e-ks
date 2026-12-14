@@ -16,7 +16,7 @@
       </label>
     </form>
   </div>
-  {% if include_delete | default(false) %}
+  {% if include_delete|default(false) %}
     <span class="examination-controls-divider" aria-hidden="true"></span>
     <a class="button tertiary-destructive icon-trash-end"
        href="{{ political_group.delete_path() }}">{{ "action.delete"|trans }}</a>

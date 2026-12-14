@@ -34,19 +34,16 @@ commands:
       - up
       - --quiet-pull
       - --detach
-  build_djlint_docker_image:
-    command: docker
+  install_stitchfmt:
+    command: cargo
     args:
-      - build
-      - --build-arg
-      - UID=__UID__
-      - --build-arg
-      - GID=__GID__
-      - -f
-      - development/djlint.Dockerfile
-      - -t
-      - djlint
-      - .
+      - install
+      - --locked
+      - stitchfmt
+      - --version
+      # The frontend job in .github/workflows/build-lint-test.yml reads this version,
+      # so keep it as the last argument
+      - "0.1.0"
   esbuild_bundle:
     command: ./bin/esbuild
     args:

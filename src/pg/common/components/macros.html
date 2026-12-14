@@ -9,7 +9,9 @@
         <span>{{ "action.close"|trans }}</span>
       </button>
       <h3>{{ delete_title }}</h3>
-      {% if delete_warning_text != "" %}<p class="mt-lg mb-lg">{{ delete_warning_text }}</p>{% endif %}
+      {% if delete_warning_text != "" %}
+        <p class="mt-lg mb-lg">{{ delete_warning_text }}</p>
+      {% endif %}
       <button type="submit" class="button primary-destructive">{{ "action.delete"|trans }}</button>
       <button type="submit" class="button secondary close">{{ "action.cancel"|trans }}</button>
     </form>
@@ -20,7 +22,7 @@
     <div class="alert alert-error">{{ message }}</div>
     <div class="error-card-footer">
       <a href="{{ home_href }}" class="button">{{ "action.back_home"|trans }}</a>
-      <span class="error-code">{{ "common.error_code"|trans(status_code.as_str() ) }}</span>
+      <span class="error-code">{{ "common.error_code"|trans(status_code.as_str()) }}</span>
     </div>
   </div>
 {% endmacro error_card %}

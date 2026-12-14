@@ -3,7 +3,7 @@
 {% block head_extra %}
   <meta name="csrf-token" content="{{ "csrf_token"|str_value }}">
 {% endblock %}
-{% macro breadcrumb(href, name, is_translatable=true) %}
+{% macro breadcrumb(href, name, is_translatable = true) %}
   <li class="breadcrumb">
     <a href="{{ href }}"
        {% if !is_translatable %}title="{{ name }}"{% endif %}>
@@ -34,9 +34,9 @@
   <ul class="tags-list">
     <li class="tag link{% if brp.is_correct() %} width-md{% endif %}">
       {% if brp.is_not_checked() %}
-        <a class="{{ badge.css() }} unclickable">{{ badge.label_key() |trans }}</a>
+        <a class="{{ badge.css() }} unclickable">{{ badge.label_key()|trans }}</a>
       {% else %}
-        <a class="{{ badge.css() }}" href="{{ url }}">{{ badge.label_key() |trans }}</a>
+        <a class="{{ badge.css() }}" href="{{ url }}">{{ badge.label_key()|trans }}</a>
       {% endif %}
     </li>
   </ul>

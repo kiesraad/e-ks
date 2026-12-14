@@ -1,15 +1,15 @@
 {% extends "csb/components/layout.html" %}
 {% import "csb/components/restorations.html" as restorations %}
 {% block breadcrumbs %}
-  {{ breadcrumb(political_group.overview_path() , political_group.overview_title_key()) }}
-  {{ breadcrumb(political_group.group_path() , political_group.csb_appellation(), is_translatable=false) }}
-  {{ breadcrumb(political_group.all_restorations_path() , "csb.recovery.omissions_title") }}
+  {{ breadcrumb(political_group.overview_path(), political_group.overview_title_key()) }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable = false) }}
+  {{ breadcrumb(political_group.all_restorations_path(), "csb.recovery.omissions_title") }}
 {% endblock %}
 {% set page_title = "csb.recovery.omissions_title"|trans %}
 {% block page_sub_title %}
   <span class="subtitle">{{ "csb.recovery.omissions_explanation"|trans }}</span>
 {% endblock %}
-{% block back_navigation %}{{ macros::back_link(political_group.group_path() , political_group.csb_appellation()) }}{% endblock %}
+{% block back_navigation %}{{ macros::back_link(political_group.group_path(), political_group.csb_appellation()) }}{% endblock %}
 {% block content %}
   <div class="examination-panels">
     <div class="examination-panel">
@@ -20,7 +20,7 @@
             {{ "csb.recovery.omissions_title"|trans }}
           </h2>
           <p>
-            {{ "csb.recovery.assessed_count"|trans(&political_group.recovery.decided().to_string() , &political_group.recovery.total.to_string() ) }}
+            {{ "csb.recovery.assessed_count"|trans(&political_group.recovery.decided().to_string(), &political_group.recovery.total.to_string()) }}
           </p>
         </div>
       </div>

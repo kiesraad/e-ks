@@ -15,7 +15,7 @@
           <div>
             <h3 class="h4">{{ "candidate_list.candidate_register"|trans }}</h3>
             {% if persons_with_problems > 0 %}
-              <p class="{{ person_problem_severity }}">{{ "person.with_problems"|trans(&persons_with_problems.to_string() ) }}</p>
+              <p class="{{ person_problem_severity }}">{{ "person.with_problems"|trans(&persons_with_problems.to_string()) }}</p>
             {% endif %}
           </div>
         </div>
@@ -58,20 +58,18 @@
           </div>
           <div class="card-content">
             <p class="{% if candidate_list.data.candidate_count() > candidate_list.data.max_count %}warning{% endif %}">
-              {{ "candidate_list.candidate_count"|trans(&candidate_list.data.candidate_count().to_string() ,
-              &max_candidates.to_string())|safe }}
+              {{ "candidate_list.candidate_count"|trans(&candidate_list.data.candidate_count().to_string(), &max_candidates.to_string())|safe }}
             </p>
             {% if !election.has_only_one_district() %}
               <div class="tags">
                 <h5 class="tags-label">{{ "common.electoral_districts"|trans }}:</h5>
-                {% if candidate_list.data.list.electoral_districts.len() == election.electoral_districts().len() &&
-                  candidate_list.data.duplicate_districts.is_empty() %}
+                {% if candidate_list.data.list.electoral_districts.len() == election.electoral_districts().len() && candidate_list.data.duplicate_districts.is_empty() %}
                   <p>{{ "candidate_list.districts.all"|trans }}</p>
                 {% else %}
                   <ul class="tags-list">
                     {% for district in candidate_list.data.list.electoral_districts %}
                       <li class="tag {% if candidate_list.data.duplicate_districts.contains(district) %}error{% endif %}">
-                        <a href="{{ candidate_list.data.list.update_path_from(CandidateList::list_path() ) }}"
+                        <a href="{{ candidate_list.data.list.update_path_from(CandidateList::list_path()) }}"
                            {% if candidate_list.data.duplicate_districts.contains(district) %}class="error"{% endif %}>
                           {{ district|district_name }}
                         </a>

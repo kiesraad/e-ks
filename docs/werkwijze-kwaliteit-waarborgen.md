@@ -52,7 +52,7 @@ De CI/CD pipeline binnen e-KS bevat de volgende verplichte quality gates. Deze b
 - Code style
   - De Rust code is geformatteerd volgens `cargo fmt`
   - Linters geven geen errors of warnings (clippy voor Rust, Biome voor TypeScript en CSS)
-  - Geen djlint format warnings op HTML templates
+  - HTML templates zijn geformatteerd volgens `stitchfmt`
   - De rustdoc documentatie bouwt zonder warnings
   - Alle tekstbestanden eindigen op een newline
   - De CI/CD pipeline configuratie mag geen zizmor linting errors bevatten

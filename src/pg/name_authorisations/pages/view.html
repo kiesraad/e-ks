@@ -37,8 +37,8 @@
             <p class="submitters-empty">{{ "political_group.no_legal_names"|trans }}</p>
           {% else %}
             {% for agent in name_authorisations %}
-              <a href="{{ steps.step_url(agent.update_path() ) }}"
-                 class="person-block {{ agent.get_problems(*() ).highest_severity_class() }}">
+              <a href="{{ steps.step_url(agent.update_path()) }}"
+                 class="person-block {{ agent.get_problems(*()).highest_severity_class() }}">
                 <p class="font-bold">{{ agent.legal_name }}</p>
                 {{ agent.name.display() }}
               </a>
@@ -46,13 +46,13 @@
           {% endif %}
         </div>
         {% if name_authorisations.is_empty() || steps.is_combined() %}
-          <a href="{{ steps.step_url(NameAuthorisation::create_path() ) }}"
+          <a href="{{ steps.step_url(NameAuthorisation::create_path()) }}"
              class="button secondary icon-plus"
              type="button">{{ "political_group.add_legal_name"|trans }}</a>
         {% endif %}
       </div>
       <p class="mt-xl">
-        <a href="{{ steps.step_url(crate::structs::list_submitters::ListSubmitter::view_path() ) }}"
+        <a href="{{ steps.step_url(crate::structs::list_submitters::ListSubmitter::view_path()) }}"
            class="button">{{ "action.save_and_continue"|trans }}</a>
       </p>
     </div>
