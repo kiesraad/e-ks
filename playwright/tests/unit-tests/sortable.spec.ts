@@ -111,6 +111,8 @@ window.setupSortable = ${setupSortable.toString()};
       window.setupSortable();
     });
 
+    await expect(page.locator(".sortable-order-error")).toHaveClass(/hidden/);
+
     const dragDistance = 30;
     await page.evaluate((distance) => {
       const handle = document.querySelector<HTMLTableCellElement>(
