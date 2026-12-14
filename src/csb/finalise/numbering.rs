@@ -118,6 +118,15 @@ impl ListNumbering {
         self.groups.iter().filter(|group| !group.numbered_on_votes)
     }
 
+    /// Whether a group numbered on votes is listed below one numbered by lot,
+    /// which Kieswet Art. I 14 does not allow.
+    pub fn has_seated_group_below_lot(&self) -> bool {
+        self.groups
+            .iter()
+            .skip_while(|group| group.numbered_on_votes)
+            .any(|group| group.numbered_on_votes)
+    }
+
     /// The streams of the numbered groups, in their current order.
     pub fn stream_ids(&self) -> Vec<StreamId> {
         self.groups.iter().map(|group| group.stream_id).collect()
@@ -356,6 +365,29 @@ mod tests {
             names(&numbering.on_votes().cloned().collect::<Vec<_>>()),
             [("Zetel", Some(2))]
         );
+    }
+
+    #[test]
+    fn seated_group_below_a_group_by_lot_is_detected() {
+        let seated = group("Zetel", vec![ElectoralDistrict::Groningen]);
+        let other_seated = group("Ook zetel", vec![ElectoralDistrict::Groningen]);
+        let by_lot = group("Loting", vec![ElectoralDistrict::Groningen]);
+        let (a, b, c) = (seated.stream_id, other_seated.stream_id, by_lot.stream_id);
+        let groups = [seated, other_seated, by_lot];
+        let registered = [
+            sample_registered_political_group("Zetel", 100, 1),
+            sample_registered_political_group("Ook zetel", 50, 1),
+        ];
+        let misordered = |order: &[StreamId]| {
+            ListNumbering::new(&groups, &registered, order).has_seated_group_below_lot()
+        };
+
+        assert!(!misordered(&[]));
+        // Seated groups may swap places among themselves.
+        assert!(!misordered(&[b, a, c]));
+        assert!(misordered(&[a, c, b]));
+        assert!(misordered(&[c, a, b]));
+        assert!(!ListNumbering::default().has_seated_group_below_lot());
     }
 
     #[test]

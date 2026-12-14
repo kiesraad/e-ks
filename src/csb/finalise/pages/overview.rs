@@ -164,6 +164,43 @@ mod tests {
         assert!(body.contains(r#"<span class="badge position-badge">2</span>"#));
     }
 
+    /// The order error is rendered hidden, and shown once a seated group is
+    /// recorded below a group numbered by lot.
+    #[tokio::test]
+    async fn overview_shows_an_error_for_a_seated_group_below_a_group_by_lot() {
+        let main_store = CsbMainStore::new_for_test();
+        main_store
+            .update(CsbMainAction::CreateRegisteredPoliticalGroup(
+                sample_registered_political_group("Gezeteld", 1000, 2),
+            ))
+            .await
+            .unwrap();
+        let groups = || {
+            vec![
+                CsbPoliticalGroup::sample("Gezeteld"),
+                CsbPoliticalGroup::sample("Nieuwkomer"),
+            ]
+        };
+        let hidden = r#"<div class="alert alert-error sortable-order-error hidden""#;
+        let shown = r#"<div class="alert alert-error sortable-order-error""#;
+
+        let body = render(main_store.clone(), groups()).await;
+        assert!(body.contains(hidden));
+        assert_eq!(body.matches("data-sortable-leading").count(), 1);
+
+        let groups = groups();
+        main_store
+            .update(CsbMainAction::UpdateListOrder(vec![
+                groups[1].stream_id,
+                groups[0].stream_id,
+            ]))
+            .await
+            .unwrap();
+        let body = render(main_store, groups).await;
+        assert!(body.contains(shown));
+        assert!(!body.contains(hidden));
+    }
+
     #[tokio::test]
     async fn overview_warns_when_there_are_unassessed_omissions() {
         let main_store = CsbMainStore::new_for_test();

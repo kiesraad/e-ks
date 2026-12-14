@@ -427,6 +427,7 @@ export class SortableTable {
     document.body.classList.remove("drag-active");
 
     this.updatePositionLabels(this.rows);
+    this.updateOrderError();
 
     this.notifyChangeIfNeeded(drag.isDragging);
 
@@ -594,6 +595,24 @@ export class SortableTable {
         indicator.textContent = newValue;
       }
     });
+  }
+
+  /**
+   * Show the order error while a leading row sits below a row that is not.
+   */
+  private updateOrderError() {
+    const firstOther = this.rows.findIndex(
+      (row) => !("sortableLeading" in row.dataset),
+    );
+    const misordered =
+      firstOther !== -1 &&
+      this.rows
+        .slice(firstOther)
+        .some((row) => "sortableLeading" in row.dataset);
+
+    document
+      .querySelector(".sortable-order-error")
+      ?.classList.toggle("hidden", !misordered);
   }
 
   /**

@@ -30,9 +30,10 @@ test.describe("sortable", () => {
     );
 
     await page.setContent(`
+      <div class="sortable-order-error hidden">Order error</div>
       <table class="sortable" data-sortable-update-url="/reorder">
         <tbody>
-          <tr data-id="1" id="row-1">
+          <tr data-id="1" id="row-1" data-sortable-leading>
             <td class="drag-handle">::</td>
             <td><span class="position-badge">1</span></td>
             <td>Row 1</td>
@@ -110,6 +111,8 @@ window.setupSortable = ${setupSortable.toString()};
       window.setupSortable();
     });
 
+    await expect(page.locator(".sortable-order-error")).toHaveClass(/hidden/);
+
     const dragDistance = 30;
     await page.evaluate((distance) => {
       const handle = document.querySelector<HTMLTableCellElement>(
@@ -147,6 +150,11 @@ window.setupSortable = ${setupSortable.toString()};
       ).map((row) => row.dataset.id),
     );
     expect(order).toEqual(["2", "1", "3"]);
+
+    // The leading row now sits below a row that is not leading.
+    await expect(page.locator(".sortable-order-error")).not.toHaveClass(
+      /hidden/,
+    );
 
     const [fetchCall] = fetchCalls;
     expect(fetchCall?.input).toBe("/reorder");
