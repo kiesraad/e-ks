@@ -524,7 +524,7 @@ mod tests {
         crate::test_utils::zip_entry_names(response)
             .await
             .iter()
-            .filter(|filename| filename.starts_with("h9-instemmingsverklaringen/"))
+            .filter(|filename| filename.starts_with("Model_H9_Instemmingsverklaringen/"))
             .count()
     }
 

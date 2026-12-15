@@ -31,7 +31,6 @@ use axum::{
     body::Body,
     response::{IntoResponse, Response},
 };
-use eks_utils::slugify_teletex;
 use textris_pdf::build::Bundle;
 use tokio::io::duplex;
 use tokio_util::io::ReaderStream;
@@ -56,21 +55,16 @@ pub struct DocumentData {
 
 impl DocumentData {
     pub fn archive_filename(&self) -> DownloadFileName {
-        let election_slug = self.election.filename_slug();
+        let election = self.election.filename_slug();
         let version = self.model_data.event_id;
 
-        let name_slug = if self.list_designation == ListDesignation::Blank {
-            "blanco".to_string()
+        let name = if self.list_designation == ListDesignation::Blank {
+            "Blanco".to_string()
         } else {
-            slugify_teletex(&self.model_data.appellation, true)
+            eks_utils::slugify_teletex(&self.model_data.appellation, false).replace('-', "_")
         };
 
-        let stem = if self.model_data.locale == ModelLocale::Fry {
-            format!("{name_slug}-{election_slug}-v{version}-fry")
-        } else {
-            format!("{name_slug}-{election_slug}-v{version}")
-        };
-        DownloadFileName::new(&stem, FileType::Zip)
+        DownloadFileName::new(&name, FileType::Zip).with_suffix(&format!("_{election}_v{version}"))
     }
 
     /// Get a list of `NameAuthorisation` with the right number of authorisations based on
@@ -166,10 +160,10 @@ impl DocumentData {
 
         let nomination = eml210(data, &election, group, list_id, locale)?;
         let folder_name = format!(
-            "{}-{}",
+            "{}_{}",
             match locale {
-                ModelLocale::Nl => "kieskring",
-                ModelLocale::Fry => "kiesrunte",
+                ModelLocale::Nl => "Kieskring",
+                ModelLocale::Fry => "Kiesrunte",
             },
             list.districts_codes()
         );
@@ -353,7 +347,7 @@ impl DocumentData {
         writer
             .add_file(
                 self.folder_name.as_deref(),
-                &DownloadFileName::new("eml210", FileType::EmlXml),
+                &DownloadFileName::new("Kandidatenlijst", FileType::EmlXml),
                 &self.nomination,
             )
             .await?;
@@ -367,11 +361,11 @@ impl DocumentData {
     ) -> Result<(), AppError> {
         let (h9_folder, h9_bundle_title) = match self.model_data.locale {
             ModelLocale::Nl => (
-                "h9-instemmingsverklaringen",
+                "Model_H9_Instemmingsverklaringen",
                 "Model H 9 - Instemmingsverklaringen",
             ),
             ModelLocale::Fry => (
-                "h9-ynstimmingsferklearrings",
+                "Model_H9_Ynstimmingsferklearrings",
                 "Model H 9 - Ynstimmingsferklearrings",
             ),
         };

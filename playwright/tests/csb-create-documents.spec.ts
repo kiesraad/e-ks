@@ -42,14 +42,16 @@ test.describe("create documents", async () => {
     const pdfPromise = page.waitForEvent("download");
     await finalizeExaminationPage.downloadI1pdf.click();
     const pdfDownload = await pdfPromise;
-    expect(pdfDownload.suggestedFilename()).toMatch(/i1-proces-verbaal\.pdf/);
+    expect(pdfDownload.suggestedFilename()).toBe("Model_I1_Proces_Verbaal.pdf");
     expect((await stat(await pdfDownload.path())).size).toBeGreaterThan(1024);
 
     // download I 1 in word format
     const wordPromise = page.waitForEvent("download");
     await finalizeExaminationPage.downloadI1word.click();
     const wordDownload = await wordPromise;
-    expect(wordDownload.suggestedFilename()).toMatch(/i1-proces-verbaal\.docx/);
+    expect(wordDownload.suggestedFilename()).toBe(
+      "Model_I1_Proces_Verbaal.docx",
+    );
     expect((await stat(await wordDownload.path())).size).toBeGreaterThan(1024);
   });
 
@@ -60,7 +62,7 @@ test.describe("create documents", async () => {
     const politicalGroupPage = new CsbPoliticalGroupPage(page);
     const omissionPage = new CsbOmissionsDeclarationsOfSupportPage(page);
     const omissionLetterPage = new CsbOmissionLetterPage(page);
-    const expectedName = groupName.toLowerCase().replace(/\s+/g, "-");
+    const expectedName = groupName.replace(/\s+/g, "_");
 
     await page.goto("/csb/examination");
 
@@ -94,7 +96,7 @@ test.describe("create documents", async () => {
     await omissionLetterPage.downloadPdf.click();
     const pdfDownload = await pdfPromise;
     expect(pdfDownload.suggestedFilename()).toBe(
-      `verzuimbrief-${expectedName}-ek27.pdf`,
+      `Verzuimbrief_${expectedName}_EK27.pdf`,
     );
     expect((await stat(await pdfDownload.path())).size).toBeGreaterThan(1024);
 
@@ -103,7 +105,7 @@ test.describe("create documents", async () => {
     await omissionLetterPage.downloadWord.click();
     const wordDownload = await wordPromise;
     expect(wordDownload.suggestedFilename()).toBe(
-      `verzuimbrief-${expectedName}-ek27.docx`,
+      `Verzuimbrief_${expectedName}_EK27.docx`,
     );
     expect((await stat(await wordDownload.path())).size).toBeGreaterThan(1024);
 
@@ -112,7 +114,7 @@ test.describe("create documents", async () => {
     const zipPromise = page.waitForEvent("download");
     await finalizeExaminationPage.downloadOmissionLetters.click();
     const zipDownload = await zipPromise;
-    expect(zipDownload.suggestedFilename()).toMatch(/verzuimbrieven-ek27\.zip/);
+    expect(zipDownload.suggestedFilename()).toBe("Verzuimbrieven_EK27.zip");
     expect((await stat(await zipDownload.path())).size).toBeGreaterThan(1024);
   });
 
@@ -171,7 +173,7 @@ test.describe("create documents", async () => {
     await finalizeCandidateListsPage.downloadFinalZip.click();
     const zipDownload = await zipPromise;
     expect(zipDownload.suggestedFilename()).toBe(
-      "Afronding_Kandidaatstellen_ek27.zip",
+      "Afronding_Kandidaatstellen_EK27.zip",
     );
     const zip = (await readFile(await zipDownload.path())).toString("latin1");
     for (const entry of [

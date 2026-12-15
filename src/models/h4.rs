@@ -32,8 +32,8 @@ impl Pdf for H4 {
 
     fn filename(&self) -> DownloadFileName {
         let stem = match self.common.locale {
-            ModelLocale::Nl => "h4-ondersteuningsverklaring",
-            ModelLocale::Fry => "h4-stipeferklearring",
+            ModelLocale::Nl => "Model_H4_Ondersteuningsverklaring",
+            ModelLocale::Fry => "Model_H4_Stipeferklearring",
         };
         DownloadFileName::new(stem, FileType::Pdf)
     }

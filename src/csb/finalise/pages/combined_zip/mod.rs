@@ -211,7 +211,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"Afronding_Kandidaatstellen_ek27.zip\""
+            "attachment; filename=\"Afronding_Kandidaatstellen_EK27.zip\""
         );
         let mut names = zip_entry_names(response).await;
         names.sort();

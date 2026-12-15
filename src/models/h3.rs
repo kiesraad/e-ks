@@ -44,10 +44,14 @@ impl Pdf for H3 {
 
     fn filename(&self) -> DownloadFileName {
         let stem = match (self.common.locale, &self.list_designation) {
-            (ModelLocale::Nl, ListDesignation::Combined { .. }) => "h3-2-samengevoegde-aanduiding",
-            (ModelLocale::Fry, ListDesignation::Combined { .. }) => "h3-2-gearfoege-oantsjutting",
-            (ModelLocale::Nl, _) => "h3-1-aanduiding",
-            (ModelLocale::Fry, _) => "h3-1-oantsjutting",
+            (ModelLocale::Nl, ListDesignation::Combined { .. }) => {
+                "Model_H3-2_Samengevoegde_Aanduiding"
+            }
+            (ModelLocale::Fry, ListDesignation::Combined { .. }) => {
+                "Model_H3-2_Gearfoege_Oantsjutting"
+            }
+            (ModelLocale::Nl, _) => "Model_H3-1_Aanduiding",
+            (ModelLocale::Fry, _) => "Model_H3-1_Oantsjutting",
         };
         DownloadFileName::new(stem, FileType::Pdf)
     }

@@ -6,7 +6,6 @@
 //! in the same house style; Dutch-only, with the text in the
 //! `templates/brp-overview.md` Markdown template.
 
-use eks_utils::slugify_teletex;
 use jiff::civil::Date;
 use textris_pdf::build::Textris;
 
@@ -17,7 +16,7 @@ use super::{
 };
 use crate::{
     AppError,
-    core::{DownloadFileName, FileType, ModelLocale},
+    core::{DownloadFileName, ModelLocale},
 };
 
 #[derive(Debug)]
@@ -25,7 +24,7 @@ pub struct BrpOverview {
     /// Election title as printed after "de verkiezing van".
     pub election_name: String,
     pub appellation: String,
-    /// Election code stamped into the filename, e.g. `ek27`.
+    /// Election code stamped into the filename, e.g. `EK27`.
     pub election_code: String,
     /// Date the overview was drawn up.
     pub date: Date,
@@ -90,18 +89,7 @@ impl Pdf for BrpOverview {
     }
 
     fn filename(&self) -> DownloadFileName {
-        // Slugifying drops the empty parts, so a group without an appellation
-        // still gets a name.
-        let slug = slugify_teletex(
-            &format!("{} {}", self.appellation, self.election_code),
-            true,
-        );
-        let stem = if slug.is_empty() {
-            "brp-overzicht".to_string()
-        } else {
-            format!("brp-overzicht-{slug}")
-        };
-        DownloadFileName::new(&stem, FileType::Pdf)
+        super::group_document_filename("BRP_Overzicht", &self.appellation, &self.election_code)
     }
 }
 

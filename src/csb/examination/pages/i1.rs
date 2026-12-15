@@ -97,7 +97,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"i1-proces-verbaal.pdf\""
+            "attachment; filename=\"Model_I1_Proces_Verbaal.pdf\""
         );
         assert_eq!(
             headers.get(header::CACHE_CONTROL).expect("cache control"),
@@ -125,7 +125,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"i1-proces-verbaal.docx\""
+            "attachment; filename=\"Model_I1_Proces_Verbaal.docx\""
         );
 
         // A .docx is a ZIP archive.

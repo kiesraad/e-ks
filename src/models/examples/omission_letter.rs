@@ -131,7 +131,7 @@ fn omission_letter_example(
         appellation: "Kiesraad Demo".to_string(),
         is_blank: false,
         first_candidate_name: "Nagelhout".to_string(),
-        election_code: "ek27".to_string(),
+        election_code: "EK27".to_string(),
         omission_groups,
         recovery_deadline_date: date(2027, 4, 29),
         recovery_deadline_time: "17:00".to_string(),

@@ -225,7 +225,7 @@ mod tests {
         let model = brp_overview_model(&store.snapshot(), store.election);
 
         assert_eq!(model.appellation, "Kiesraad Demo");
-        assert_eq!(model.election_code, "ek27");
+        assert_eq!(model.election_code, "EK27");
         // One candidate was never checked.
         assert!(!model.complete);
         assert_eq!(model.candidates_without_brp_errors, 1);
@@ -298,7 +298,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"brp-overzicht-kiesraad-demo-ek27.pdf\""
+            "attachment; filename=\"BRP_Overzicht_Kiesraad_Demo_EK27.pdf\""
         );
         let body = to_bytes(response.into_body(), usize::MAX)
             .await
@@ -330,7 +330,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"brp-overzicht-kiesraad-demo-ek27.docx\""
+            "attachment; filename=\"BRP_Overzicht_Kiesraad_Demo_EK27.docx\""
         );
         // A .docx is a ZIP archive.
         let body = to_bytes(response.into_body(), usize::MAX)
@@ -363,7 +363,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"brp-overzicht-kiesraad-demo-ek27.md\""
+            "attachment; filename=\"BRP_Overzicht_Kiesraad_Demo_EK27.md\""
         );
         let body = to_bytes(response.into_body(), usize::MAX)
             .await

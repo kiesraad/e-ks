@@ -59,6 +59,8 @@ test.describe("import and export candidates with csv file", () => {
       page.waitForEvent("download"),
       csvImportExport.buttonDownload.click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/[0-9a-f]{8}-prov1\.csv/);
+    expect(download.suggestedFilename()).toBe(
+      "Kandidatenlijst_Kieskring_1.csv",
+    );
   });
 });

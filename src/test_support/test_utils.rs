@@ -443,7 +443,7 @@ pub fn assert_zip_response_headers(headers: &axum::http::HeaderMap) {
         "application/zip"
     );
     assert!(
-        regex::Regex::new("attachment; filename=\"kiesraad-demo-ek27-v\\d+\\.zip\"")
+        regex::Regex::new("attachment; filename=\"Kiesraad_Demo_EK27_v\\d+\\.zip\"")
             .expect("valid filename regex")
             .is_match(
                 headers
