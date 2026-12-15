@@ -44,12 +44,10 @@
   <nav class="sticky-nav">
     <div class="sticky-nav-bar">
       <div>
-        {% if !("paper_correction_mode"|value_true) %}
-          <p>{{ "candidate_list.actions.import_export"|trans }}:</p>
-          <a href="{{ full_list.list.import_path() }}"
-             class="button secondary icon-upload"
-             title="{{ "candidate_list.actions.import_export"|trans }}"></a>
-        {% endif %}
+        <p>{{ "candidate_list.actions.import_export"|trans }}:</p>
+        <a href="{{ full_list.list.import_path() }}"
+           class="button secondary icon-upload"
+           title="{{ "candidate_list.actions.import_export"|trans }}"></a>
       </div>
       {% if full_list.candidates.len() < candidate_limit %}
         <div>
