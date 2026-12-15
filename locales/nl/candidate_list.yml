@@ -58,6 +58,7 @@ import_errors:
     utf8_with_position: "record {} op regel {} bevat onleesbare tekst in veld {} rond teken {}. Sla het bestand op als UTF-8 en probeer het opnieuw. {}"
   duplicate_columns: "De volgende kolommen komen meer dan één keer voor: {}. Houd er van elk één over."
   eml:
+    invalid_district: "Het EML-bestand bevat een ongeldige kieskring voor deze verkiezing ({})."
     invalid_encoding: Het EML-bestand kon niet worden gelezen. Sla het bestand op als UTF-8 en probeer het opnieuw.
     invalid_xml: "Het EML-bestand kon niet worden gelezen: {}"
     not_a_nomination: "Het bestand is geen EML 210 kandidatenlijst, maar een EML {}-bestand."

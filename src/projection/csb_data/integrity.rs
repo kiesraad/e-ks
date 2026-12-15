@@ -243,6 +243,7 @@ mod tests {
                     created_persons: Vec::new(),
                     updated_persons: Vec::new(),
                     candidates: Vec::new(),
+                    electoral_districts: None,
                 })),
             ],
         );

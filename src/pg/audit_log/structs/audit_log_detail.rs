@@ -551,6 +551,7 @@ mod tests {
                     created_persons: vec![created.clone()],
                     updated_persons: vec![existing.clone()],
                     candidates: vec![created.id, existing.id],
+                    electoral_districts: None,
                 })),
             ),
         ];

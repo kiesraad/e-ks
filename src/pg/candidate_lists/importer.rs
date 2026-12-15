@@ -2,12 +2,12 @@ use std::collections::BTreeSet;
 
 use axum::body::Bytes;
 use eml_nl::{
-    documents::EML,
+    documents::{EML, nomination::NominationData},
     io::{EMLDocument, EMLParsingMode, EMLRead},
 };
 
 use crate::{
-    AppError, Locale, PgEvent, PgStore,
+    AppError, ElectionConfig, ElectoralDistrict, Locale, PgEvent, PgStore,
     candidate_lists::{CSV_HEADERS, CandidateRecord, CandidateRecordCsv},
     core::{Csv, CsvError, translated_field_name},
     form::{FieldErrors, ValidationError},
@@ -34,6 +34,12 @@ impl From<AppError> for ImportCandidateListError {
 struct PreparedPerson {
     person: Person,
     exists: bool,
+}
+
+struct ParsedList {
+    records: Vec<CandidateRecord>,
+    location: RecordLocation,
+    electoral_districts: Option<BTreeSet<ElectoralDistrict>>,
 }
 
 /// Most rows an import reads where the candidate limit is lifted (paper
@@ -94,8 +100,11 @@ pub(crate) async fn import_candidate_list_csv(
     let mut outcome = import_records(
         list,
         store,
-        records,
-        RecordLocation::CsvLine,
+        ParsedList {
+            records,
+            location: RecordLocation::CsvLine,
+            electoral_districts: None,
+        },
         locale,
         file_name,
         file_size,
@@ -106,9 +115,7 @@ pub(crate) async fn import_candidate_list_csv(
     Ok(outcome)
 }
 
-/// Import the candidates of an EML 2.10 nomination document, the same file this
-/// application exports. Only the candidates are read: the affiliation, election
-/// and proposers in the document are ignored, exactly like the CSV import.
+/// Import the candidates and districts of an EML 2.10 nomination together.
 pub(crate) async fn import_candidate_list_eml(
     list: &mut CandidateList,
     store: &PgStore,
@@ -118,49 +125,49 @@ pub(crate) async fn import_candidate_list_eml(
     file_size: usize,
 ) -> Result<ImportOutcome, ImportCandidateListError> {
     let limit = store.candidate_limit().min(MAX_IMPORT_RECORDS);
-    let records =
-        tokio::task::spawn_blocking(move || parse_eml_records(&eml_data, limit + 1, locale))
-            .await
-            .map_err(|_| AppError::InternalServerError)??;
-
-    import_records(
-        list,
-        store,
-        records,
-        RecordLocation::EmlPosition,
-        locale,
-        file_name,
-        file_size,
-    )
+    let election = store.election;
+    let parsed = tokio::task::spawn_blocking(move || {
+        parse_eml_records(&eml_data, limit + 1, election, locale)
+    })
     .await
+    .map_err(|_| AppError::InternalServerError)??;
+
+    import_records(list, store, parsed, locale, file_name, file_size).await
 }
 
 /// Validate the parsed records and store them as the list's candidates.
 async fn import_records(
     list: &mut CandidateList,
     store: &PgStore,
-    mut records: Vec<CandidateRecord>,
-    location: RecordLocation,
+    mut parsed: ParsedList,
     locale: Locale,
     file_name: String,
     file_size: usize,
 ) -> Result<ImportOutcome, ImportCandidateListError> {
     let limit = store.candidate_limit().min(MAX_IMPORT_RECORDS);
-    let capped = records.len() > limit;
-    records.truncate(limit);
+    let capped = parsed.records.len() > limit;
+    parsed.records.truncate(limit);
 
     let persons = collect_persons(
-        records,
+        parsed.records,
         store
             .snapshot()
             .get_persons()
             .into_iter()
             .cloned()
             .collect(),
-        location,
+        parsed.location,
         locale,
     )?;
-    emit_import_event(list, store, persons, file_name, file_size).await?;
+    emit_import_event(
+        list,
+        store,
+        persons,
+        parsed.electoral_districts,
+        file_name,
+        file_size,
+    )
+    .await?;
 
     Ok(ImportOutcome {
         capped,
@@ -292,7 +299,7 @@ fn parse_records(
         .map_err(|errors| ImportCandidateListError::Messages(csv_error_messages(errors, locale)))
 }
 
-/// Read the candidates from an EML 2.10 nomination document.
+/// Read the candidates and districts from an EML 2.10 nomination document.
 ///
 /// Values the EML reader cannot parse (a malformed date, say) are kept as raw
 /// strings by [`EMLParsingMode::StrictFallback`], so they end up as ordinary
@@ -301,8 +308,9 @@ fn parse_records(
 fn parse_eml_records(
     data: &[u8],
     max_records: usize,
+    election: ElectionConfig,
     locale: Locale,
-) -> Result<Vec<CandidateRecord>, ImportCandidateListError> {
+) -> Result<ParsedList, ImportCandidateListError> {
     let xml = std::str::from_utf8(data)
         .map_err(|_| {
             eml_error(trans!(
@@ -330,14 +338,54 @@ fn parse_eml_records(
         ))
     })?;
 
-    Ok(nomination
-        .nomination_data
+    let data = &nomination.nomination_data;
+    let records = data
         .affiliation
         .candidates
         .iter()
         .take(max_records)
         .map(CandidateRecord::from)
-        .collect())
+        .collect();
+    Ok(ParsedList {
+        records,
+        location: RecordLocation::EmlPosition,
+        electoral_districts: eml_districts(data, election, locale)?,
+    })
+}
+
+fn eml_districts(
+    data: &NominationData,
+    election: ElectionConfig,
+    locale: Locale,
+) -> Result<Option<BTreeSet<ElectoralDistrict>>, ImportCandidateListError> {
+    // ListData carries the full set. The nomination identifier may only name the first district.
+    let contests = &data.affiliation.list_data.contests;
+    let ids = contests
+        .iter()
+        .map(|contest| &contest.id)
+        .chain(contests.is_empty().then_some(&data.contest_identifier.id));
+    let districts = election.electoral_districts();
+    let mut selected = BTreeSet::new();
+    for id in ids {
+        let id = id.raw();
+        match id.as_ref() {
+            "geen" if contests.len() <= 1 => return Ok(None),
+            "alle" if contests.len() <= 1 => return Ok(Some(districts.iter().copied().collect())),
+            _ => {}
+        }
+        let district = districts
+            .iter()
+            .find(|district| district.region_number().to_string() == id)
+            .ok_or_else(|| {
+                eml_error(trans!(
+                    "candidate_list.import_errors.eml.invalid_district",
+                    locale,
+                    id
+                ))
+            })?;
+        selected.insert(*district);
+    }
+    Ok(Some(selected))
 }
 
 fn eml_error(message: String) -> ImportCandidateListError {
@@ -474,6 +522,7 @@ async fn emit_import_event(
     list: &mut CandidateList,
     store: &PgStore,
     persons: Vec<PreparedPerson>,
+    electoral_districts: Option<BTreeSet<ElectoralDistrict>>,
     file_name: String,
     file_size: usize,
 ) -> Result<(), ImportCandidateListError> {
@@ -498,6 +547,7 @@ async fn emit_import_event(
                 created_persons,
                 updated_persons,
                 candidates,
+                electoral_districts,
             },
         )))
         .await?;
@@ -780,6 +830,10 @@ mod tests {
         .expect("import should succeed");
 
         assert_eq!(store.current_event_id(), event_id_before_import + 1);
+        assert_eq!(
+            list.electoral_districts,
+            BTreeSet::from([ElectoralDistrict::Utrecht])
+        );
         assert_eq!(store.snapshot().get_person_count(), 2);
         assert_eq!(
             store
@@ -1042,18 +1096,19 @@ mod tests {
         assert_eq!(errors, check_headers(&[], Locale::En).errors);
     }
 
-    /// The EML 2.10 export reads back as the same candidates: the persons are
-    /// matched to the existing ones and the list is filled in the same order.
+    /// An EML round trip reuses the candidates and replaces the target list's districts.
     #[tokio::test]
     async fn imports_the_eml_export_of_a_list() -> Result<(), AppError> {
         let store = PgStore::new_for_test();
         let person = sample_person(PersonId::new());
         person.create(&store).await?;
 
-        let eml = export_eml(&store, person.id).await?;
+        let districts = BTreeSet::from([ElectoralDistrict::Groningen, ElectoralDistrict::Fryslan]);
+        let eml = export_eml(&store, person.id, districts.clone()).await?;
 
         let mut list = sample_candidate_list(CandidateListId::new());
         list.create(&store).await?;
+        let before = store.current_event_id();
 
         import_candidate_list_eml(
             &mut list,
@@ -1065,6 +1120,16 @@ mod tests {
         )
         .await
         .expect("import should succeed");
+
+        assert_eq!(store.current_event_id(), before + 1);
+        assert_eq!(list.electoral_districts, districts);
+        assert_eq!(
+            store
+                .snapshot()
+                .get_candidate_list(list.id)?
+                .electoral_districts,
+            districts
+        );
 
         // The candidate matches the person that was exported, so no second
         // person is created.
@@ -1091,7 +1156,11 @@ mod tests {
     }
 
     /// Export a candidate list holding one person as EML 2.10.
-    async fn export_eml(store: &PgStore, person_id: PersonId) -> Result<Vec<u8>, AppError> {
+    async fn export_eml(
+        store: &PgStore,
+        person_id: PersonId,
+        districts: BTreeSet<ElectoralDistrict>,
+    ) -> Result<Vec<u8>, AppError> {
         use crate::{
             ElectionConfig, core::ModelLocale, structs::list_submitters::ListSubmitterId,
             test_utils::sample_list_submitter,
@@ -1102,6 +1171,7 @@ mod tests {
             .await?;
 
         let mut list = sample_candidate_list(CandidateListId::new());
+        list.electoral_districts = districts;
         list.candidates.push(person_id);
         list.create(store).await?;
 
@@ -1157,10 +1227,64 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn reports_eml_field_errors_by_candidate_position() -> Result<(), AppError> {
+    async fn unknown_eml_district_rejects_the_whole_import() -> Result<(), AppError> {
         let store = PgStore::new_for_test();
         let mut list = sample_candidate_list(CandidateListId::new());
         list.create(&store).await?;
+        let before = store.current_event_id();
+        let xml = NOMINATION.replace("</kr:Contests>", r#"<kr:Contest Id="99"/></kr:Contests>"#);
+        let result = import_candidate_list_eml(
+            &mut list,
+            &store,
+            Bytes::from(xml),
+            Locale::En,
+            "eml210.eml.xml".to_string(),
+            0,
+        )
+        .await;
+
+        let Err(ImportCandidateListError::Messages(messages)) = result else {
+            panic!("expected an invalid district error");
+        };
+        assert!(messages[0].contains("invalid electoral district"));
+        assert_eq!(store.current_event_id(), before);
+        Ok(())
+    }
+
+    #[test]
+    fn eml_without_list_contests_uses_the_nomination_identifier() {
+        let start = NOMINATION.find("<kr:Contests>").unwrap();
+        let end = NOMINATION.find("</kr:Contests>").unwrap() + "</kr:Contests>".len();
+        let mut xml = NOMINATION.to_string();
+        xml.replace_range(start..end, "");
+        let election = ElectionConfig::EK27;
+        let districts = |id: &str| {
+            let xml = xml.replace(
+                r#"ContestIdentifier Id="7""#,
+                &format!(r#"ContestIdentifier Id="{id}""#),
+            );
+            parse_eml_records(xml.as_bytes(), 1, election, Locale::En)
+                .unwrap()
+                .electoral_districts
+        };
+        assert_eq!(
+            districts("7"),
+            Some(BTreeSet::from([ElectoralDistrict::Utrecht]))
+        );
+        assert_eq!(
+            districts("alle"),
+            Some(election.electoral_districts().iter().copied().collect())
+        );
+        assert_eq!(districts("geen"), None);
+    }
+
+    #[tokio::test]
+    async fn reports_eml_field_errors_by_candidate_position() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        let mut list = sample_candidate_list(CandidateListId::new());
+        list.electoral_districts = BTreeSet::from([ElectoralDistrict::Groningen]);
+        list.create(&store).await?;
+        let before = store.current_event_id();
 
         let result = import_candidate_list_eml(
             &mut list,
@@ -1190,6 +1314,7 @@ mod tests {
             other => panic!("expected validation messages, got {other:?}"),
         }
 
+        assert_eq!(store.current_event_id(), before);
         assert_eq!(store.snapshot().get_person_count(), 0);
 
         Ok(())

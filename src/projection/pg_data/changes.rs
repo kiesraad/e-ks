@@ -168,6 +168,7 @@ fn import_candidates_changes(before: &PgStoreData, import: &CandidateImport) -> 
         created_persons,
         updated_persons,
         candidates,
+        electoral_districts,
     } = import;
 
     // Imported persons are not in `before` yet: resolve them from the payload.
@@ -199,6 +200,9 @@ fn import_candidates_changes(before: &PgStoreData, import: &CandidateImport) -> 
     let old = before.candidate_lists.get(list_id);
     let new = old.cloned().map(|mut list| {
         list.candidates = candidates.clone();
+        if let Some(districts) = electoral_districts {
+            list.electoral_districts = districts.clone();
+        }
         list
     });
     changes.extend(list_diff(old, new.as_ref(), &resolve));
@@ -648,17 +652,25 @@ mod tests {
 
         let changes = PgEvent::ImportCandidates(Box::new(CandidateImport {
             list_id,
-            file_name: "candidates.csv".to_string(),
+            file_name: "candidates.eml.xml".to_string(),
             file_size: 200,
             created_persons: vec![created.clone()],
             updated_persons: vec![renamed.clone()],
             candidates: vec![created.id, renamed.id],
+            electoral_districts: Some(BTreeSet::from([ElectoralDistrict::Fryslan])),
         }))
         .audit_changes(&before);
 
         assert_eq!(
             change_at(&changes, key(FieldKey::FileName)).kind,
-            ChangeKind::Added(text("candidates.csv"))
+            ChangeKind::Added(text("candidates.eml.xml"))
+        );
+        assert_eq!(
+            change_at(&changes, key(FieldKey::ElectoralDistricts)).kind,
+            ChangeKind::Changed {
+                old: AuditValue::Set(vec![text("Utrecht")]),
+                new: AuditValue::Set(vec![text("Fryslân")]),
+            }
         );
         assert_eq!(
             change_at(&changes, key(FieldKey::CreatedPersons)).kind,

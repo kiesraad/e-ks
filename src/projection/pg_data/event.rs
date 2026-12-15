@@ -111,7 +111,7 @@ pub enum PgEvent {
 // largest kept inline.
 const _: () = assert!(std::mem::size_of::<PgEvent>() <= 64);
 
-/// Payload of [`PgEvent::ImportCandidates`]; encodes like the struct variant it replaced.
+/// Payload of [`PgEvent::ImportCandidates`]
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct CandidateImport {
     pub list_id: CandidateListId,
@@ -120,6 +120,8 @@ pub struct CandidateImport {
     pub created_persons: Vec<Person>,
     pub updated_persons: Vec<Person>,
     pub candidates: Vec<PersonId>,
+    /// `None` leaves the list's districts unchanged.
+    pub electoral_districts: Option<BTreeSet<ElectoralDistrict>>,
 }
 
 impl PgEvent {
