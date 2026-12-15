@@ -39,7 +39,7 @@
 {% block breadcrumbs %}
   {{ breadcrumb(crate::csb::examination::CsbExaminationOverviewPath, "csb.examination") }}
   {{ breadcrumb(CsbFinishExaminationPath, "csb.finish_examination.title") }}
-  {{ breadcrumb(political_group.omission_letter_path(), political_group.csb_appellation(), is_translatable = false) }}
+  {{ breadcrumb(political_group.omission_letter_path(), political_group.csb_appellation(), is_translatable=false) }}
 {% endblock %}
 {% set page_title = political_group.csb_appellation() %}
 {% block page_sub_title %}

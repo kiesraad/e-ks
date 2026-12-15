@@ -2,7 +2,7 @@
 {% import "csb/components/restorations.html" as restorations %}
 {% block breadcrumbs %}
   {{ breadcrumb(political_group.overview_path(), political_group.overview_title_key()) }}
-  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable = false) }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable=false) }}
   {{ breadcrumb(political_group.all_restorations_path(), "csb.recovery.omissions_title") }}
 {% endblock %}
 {% set page_title = "csb.recovery.omissions_title"|trans %}

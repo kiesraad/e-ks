@@ -22,7 +22,7 @@
       <dd>
         {{ detail.entry.user }}
       </dd>
-      {{ subject_id::subject_rows(detail.entry.subject, detail.details, preformatted = true) }}
+      {{ subject_id::subject_rows(detail.entry.subject, detail.details, preformatted=true) }}
       {% for fact in detail.facts %}
         <dt>{{ fact.label }}</dt>
         <dd>

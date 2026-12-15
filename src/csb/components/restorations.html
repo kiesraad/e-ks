@@ -1,4 +1,4 @@
-{% macro omission_panel(title, explanation, add_url, overview_url, rows, show_go_to_all = true) %}
+{% macro omission_panel(title, explanation, add_url, overview_url, rows, show_go_to_all=true) %}
   <div class="examination-panel">
     <div class="examination-panel-header">
       <div>
@@ -33,7 +33,7 @@
     </ul>
   </div>
 {% endmacro omission_group %}
-{% macro status_buttons(political_group, omission, redirect, part, size = "", part_field = "electoral_district") %}
+{% macro status_buttons(political_group, omission, redirect, part, size="", part_field="electoral_district") %}
   <form method="post"
         class="omission-status-control"
         data-keep-scroll
@@ -62,7 +62,7 @@
   {% if !row.omission.is_actionable() %}
     <span class="restoration-tag restoration-tag-unrecoverable">{{ "csb.omission.overview.not_recoverable"|trans }}</span>
   {% else if !scope_list.is_empty() %}
-    {{ status_buttons(political_group, row.omission, redirect, scope_list, part_field = "candidate_list") }}
+    {{ status_buttons(political_group, row.omission, redirect, scope_list, part_field="candidate_list") }}
   {% else if row.parts.len() > 1 %}
     <table class="omission-part-table">
       <tbody>
@@ -79,7 +79,7 @@
                 {% endfor %}
               {% endmatch %}
             </th>
-            <td>{{ status_buttons(political_group, part_row.omission, redirect, part_row.value(), size = "xs", part_field = part_row.field()) }}</td>
+            <td>{{ status_buttons(political_group, part_row.omission, redirect, part_row.value(), size="xs", part_field=part_row.field()) }}</td>
           </tr>
         {% endfor %}
       </tbody>
@@ -118,7 +118,7 @@
     </p>
   {% endif %}
 {% endmacro lists_line %}
-{% macro status_row(political_group, row, redirect, scope_list = "") %}
+{% macro status_row(political_group, row, redirect, scope_list="") %}
   {% let election = "election"|election_value %}
   {% let lists = row.omission.candidate_lists() %}
   {% let per_part = scope_list.is_empty() && row.omission.is_actionable() && row.parts.len() > 1 %}
@@ -159,7 +159,7 @@
     </div>
   </li>
 {% endmacro omission_row %}
-{% macro status_panel(political_group, title, explanation, rows, redirect, scope_list = "", show_go_to_all = true) %}
+{% macro status_panel(political_group, title, explanation, rows, redirect, scope_list="", show_go_to_all=true) %}
   <div class="examination-panel">
     <div class="examination-panel-header">
       <div>
@@ -173,7 +173,7 @@
       </div>
     {% else %}
       <ul class="omission-status-list">
-        {% for row in rows %}{{ status_row(political_group, row, redirect, scope_list = scope_list) }}{% endfor %}
+        {% for row in rows %}{{ status_row(political_group, row, redirect, scope_list=scope_list) }}{% endfor %}
       </ul>
     {% endif %}
     {{ caller() }}

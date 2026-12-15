@@ -9,7 +9,7 @@
     <a href="{{ href }}">{{ "audit_log.detail.subject_link"|trans }}</a>
   {% endif %}
 {% endmacro %}
-{% macro subject_rows(subject, details, preformatted = false) %}
+{% macro subject_rows(subject, details, preformatted=false) %}
   {% if let Some(subject) = subject && let Some(href) = subject.href %}
     <dt>{{ "audit_log.fields.details"|trans }}</dt>
     <dd>

@@ -3,7 +3,7 @@
 {% block head_extra %}
   <meta name="csrf-token" content="{{ "csrf_token"|str_value }}">
 {% endblock %}
-{% macro breadcrumb(href, name, is_translatable = true) %}
+{% macro breadcrumb(href, name, is_translatable=true) %}
   <li class="breadcrumb">
     <a href="{{ href }}"
        {% if !is_translatable %}title="{{ name }}"{% endif %}>

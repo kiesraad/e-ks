@@ -4,7 +4,7 @@
 {% import "csb/components/restorations.html" as restorations %}
 {% block breadcrumbs %}
   {{ breadcrumb(crate::csb::examination::CsbExaminationOverviewPath, "csb.examination") }}
-  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable = false) }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable=false) }}
   {{ breadcrumb(political_group.all_restorations_path(), "csb.all_restorations.title") }}
 {% endblock %}
 {% set page_title = "csb.all_restorations.title"|trans %}

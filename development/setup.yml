@@ -43,7 +43,7 @@ commands:
       - --version
       # The frontend job in .github/workflows/build-lint-test.yml reads this version,
       # so keep it as the last argument
-      - "0.1.0"
+      - "0.1.1"
   esbuild_bundle:
     command: ./bin/esbuild
     args:

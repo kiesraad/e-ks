@@ -5,9 +5,9 @@
 {% import "csb/components/header_examination_actions.html" as header %}
 {% block breadcrumbs %}
   {{ breadcrumb(political_group.overview_path(), political_group.overview_title_key()) }}
-  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable = false) }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable=false) }}
   {{ breadcrumb(political_group.candidate_list_path(list_id), "candidate_list.title_single") }}
-  {{ breadcrumb(political_group.candidate_path(list_id, candidate.id), candidate.name.display(), is_translatable = false) }}
+  {{ breadcrumb(political_group.candidate_path(list_id, candidate.id), candidate.name.display(), is_translatable=false) }}
 {% endblock %}
 {% set page_title = candidate.name.display() %}
 {% block page_heading %}
