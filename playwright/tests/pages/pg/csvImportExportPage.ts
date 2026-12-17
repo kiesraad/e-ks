@@ -32,7 +32,7 @@ export class CsvImportExportPage {
     return this.page.getByText(`Controleer veld ${validationError}`);
   }
 
-  async uploadCsvFile(filePath: string) {
+  async uploadFile(filePath: string) {
     const fileChooserPromise = this.page.waitForEvent("filechooser");
 
     await this.buttonUpload.click();

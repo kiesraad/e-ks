@@ -1079,6 +1079,7 @@ mod brp_reset_tests {
                     created_persons: Vec::new(),
                     updated_persons: vec![person],
                     candidates: vec![person_id],
+                    electoral_districts: None,
                 })),
             )))
             .await

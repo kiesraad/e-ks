@@ -30,7 +30,7 @@ pub use csb_username::CsbUsername;
 #[cfg(test)]
 pub(crate) use csb_webauthn::test_support as csb_webauthn_test_support;
 pub use csb_webauthn::{CredentialId, CsbWebauthnConfig};
-pub use csv::{Csv, CsvError, reader_from_bytes};
+pub use csv::{Csv, CsvError, reader_from_bytes, translated_field_name};
 pub use download_file_name::{DownloadFileName, FileType, MAX_FILE_NAME_LEN};
 pub use election::{ElectionConfig, ElectionType, ElectoralDistrict, Province, WaterCouncil};
 pub use locale::Locale;
