@@ -107,7 +107,7 @@ pub(super) fn candidate_lists_stem(
             Some(district) => format!(
                 "Kandidatenlijsten_{}_{}",
                 election_id.value(),
-                slugify_teletex(district.title(), false)
+                slugify_teletex(district.title())
             ),
             None => format!("Kandidatenlijsten_{}", election_id.value()),
         },
@@ -147,7 +147,7 @@ mod tests {
 
     use crate::{
         AppRequestState, AppState, CsbMainAction, ElectionConfig, ElectoralDistrict, Province,
-        StreamId,
+        StreamId, WaterCouncil,
         structs::{
             candidate_lists::CandidateList, csb::sample_registered_political_group,
             list_designation::ListDesignation, persons::PersonId, political_groups::PoliticalGroup,
@@ -324,6 +324,24 @@ mod tests {
 
     #[test]
     fn filename_uses_election_id_and_district() {
+        assert_eq!(
+            eml230b_filename(&ElectionConfig::EK27, Some(ElectoralDistrict::NoordHolland))
+                .unwrap()
+                .to_string(),
+            "Kandidatenlijsten_EK2027_Noord-Holland.eml.xml"
+        );
+        assert_eq!(
+            eml230b_filename(&ElectionConfig::PS27(Province::NoordHolland), None)
+                .unwrap()
+                .to_string(),
+            "Kandidatenlijsten_PS2027_Noord-Holland.eml.xml"
+        );
+        assert_eq!(
+            eml230b_filename(&ElectionConfig::WS27(WaterCouncil::ValleiEnVeluwe), None)
+                .unwrap()
+                .to_string(),
+            "Kandidatenlijsten_AB2027_Vallei_en_Veluwe.eml.xml"
+        );
         assert_eq!(
             eml230b_filename(&ElectionConfig::EK27, Some(ElectoralDistrict::Drenthe))
                 .unwrap()

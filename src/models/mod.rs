@@ -125,7 +125,7 @@ fn group_document_filename(
     appellation: &str,
     election_code: &str,
 ) -> DownloadFileName {
-    let name = eks_utils::slugify_teletex(appellation, false).replace('-', "_");
+    let name = eks_utils::slugify_teletex(appellation);
     let stem = if name.is_empty() {
         format!("{prefix}_{election_code}")
     } else {

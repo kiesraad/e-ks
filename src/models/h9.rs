@@ -33,11 +33,10 @@ impl Pdf for H9 {
     }
 
     fn filename(&self) -> DownloadFileName {
-        let name = &self.detailed_candidate.candidate.last_name;
         let stem = format!(
             "Model_H9_{}_{}",
             self.detailed_candidate.candidate.position,
-            eks_utils::slugify_teletex(name, false).replace('-', "_")
+            eks_utils::slugify_teletex(&self.detailed_candidate.candidate.last_name)
         );
         DownloadFileName::new(&stem, FileType::Pdf)
     }

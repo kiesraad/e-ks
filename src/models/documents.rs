@@ -61,7 +61,7 @@ impl DocumentData {
         let name = if self.list_designation == ListDesignation::Blank {
             "Blanco".to_string()
         } else {
-            eks_utils::slugify_teletex(&self.model_data.appellation, false).replace('-', "_")
+            eks_utils::slugify_teletex(&self.model_data.appellation)
         };
 
         DownloadFileName::new(&name, FileType::Zip).with_suffix(&format!("_{election}_v{version}"))
