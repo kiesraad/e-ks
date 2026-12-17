@@ -34,9 +34,9 @@
   <ul class="tags-list">
     <li class="tag link{% if brp.is_correct() %} width-md{% endif %}">
       {% if brp.is_not_checked() %}
-        <a class="{{ badge.css() }} unclickable">{{ badge.label_key() |trans }}</a>
+        <a class="{{ badge.css() }} unclickable">{{ badge.label_key()|trans }}</a>
       {% else %}
-        <a class="{{ badge.css() }}" href="{{ url }}">{{ badge.label_key() |trans }}</a>
+        <a class="{{ badge.css() }}" href="{{ url }}">{{ badge.label_key()|trans }}</a>
       {% endif %}
     </li>
   </ul>

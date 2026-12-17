@@ -17,7 +17,7 @@
   {% else %}
     {{ breadcrumb(crate::csb::finalise::CsbFinalisePath, "csb.finalise.title") }}
   {% endif %}
-  {{ breadcrumb(crate::csb::examination::CsbHearingDetailsPath { model: *model }, "csb.finish_examination.hearing_details") }}
+  {{ breadcrumb(crate::csb::examination::CsbHearingDetailsPath{ model: *model }, "csb.finish_examination.hearing_details") }}
 {% endblock %}
 {% block back_navigation %}
   {% if model.is_i1() %}

@@ -4,14 +4,14 @@
 {% import "csb/components/restorations.html" as restorations %}
 {% block breadcrumbs %}
   {{ breadcrumb(crate::csb::examination::CsbExaminationOverviewPath, "csb.examination") }}
-  {{ breadcrumb(political_group.group_path() , political_group.csb_appellation(), is_translatable=false) }}
-  {{ breadcrumb(political_group.all_restorations_path() , "csb.all_restorations.title") }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable=false) }}
+  {{ breadcrumb(political_group.all_restorations_path(), "csb.all_restorations.title") }}
 {% endblock %}
 {% set page_title = "csb.all_restorations.title"|trans %}
 {% block page_sub_title %}
   <span class="subtitle">{{ "csb.all_restorations.explanation"|trans }}</span>
 {% endblock %}
-{% block back_navigation %}{{ macros::back_link(political_group.group_path() , political_group.csb_appellation()) }}{% endblock %}
+{% block back_navigation %}{{ macros::back_link(political_group.group_path(), political_group.csb_appellation()) }}{% endblock %}
 {% block content %}
   {% set toggle_redirect_url = political_group.all_restorations_path() %}
   {% include "csb/components/examination_controls.html" %}
@@ -30,16 +30,16 @@
         <p class="font-italic">{{ "csb.omission.overview.no_omissions"|trans }}</p>
       {% else %}
         {% if !all_omissions.general.is_empty() %}
-          {{ restorations::omission_group("political_group.appellation_any"|trans, all_omissions.general.as_slice() ) }}
+          {{ restorations::omission_group("political_group.appellation_any"|trans, all_omissions.general.as_slice()) }}
         {% endif %}
         {% if !all_omissions.declarations_of_support.is_empty() %}
-          {{ restorations::omission_group("csb.declarations_of_support.title"|trans, all_omissions.declarations_of_support.as_slice() ) }}
+          {{ restorations::omission_group("csb.declarations_of_support.title"|trans, all_omissions.declarations_of_support.as_slice()) }}
         {% endif %}
         {% if !all_omissions.candidate_lists.is_empty() %}
-          {{ restorations::omission_group("candidate_list.title_plural"|trans, all_omissions.candidate_lists.as_slice() ) }}
+          {{ restorations::omission_group("candidate_list.title_plural"|trans, all_omissions.candidate_lists.as_slice()) }}
         {% endif %}
         {% for candidate in all_omissions.candidates %}
-          {{ restorations::omission_group(candidate.person.name.display() , candidate.omissions.as_slice()) }}
+          {{ restorations::omission_group(candidate.person.name.display(), candidate.omissions.as_slice()) }}
         {% endfor %}
       {% endif %}
     </div>
@@ -68,7 +68,7 @@
         {% endif %}
         {% for candidate in all_corrections.candidates %}
           <table class="detail-table">
-            {{ paper_corrected::columns_head(candidate.person.name.display() ) }}
+            {{ paper_corrected::columns_head(candidate.person.name.display()) }}
             <tbody>
               {% for correction in candidate.corrections %}
                 {{ paper_corrected::editable_data_row(correction.label, correction.corrected, correction.edit_path) }}

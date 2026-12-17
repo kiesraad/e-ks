@@ -3,7 +3,7 @@
 {% import "csb/components/restorations.html" as restorations %}
 {% block breadcrumbs %}
   {{ breadcrumb(crate::csb::pre_submission::CsbPreSubmissionOverviewPath, "csb.pre_submission.title") }}
-  {{ breadcrumb(group.path() , group.appellation, is_translatable=false) }}
+  {{ breadcrumb(group.path(), group.appellation, is_translatable=false) }}
 {% endblock %}
 {% set page_title = group.appellation %}
 {% block page_sub_title %}
@@ -51,7 +51,7 @@
           </div>
         {% endif %}
       </div>
-      {% if brp_running %}{{ restorations::brp_finished_notice(group.brp_check_status_path() ) }}{% endif %}
+      {% if brp_running %}{{ restorations::brp_finished_notice(group.brp_check_status_path()) }}{% endif %}
       <div class="mb-lg">
         {{ restorations::brp_strip(group.brp, brp_badges, brp_incomplete.as_deref() , all_problems, None::<String>) }}
       </div>

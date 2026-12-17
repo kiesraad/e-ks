@@ -25,7 +25,7 @@
     {% let name = d|district_name %}
     {% let fix_path = other.update_path_from(&close_action).to_string() %}
     <span class="error district-duplicate-warning mt-md {% if !form.data.electoral_districts.contains(d) %}hidden{% endif %}"
-          data-district="{{ d.code() }}">{{ "candidate_list.districts.duplicate_warning"|trans(&name, &fix_path) |safe }}</span>
+          data-district="{{ d.code() }}">{{ "candidate_list.districts.duplicate_warning"|trans(&name, &fix_path)|safe }}</span>
   {% endfor %}
   {% for error in form|error("electoral_districts") %}<span class="error">{{ error }}</span>{% endfor %}
 </fieldset>

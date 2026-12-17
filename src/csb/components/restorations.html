@@ -71,22 +71,22 @@
             <th scope="row">
               {% match part_row.part %}
               {% when crate::structs::csb::OmissionPart::ElectoralDistrict(district) %}
-              {{ district|district_name }}
-              {% when crate::structs::csb::OmissionPart::CandidateList(list_id) %}
-              {% for district in political_group.candidate_list_districts(list_id) %}
-                {% if !loop.first %}<span class="districts-separator" aria-hidden="true">|</span>{% endif %}
                 {{ district|district_name }}
-              {% endfor %}
-            {% endmatch %}
-          </th>
-          <td>{{ status_buttons(political_group, part_row.omission, redirect, part_row.value() , size="xs", part_field=part_row.field()) }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  {{ status_buttons(political_group, row.omission, redirect, "") }}
-{% endif %}
+              {% when crate::structs::csb::OmissionPart::CandidateList(list_id) %}
+                {% for district in political_group.candidate_list_districts(list_id) %}
+                  {% if !loop.first %}<span class="districts-separator" aria-hidden="true">|</span>{% endif %}
+                  {{ district|district_name }}
+                {% endfor %}
+              {% endmatch %}
+            </th>
+            <td>{{ status_buttons(political_group, part_row.omission, redirect, part_row.value(), size="xs", part_field=part_row.field()) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    {{ status_buttons(political_group, row.omission, redirect, "") }}
+  {% endif %}
 {% endmacro status_control %}
 {% macro districts_line(districts) %}
   {% let election = "election"|election_value %}
@@ -132,7 +132,7 @@
         <span class="restoration-tag{% if !row.omission.recoverable %} restoration-tag-unrecoverable{% endif %}">{{ row.omission.title }}</span>
       {% endif %}
       {% if !per_part %}
-        {{ districts_line(row.omission.electoral_districts(election) ) }}
+        {{ districts_line(row.omission.electoral_districts(election)) }}
         {% if scope_list.is_empty() && lists.len() == 1 %}{{ lists_line(political_group, lists) }}{% endif %}
       {% endif %}
       <p>{{ row.omission.description }}</p>
@@ -209,9 +209,9 @@
         <li>
           {% if let Some(url) = findings_url.as_ref() && badge.has_findings() %}
             <a class="restoration-tag restoration-tag-{{ badge.css() }}"
-               href="{{ url }}">{{ badge.strip_label_key() |trans(&badge.strip_label_count() ) }}</a>
+               href="{{ url }}">{{ badge.strip_label_key()|trans(&badge.strip_label_count()) }}</a>
           {% else %}
-            <span class="restoration-tag restoration-tag-{{ badge.css() }}">{{ badge.strip_label_key() |trans(&badge.strip_label_count() ) }}</span>
+            <span class="restoration-tag restoration-tag-{{ badge.css() }}">{{ badge.strip_label_key()|trans(&badge.strip_label_count()) }}</span>
           {% endif %}
         </li>
       {% endfor %}
@@ -245,7 +245,7 @@
           {% endif %}
         </li>
       {% endfor %}
-      {{ problem_tags(candidate.path.as_deref() , candidate.problems.as_slice()) }}
+      {{ problem_tags(candidate.path.as_deref(), candidate.problems.as_slice()) }}
     </ul>
   </div>
 {% endmacro brp_group %}
@@ -254,7 +254,9 @@
         title="{{ label }}"><span class="visually-hidden">{{ label }}</span></span>
 {% endmacro icon_tag %}
 {% macro problems_group(label, url, problems) %}
-  {% if !label.is_empty() %}<h3 class="examination-panel-group">{{ label }}</h3>{% endif %}
+  {% if !label.is_empty() %}
+    <h3 class="examination-panel-group">{{ label }}</h3>
+  {% endif %}
   <div class="restoration-strip">
     <ul class="restoration-tags">
       {{ problem_tags(url, problems) }}

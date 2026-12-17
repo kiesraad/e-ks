@@ -4,10 +4,10 @@
 {% import "csb/components/restorations.html" as restorations %}
 {% import "csb/components/header_examination_actions.html" as header %}
 {% block breadcrumbs %}
-  {{ breadcrumb(political_group.overview_path() , political_group.overview_title_key()) }}
-  {{ breadcrumb(political_group.group_path() , political_group.csb_appellation(), is_translatable=false) }}
-  {{ breadcrumb(political_group.candidate_list_path(list_id) , "candidate_list.title_single") }}
-  {{ breadcrumb(political_group.candidate_path(list_id, candidate.id) , candidate.name.display() , is_translatable=false) }}
+  {{ breadcrumb(political_group.overview_path(), political_group.overview_title_key()) }}
+  {{ breadcrumb(political_group.group_path(), political_group.csb_appellation(), is_translatable=false) }}
+  {{ breadcrumb(political_group.candidate_list_path(list_id), "candidate_list.title_single") }}
+  {{ breadcrumb(political_group.candidate_path(list_id, candidate.id), candidate.name.display(), is_translatable=false) }}
 {% endblock %}
 {% set page_title = candidate.name.display() %}
 {% block page_heading %}
@@ -54,17 +54,19 @@
     {% endif %}
   </div>
 {% endblock %}
-{% block back_navigation %}{{ macros::back_link(political_group.candidate_list_path(list_id) , "common.page_names.candidate_list"|trans) }}{% endblock %}
+{% block back_navigation %}{{ macros::back_link(political_group.candidate_list_path(list_id), "common.page_names.candidate_list"|trans) }}{% endblock %}
 {% block header_action %}{{ header::header_actions(political_group) }}{% endblock %}
 {% block content %}
   <section class="general-information">
     {% if political_group.mode.is_examination() %}
-      {{ restorations::omission_panel("csb.omission.title_for.candidate"|trans(&candidate.name.display() ) , "csb.candidate.add_candidate_text"|trans, political_group.add_candidate_omission_path(candidate.id, list_id) , political_group.manage_candidate_omissions_path(candidate.id, list_id) , candidate_omissions.as_slice()) }}
+      {{ restorations::omission_panel("csb.omission.title_for.candidate"|trans(&candidate.name.display()), "csb.candidate.add_candidate_text"|trans, political_group.add_candidate_omission_path(candidate.id, list_id), political_group.manage_candidate_omissions_path(candidate.id, list_id), candidate_omissions.as_slice()) }}
       <div class="examination-panel">
         <div class="examination-panel-header">
           <div>
             <h2 class="h3">{{ "csb.brp.handled.title"|trans }}</h2>
-            {% if !brp.rows.is_empty() %}<p>{{ "csb.brp.handled.explanation"|trans }}</p>{% endif %}
+            {% if !brp.rows.is_empty() %}
+              <p>{{ "csb.brp.handled.explanation"|trans }}</p>
+            {% endif %}
           </div>
           <div class="examination-panel-actions">
             {% if brp.state.is_not_checked() %}
@@ -81,14 +83,14 @@
             {% endif %}
             {% if !brp.rows.is_empty() %}
               {% if brp.handled_count() == brp.rows.len() %}
-                <span class="restoration-tag restoration-tag-ok">{{ "csb.brp.handled.count"|trans(&brp.handled_count().to_string() , &brp.rows.len().to_string() ) }}</span>
+                <span class="restoration-tag restoration-tag-ok">{{ "csb.brp.handled.count"|trans(&brp.handled_count().to_string(), &brp.rows.len().to_string()) }}</span>
               {% else %}
-                <span class="restoration-tag restoration-tag-error">{{ "csb.brp.handled.count"|trans(&brp.handled_count().to_string() , &brp.rows.len().to_string() ) }}</span>
+                <span class="restoration-tag restoration-tag-error">{{ "csb.brp.handled.count"|trans(&brp.handled_count().to_string(), &brp.rows.len().to_string()) }}</span>
               {% endif %}
             {% endif %}
           </div>
         </div>
-        {% if brp.running %}{{ restorations::brp_finished_notice(political_group.brp_check_status_path() ) }}{% endif %}
+        {% if brp.running %}{{ restorations::brp_finished_notice(political_group.brp_check_status_path()) }}{% endif %}
         {% if let Some(reason) = brp.incomplete %}
           <div class="restoration-strip" data-brp-strip>
             <ul class="restoration-tags">
@@ -153,7 +155,7 @@
         </div>
       </div>
     {% else %}
-      {% call restorations::status_panel(political_group, "csb.omission.title_for.candidate"|trans(&candidate.name.display() ) , "csb.recovery.omissions_explanation"|trans, candidate_omissions.as_slice() , political_group.candidate_path(list_id, candidate.id)) %}
+      {% call restorations::status_panel(political_group, "csb.omission.title_for.candidate"|trans(&candidate.name.display()), "csb.recovery.omissions_explanation"|trans, candidate_omissions.as_slice(), political_group.candidate_path(list_id, candidate.id)) %}
       {% endcall %}
     {% endif %}
     <div class="examination-panel-header">
@@ -169,19 +171,19 @@
     <table class="detail-table">
       {{ paper_corrected::columns_head("person.personal_details"|trans, examining) }}
       <tbody>
-        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.initials"|trans, details.initials, brp.findings.initials.as_slice() , political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::Initials, list_id) , examining) }}
+        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.initials"|trans, details.initials, brp.findings.initials.as_slice(), political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::Initials, list_id), examining) }}
         {{ paper_corrected::data_row("person.fields.first_name"|trans, details.first_name) }}
-        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.last_name_prefix"|trans, details.last_name_prefix, brp.findings.last_name_prefix.as_slice() , political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::LastNamePrefix, list_id) , examining) }}
-        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.last_name"|trans, details.last_name, brp.findings.last_name.as_slice() , political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::LastName, list_id) , examining) }}
-        {{ paper_corrected::maybe_brp_data_row("person.fields.gender"|trans, details.gender, brp.findings.gender.as_slice() , examining) }}
-        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.date_of_birth"|trans, details.date_of_birth, brp.findings.date_of_birth.as_slice() , political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::DateOfBirth, list_id) , examining) }}
-        {{ paper_corrected::maybe_brp_data_row("person.fields.bsn"|trans, details.bsn, brp.findings.bsn.as_slice() , examining) }}
-        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.place_of_residence"|trans, details.place_of_residence, brp.findings.place_of_residence.as_slice() , political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::PlaceOfResidence, list_id) , examining) }}
+        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.last_name_prefix"|trans, details.last_name_prefix, brp.findings.last_name_prefix.as_slice(), political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::LastNamePrefix, list_id), examining) }}
+        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.last_name"|trans, details.last_name, brp.findings.last_name.as_slice(), political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::LastName, list_id), examining) }}
+        {{ paper_corrected::maybe_brp_data_row("person.fields.gender"|trans, details.gender, brp.findings.gender.as_slice(), examining) }}
+        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.date_of_birth"|trans, details.date_of_birth, brp.findings.date_of_birth.as_slice(), political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::DateOfBirth, list_id), examining) }}
+        {{ paper_corrected::maybe_brp_data_row("person.fields.bsn"|trans, details.bsn, brp.findings.bsn.as_slice(), examining) }}
+        {{ paper_corrected::maybe_brp_editable_data_row("person.fields.place_of_residence"|trans, details.place_of_residence, brp.findings.place_of_residence.as_slice(), political_group.correction_person_path(candidate.id, crate::csb::examination::structs::CandidateCorrectionField::PlaceOfResidence, list_id), examining) }}
       </tbody>
       {% if examining && !brp.findings.candidate.is_empty() %}
         <tbody>
           <tr>
-            <td colspan="2">{{ paper_corrected::brp_findings(brp.findings.candidate.as_slice() ) }}</td>
+            <td colspan="2">{{ paper_corrected::brp_findings(brp.findings.candidate.as_slice()) }}</td>
             <td></td>
           </tr>
         </tbody>

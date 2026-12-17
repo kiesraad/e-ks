@@ -27,7 +27,7 @@
           {% for group in groups %}
             <tr class="clickable">
               <td>{{ group.appellation }}</td>
-              <td>{{ brp_badge(group.brp, group.path() ) }}</td>
+              <td>{{ brp_badge(group.brp, group.path()) }}</td>
               <td>
                 <a href="{{ group.path() }}"
                    title="{{ "csb.pre_submission.view"|trans }}"></a>

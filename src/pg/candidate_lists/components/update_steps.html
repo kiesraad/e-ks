@@ -3,7 +3,7 @@
   <div class="steps-nav">
     <ul>
       <li>
-        <a href="{{ overlay.forward(candidate_list.update_path() ) }}"
+        <a href="{{ overlay.forward(candidate_list.update_path()) }}"
            class="{% if should_warn|default(true) %}{% if candidate_list.electoral_districts.is_empty() %}warning{% else %}ok{% endif %}{% endif %}">
           {{ "candidate_list.fields.electoral_districts"|trans }}
         </a>

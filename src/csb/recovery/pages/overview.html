@@ -37,7 +37,7 @@
                 </td>
                 <td>
                   {% if pg.recovery.total > 0 %}
-                    {{ "csb.recovery.assessed_count"|trans(&pg.recovery.decided().to_string() , &pg.recovery.total.to_string() ) }}
+                    {{ "csb.recovery.assessed_count"|trans(&pg.recovery.decided().to_string(), &pg.recovery.total.to_string()) }}
                   {% endif %}
                 </td>
                 <td>

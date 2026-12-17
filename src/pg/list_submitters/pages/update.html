@@ -1,7 +1,9 @@
 {% extends "pg/common/components/overlay.html" %}
 {% set close_action = ListSubmitter::view_path() %}
 {% set overlay_title = "political_group.edit_list_submitter"|trans %}
-{% block overlay_steps %}<div class="steps-nav"></div>{% endblock %}
+{% block overlay_steps %}
+  <div class="steps-nav"></div>
+{% endblock %}
 {% block overlay_form %}
   <fieldset>
     {% include "pg/common/components/name_fields.html" %}

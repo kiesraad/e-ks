@@ -3,7 +3,9 @@
 {% import "pg/common/components/subject_id.html" as subject_id %}
 {% set close_action = AuditLogPath.to_string() %}
 {% set overlay_title = detail.entry.description %}
-{% block overlay_steps %}<div class="steps-nav"></div>{% endblock %}
+{% block overlay_steps %}
+  <div class="steps-nav"></div>
+{% endblock %}
 {% block overlay_content %}
   <div class="overlay-content">
     <dl class="event-meta">
@@ -36,7 +38,9 @@
         {% let download_variant = "secondary" %}
         {% let download_label = "{} (v{})"|format("action.download_zip"|trans, detail.entry.event_id) %}
         {% include "pg/common/components/download_buttons.html" %}
-        {% if !downloadable %}<p class="font-italic mb-md">{{ "audit_log.documents.no_download"|trans }}</p>{% endif %}
+        {% if !downloadable %}
+          <p class="font-italic mb-md">{{ "audit_log.documents.no_download"|trans }}</p>
+        {% endif %}
       </div>
     {% endif %}
   </div>

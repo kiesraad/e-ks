@@ -22,11 +22,11 @@
     </div>
   {% endif %}
 {% endblock %}
-{% block back_navigation %}{{ macros::back_link(CandidateList::list_path() , "common.page_names.candidate_lists"|trans) }}{% endblock %}
+{% block back_navigation %}{{ macros::back_link(CandidateList::list_path(), "common.page_names.candidate_lists"|trans) }}{% endblock %}
 {% block content %}
   {% if max_candidates_reached %}
     <div class="alert alert-warning alert-floating">
-      {{ "candidate_list.view.max_candidates_reached"|trans(&crate::MAX_CANDIDATES.to_string() ) }}
+      {{ "candidate_list.view.max_candidates_reached"|trans(&crate::MAX_CANDIDATES.to_string()) }}
     </div>
   {% endif %}
   {% if import_capped %}

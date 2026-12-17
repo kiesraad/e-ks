@@ -3,7 +3,7 @@
     {% let max_candidates = "max_candidates"|integer_value %}
     {% if should_warn|default(true) %}
       <li>
-        <a href="{{ overlay.forward(candidate.update_position_path() ) }}"
+        <a href="{{ overlay.forward(candidate.update_position_path()) }}"
            class="{% if candidate.position <= max_candidates %}ok{% else %}warning{% endif %}">
           {{ "candidate_list.edit_position"|trans }}
         </a>
@@ -11,12 +11,12 @@
     {% endif %}
     {% let election = "election"|election_value %}
     <li>
-      <a href="{{ overlay.forward(candidate.update_path() ) }}"
+      <a href="{{ overlay.forward(candidate.update_path()) }}"
          class="{{ candidate.person.personal_info_class(election) }}">{{ "person.personal_details"|trans }}</a>
     </li>
     {% if !candidate.person.needs_representative() || conditional_next_step|default(false) %}
       <li class="show-nl">
-        <a href="{{ overlay.forward(candidate.update_address_path() ) }}"
+        <a href="{{ overlay.forward(candidate.update_address_path()) }}"
            class="{% if candidate.person.address.get_problems(crate::structs::common::Severity::Info).is_all_good() %}ok{% else if should_warn|default(true) %}warning{% endif %}">
           {{ "person.correspondence_address"|trans }}
         </a>
@@ -24,7 +24,7 @@
     {% endif %}
     {% if candidate.person.needs_representative() || conditional_next_step|default(false) %}
       <li class="hide-nl">
-        <a href="{{ overlay.forward(candidate.update_representative_path() ) }}"
+        <a href="{{ overlay.forward(candidate.update_representative_path()) }}"
            class="{% if candidate.person.is_representative_complete() %}ok{% else if should_warn|default(true) %}warning{% endif %}">
           {{ "person.representative"|trans }}
         </a>
@@ -33,7 +33,7 @@
   </ul>
   <ul>
     <li>
-      <a href="{{ overlay.forward(candidate.delete_path() ) }}" class="trash">{{ "person.actions.delete"|trans }}</a>
+      <a href="{{ overlay.forward(candidate.delete_path()) }}" class="trash">{{ "person.actions.delete"|trans }}</a>
     </li>
   </ul>
 </div>

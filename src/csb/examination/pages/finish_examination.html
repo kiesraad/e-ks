@@ -15,7 +15,7 @@
         </div>
       </div>
       <a class="button {% if has_hearing_details %}secondary{% else %}primary{% endif %} icon-plus-end mb-md"
-         href="{{ crate::csb::examination::CsbHearingDetailsPath { model: crate::structs::csb::HearingModel::I1 } }}">{{ "csb.finish_examination.hearing_details"|trans }}</a>
+         href="{{ crate::csb::examination::CsbHearingDetailsPath{ model: crate::structs::csb::HearingModel::I1 } }}">{{ "csb.finish_examination.hearing_details"|trans }}</a>
       <div class="examination-strip">
         <a class="button secondary icon-download{% if !has_hearing_details %} disabled{% endif %}"
            {% if has_hearing_details %}href="{{ CsbI1DocxDownloadPath }}"{% else %}aria-disabled="true"{% endif %}>{{ "csb.finish_examination.download_word"|trans }}</a>

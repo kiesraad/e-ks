@@ -2,7 +2,7 @@
 {% set overlay_title = "{} {}"|format("action.delete"|trans, group.appellation) %}
 {% block overlay_form %}
   <fieldset>
-    <p>{{ "csb.group.confirm_delete"|trans(group.appellation.as_str() ) }}</p>
+    <p>{{ "csb.group.confirm_delete"|trans(group.appellation.as_str()) }}</p>
   </fieldset>
 {% endblock %}
 {% block overlay_actions %}

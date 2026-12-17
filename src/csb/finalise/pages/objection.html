@@ -5,7 +5,9 @@
 {% else %}
   {% set overlay_title = "csb.objection.form.add_title"|trans %}
 {% endif %}
-{% block overlay_steps %}<div class="hidden"></div>{% endblock %}
+{% block overlay_steps %}
+  <div class="hidden"></div>
+{% endblock %}
 {% block overlay_form %}
   <div class="form-row">
     <p class="form-field form-field-full">
@@ -20,7 +22,7 @@
   {% if let Some(objection) = objection %}
     <button type="submit"
             class="button tertiary-destructive icon-trash lg mt-md"
-            formaction="{{ overlay.forward(objection.delete_path() ) }}"
+            formaction="{{ overlay.forward(objection.delete_path()) }}"
             name="action">{{ "action.delete"|trans }}</button>
   {% endif %}
 {% endblock %}

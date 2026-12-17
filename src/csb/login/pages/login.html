@@ -5,7 +5,9 @@
   <main>
     <div class="container auth-container">
       <h2>{{ page_title }}</h2>
-      {% if show_error %}<div class="alert alert-error">{{ "csb.auth.error.message"|trans }}</div>{% endif %}
+      {% if show_error %}
+        <div class="alert alert-error">{{ "csb.auth.error.message"|trans }}</div>
+      {% endif %}
       <p>{{ "csb.auth.start.intro"|trans }}</p>
       <p>{{ "csb.auth.ceremony.intro"|trans }}</p>
       <form method="post"

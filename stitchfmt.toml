@@ -1,0 +1,6 @@
+# Askama HTML template formatting, close to the former djlint style
+print_width = 120
+attribute_layout = "aligned"
+attribute_wrapping = "preserve"
+attribute_quotes = "preserve"
+named_argument_spacing = "compact"

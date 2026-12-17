@@ -25,7 +25,7 @@
               {% if general_problems == 1 %}
                 {{ "common.possible_problems_one"|trans }}
               {% else %}
-                {{ "common.possible_problems"|trans(&general_problems.to_string() ) }}
+                {{ "common.possible_problems"|trans(&general_problems.to_string()) }}
               {% endif %}
             </p>
           {% else if general_problems_severity == "success" %}
@@ -53,7 +53,7 @@
               {% if problematic_lists == 1 %}
                 {{ "common.lists_have_problems_one"|trans }}
               {% else %}
-                {{ "common.lists_have_problems"|trans(&problematic_lists.to_string() ) }}
+                {{ "common.lists_have_problems"|trans(&problematic_lists.to_string()) }}
               {% endif %}
             </p>
           {% endif %}
@@ -62,7 +62,7 @@
               {% if general_list_problems == 1 %}
                 {{ "common.possible_problems_one"|trans }}
               {% else %}
-                {{ "common.possible_problems"|trans(&general_list_problems.to_string() ) }}
+                {{ "common.possible_problems"|trans(&general_list_problems.to_string()) }}
               {% endif %}
             </p>
           {% else if problematic_lists_severity == "success" %}
@@ -85,7 +85,9 @@
           <div class="badge badge-finalise {% if has_downloaded_latest_version %}success{% endif %}"></div>
           <div>
             <h4>{{ "common.step"|trans("3") }}</h4>
-            {% if has_downloaded_latest_version %}<p class="success">{{ "common.documents_downloaded"|trans }}</p>{% endif %}
+            {% if has_downloaded_latest_version %}
+              <p class="success">{{ "common.documents_downloaded"|trans }}</p>
+            {% endif %}
           </div>
         </div>
         <div class="card-content">
@@ -100,7 +102,7 @@
           {{ "common.finalise_instruction"|trans }}
           <strong>
             {% let election = "election"|election_value %}
-            {{ election.nomination_day_date() |extra_long_date }}
+            {{ election.nomination_day_date()|extra_long_date }}
           </strong>
         </div>
         <p class="card-footer">{{ "action.review_and_download"|trans }}</p>
