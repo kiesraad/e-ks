@@ -111,7 +111,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"brp-overzicht-kiesraad-demo-ek27.pdf\""
+            "attachment; filename=\"BRP_Overzicht_Kiesraad_Demo_EK27.pdf\""
         );
         let body = to_bytes(response.into_body(), usize::MAX)
             .await
@@ -143,7 +143,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"brp-overzicht-kiesraad-demo-ek27.docx\""
+            "attachment; filename=\"BRP_Overzicht_Kiesraad_Demo_EK27.docx\""
         );
         // A .docx is a ZIP archive.
         let body = to_bytes(response.into_body(), usize::MAX)
@@ -176,7 +176,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"brp-overzicht-kiesraad-demo-ek27.md\""
+            "attachment; filename=\"BRP_Overzicht_Kiesraad_Demo_EK27.md\""
         );
         let body = to_bytes(response.into_body(), usize::MAX)
             .await

@@ -31,7 +31,9 @@ test.describe("download documents", async () => {
     await new FinalisePage(page).linkDownloadNl.click();
     const download = await downloadPromise;
 
-    expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-v\d+\.zip$/);
+    expect(download.suggestedFilename()).toMatch(
+      /^Kiesraad_Demo_EK27_v\d+\.zip$/,
+    );
     expect((await stat(await download.path())).size).toBeGreaterThan(1024);
 
     await expect(new FinalisePage(page).linkDownloadFry).not.toBeVisible();
@@ -46,14 +48,18 @@ test.describe("download documents", async () => {
     await new FinalisePage(page).linkDownloadNl.click();
     const download = await downloadPromise;
 
-    expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-v\d+\.zip$/);
+    expect(download.suggestedFilename()).toMatch(
+      /^Kiesraad_Demo_PS27_Fryslan_v\d+\.zip$/,
+    );
     expect((await stat(await download.path())).size).toBeGreaterThan(1024);
 
     const downloadPromise2 = page.waitForEvent("download");
     await new FinalisePage(page).linkDownloadFry.click();
     const download2 = await downloadPromise2;
 
-    expect(download2.suggestedFilename()).toMatch(/^[a-z0-9-]+-v\d+-fry\.zip$/);
+    expect(download2.suggestedFilename()).toMatch(
+      /^Kiesraad_Demo_PS27_Fryslan_v\d+\.zip$/,
+    );
     expect((await stat(await download2.path())).size).toBeGreaterThan(1024);
   });
 
@@ -66,7 +72,9 @@ test.describe("download documents", async () => {
     await finalisePage.linkDownloadNl.click();
     const download = await downloadPromise;
 
-    expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-v\d+\.zip$/);
+    expect(download.suggestedFilename()).toMatch(
+      /^Kiesraad_Demo_EK27_v\d+\.zip$/,
+    );
     expect((await stat(await download.path())).size).toBeGreaterThan(1024);
 
     await finalisePage.linkCandidateList.click();

@@ -19,7 +19,7 @@ pub struct CandidateListPerDistrict {
     pub electoral_district: String,
     pub lists: Vec<NumberedList>,
     /// File name without extension, shared with the district's EML 230b, e.g.
-    /// `Kandidatenlijsten_EK2027_Fryslan`
+    /// `Kandidatenlijsten_EK27_Fryslan`
     pub file_stem: String,
     /// Hash of the district's EML 230b; none when the district has no 230b
     pub hash: Option<String>,

@@ -17,12 +17,17 @@ pub async fn export_candidate_list(
         return Err(AppError::GenericNotFound);
     }
 
-    let list_id = full_list.list.id;
-    let short_id = &list_id.to_string()[..8];
-    let file_name = DownloadFileName::new(
-        &format!("{short_id}-{}", full_list.list.districts_codes()),
-        FileType::Csv,
-    );
+    let stem = if full_list.list.electoral_districts.is_empty()
+        || full_list.list.contains_all_districts(&store.election)
+    {
+        "Kandidatenlijst".to_string()
+    } else {
+        format!(
+            "Kandidatenlijst_Kieskring_{}",
+            full_list.list.districts_codes()
+        )
+    };
+    let file_name = DownloadFileName::new(&stem, FileType::Csv);
     let records = full_list
         .candidates
         .into_iter()
@@ -51,7 +56,7 @@ pub async fn export_candidate_list(
             .update(PgEvent::ExportCsv {
                 file_name: file_name.to_string(),
                 file_size,
-                list_id,
+                list_id: full_list.list.id,
             })
             .await?;
     }
@@ -63,7 +68,6 @@ pub async fn export_candidate_list(
 mod tests {
     use crate::store::StoreData;
     use axum::body;
-    use regex::Regex;
     use reqwest::{StatusCode, header};
 
     use crate::{
@@ -121,17 +125,9 @@ mod tests {
             "text/csv"
         );
 
-        let content_header = headers
-            .get(header::CONTENT_DISPOSITION)
-            .expect("content disposition header")
-            .to_str()
-            .unwrap();
-        assert!(
-            Regex::new("attachment; filename=\"[0-9a-f]{8}-(.{2,}-)*(.{2,})\\.csv\"")
-                .unwrap()
-                .is_match(content_header),
-            "{}",
-            format!("Actual: {}", content_header)
+        assert_eq!(
+            headers[header::CONTENT_DISPOSITION],
+            r#"attachment; filename="Kandidatenlijst_Kieskring_7.csv""#
         );
         assert_eq!(
             headers
@@ -155,6 +151,53 @@ mod tests {
         .unwrap();
         assert_eq!(body, expected_csv);
 
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn export_filename_omits_districts_when_all_are_selected() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        let list_id = CandidateListId::new();
+        let mut list = sample_candidate_list(list_id);
+        list.electoral_districts = store
+            .election
+            .electoral_districts()
+            .iter()
+            .copied()
+            .collect();
+        list.create(&store).await?;
+
+        let full_list = FullCandidateList::get(&store.snapshot(), store.election, list_id)?;
+        let response =
+            export_candidate_list(export_path(&store, list_id), full_list, store).await?;
+        assert_eq!(
+            response.headers()[header::CONTENT_DISPOSITION],
+            r#"attachment; filename="Kandidatenlijst.csv""#
+        );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn export_filename_includes_districts_for_multiple_lists() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        let (first, second) = store.election.electoral_districts().split_at(15);
+        let list_id = CandidateListId::new();
+        let mut list = sample_candidate_list(list_id);
+        list.electoral_districts = first.iter().copied().collect();
+        list.create(&store).await?;
+
+        let mut other = sample_candidate_list(CandidateListId::new());
+        other.electoral_districts = second.iter().copied().collect();
+        other.create(&store).await?;
+
+        let full_list = FullCandidateList::get(&store.snapshot(), store.election, list_id)?;
+        let response =
+            export_candidate_list(export_path(&store, list_id), full_list, store).await?;
+
+        assert_eq!(
+            response.headers()[header::CONTENT_DISPOSITION],
+            r#"attachment; filename="Kandidatenlijst_Kieskring_1_2_3_4_5_6_7_8_9_10_11_12_13_14_15.csv""#
+        );
         Ok(())
     }
 

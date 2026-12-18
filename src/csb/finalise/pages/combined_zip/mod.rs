@@ -3,7 +3,6 @@ use axum::{
     extract::State,
     response::{IntoResponse, Response},
 };
-use eml_nl::utils::ElectionId;
 use tokio::io::{AsyncWrite, duplex};
 use tokio_util::io::ReaderStream;
 
@@ -55,7 +54,7 @@ async fn final_files<S: AppRequestState>(
     main_store: &CsbMainStore,
     state: &S,
 ) -> Result<Files, AppError> {
-    let election_id = ElectionId::try_from(main_store.election)?;
+    let election = main_store.election.filename_slug();
 
     let (eml230bs, eml230c) = eml230_files(state.csb_store_registry(), main_store).await?;
     let mut lists_per_district = Vec::new();
@@ -75,23 +74,17 @@ async fn final_files<S: AppRequestState>(
         ),
         (
             DownloadFileName::new(
-                &format!("Kandidatenlijsten_{}_voor_Drukker", election_id.value()),
+                &format!("Kandidatenlijsten_{election}_voor_Drukker"),
                 FileType::Zip,
             ),
             zip(&eml230bs).await?,
         ),
         (
-            DownloadFileName::new(
-                &format!("Totaallijsten_{}", election_id.value()),
-                FileType::Zip,
-            ),
+            DownloadFileName::new(&format!("Totaallijsten_{election}"), FileType::Zip),
             zip(&eml230c).await?,
         ),
         (
-            DownloadFileName::new(
-                &format!("Verkiezingsdefinitie_{}", election_id.value()),
-                FileType::Zip,
-            ),
+            DownloadFileName::new(&format!("Verkiezingsdefinitie_{election}"), FileType::Zip),
             zip(&eml110a_files(main_store)?).await?,
         ),
     ];
@@ -211,14 +204,14 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"Afronding_Kandidaatstellen_ek27.zip\""
+            "attachment; filename=\"Afronding_Kandidaatstellen_EK27.zip\""
         );
         let mut names = zip_entry_names(response).await;
         names.sort();
         assert_eq!(
             names,
             [
-                "Kandidatenlijsten_EK2027_voor_Drukker.zip",
+                "Kandidatenlijsten_EK27_voor_Drukker.zip",
                 "Model_I4_Proces_Verbaal.docx",
                 "Model_I4_Proces_Verbaal.pdf",
                 "Overzicht_Kandidatenlijsten.docx",
@@ -226,8 +219,8 @@ mod tests {
                 "Overzicht_Kandidatenlijsten_per_kieskring_voor_Drukker.zip",
                 "Publicatie_Kandidatenlijsten.docx",
                 "Publicatie_Kandidatenlijsten.pdf",
-                "Totaallijsten_EK2027.zip",
-                "Verkiezingsdefinitie_EK2027.zip"
+                "Totaallijsten_EK27.zip",
+                "Verkiezingsdefinitie_EK27.zip"
             ]
         );
 
@@ -256,31 +249,33 @@ mod tests {
                 .unwrap_or_else(|| panic!("no file {name}"))
         };
 
-        let eml230c = zip_entry(
-            file("Totaallijsten_EK2027.zip"),
-            "Totaallijsten_EK2027.eml.xml",
-        )
-        .await;
+        let eml230c = zip_entry(file("Totaallijsten_EK27.zip"), "Totaallijsten_EK27.eml.xml").await;
         let eml110a = zip_entry(
-            file("Verkiezingsdefinitie_EK2027.zip"),
-            "Verkiezingsdefinitie_EK2027.eml.xml",
+            file("Verkiezingsdefinitie_EK27.zip"),
+            "Verkiezingsdefinitie_EK27.eml.xml",
         )
         .await;
+        let hashcode = zip_entry(
+            file("Verkiezingsdefinitie_EK27.zip"),
+            "Verkiezingsdefinitie_EK27.eml.xml.hashcode.txt",
+        )
+        .await;
+        assert_eq!(hashcode, eml_hash(&eml110a).as_bytes());
         let i4_footer = docx_footer(file("Model_I4_Proces_Verbaal.docx")).await;
         assert!(i4_footer.contains(&eml_hash(&eml230c)));
         assert!(!i4_footer.contains(&eml_hash(&eml110a)));
 
         let eml230b = zip_entry(
-            file("Kandidatenlijsten_EK2027_voor_Drukker.zip"),
-            "Kandidatenlijsten_EK2027_Groningen.eml.xml",
+            file("Kandidatenlijsten_EK27_voor_Drukker.zip"),
+            "Kandidatenlijsten_EK27_Groningen.eml.xml",
         )
         .await;
         let lists = file("Overzicht_Kandidatenlijsten_per_kieskring_voor_Drukker.zip");
-        let groningen = zip_entry(lists, "Kandidatenlijsten_EK2027_Groningen.docx").await;
+        let groningen = zip_entry(lists, "Kandidatenlijsten_EK27_Groningen.docx").await;
         assert!(docx_footer(&groningen).await.contains(&eml_hash(&eml230b)));
 
         // Fryslân has no lists, so no 230b to hash
-        let fryslan = zip_entry(lists, "Kandidatenlijsten_EK2027_Fryslan.docx").await;
+        let fryslan = zip_entry(lists, "Kandidatenlijsten_EK27_Fryslan.docx").await;
         assert!(!docx_footer(&fryslan).await.contains("Hash"));
 
         Ok(())

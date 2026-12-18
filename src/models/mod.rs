@@ -119,6 +119,21 @@ pub trait Pdf: Sized {
     }
 }
 
+/// Preserve the group's capitalization and omit empty parts for blank lists.
+fn group_document_filename(
+    prefix: &str,
+    appellation: &str,
+    election_code: &str,
+) -> DownloadFileName {
+    let name = eks_utils::slugify_teletex(appellation);
+    let stem = if name.is_empty() {
+        format!("{prefix}_{election_code}")
+    } else {
+        format!("{prefix}_{name}_{election_code}")
+    };
+    DownloadFileName::new(&stem, FileType::Pdf)
+}
+
 /// Run a PDF render on a blocking thread
 pub(crate) async fn render_blocking(
     render: impl FnOnce() -> Result<Vec<u8>, RenderError> + Send + 'static,
@@ -131,7 +146,7 @@ pub(crate) async fn render_blocking(
 #[cfg(test)]
 mod tests {
     use super::{examples::*, *};
-    use crate::core::{ElectionType, ModelLocale};
+    use crate::core::ElectionType;
 
     #[track_caller]
     fn assert_pdf(bytes: &[u8], ctx: &str) {
@@ -257,17 +272,25 @@ mod tests {
     #[test]
     fn filenames() {
         assert_eq!(
-            h3_2_example_1().filename().to_string(),
-            "h3-2-samengevoegde-aanduiding.pdf"
+            h3_1_example_1().filename().to_string(),
+            "Model_H3-1_Aanduiding.pdf"
         );
-
-        let mut frisian = h3_1_example_1();
-        frisian.common.locale = ModelLocale::Fry;
-        assert_eq!(frisian.filename().to_string(), "h3-1-oantsjutting.pdf");
+        assert_eq!(
+            h3_1_example_2().filename().to_string(),
+            "Model_H3-1_Oantsjutting.pdf"
+        );
+        assert_eq!(
+            h3_2_example_1().filename().to_string(),
+            "Model_H3-2_Samengevoegde_Aanduiding.pdf"
+        );
+        assert_eq!(
+            h3_2_example_2().filename().to_string(),
+            "Model_H3-2_Gearfoege_Oantsjutting.pdf"
+        );
 
         assert_eq!(
             i1_example_1().filename().to_string(),
-            "i1-proces-verbaal.pdf"
+            "Model_I1_Proces_Verbaal.pdf"
         );
         assert_eq!(
             i4_example_1().filename().to_string(),
@@ -278,23 +301,32 @@ mod tests {
         // the election; a blank list has no appellation to slugify.
         assert_eq!(
             omission_letter_example_1().filename().to_string(),
-            "verzuimbrief-kiesraad-demo-ek27.pdf"
+            "Verzuimbrief_Kiesraad_Demo_EK27.pdf"
         );
         let mut blank = omission_letter_example_1();
         blank.appellation = String::new();
-        assert_eq!(blank.filename().to_string(), "verzuimbrief-ek27.pdf");
+        assert_eq!(blank.filename().to_string(), "Verzuimbrief_EK27.pdf");
 
         assert_eq!(
             brp_overview_example_1().filename().to_string(),
-            "brp-overzicht-kiesraad-demo-ek27.pdf"
+            "BRP_Overzicht_Kiesraad_Demo_EK27.pdf"
         );
         assert_eq!(
             brp_overview_example_1().docx_filename().to_string(),
-            "brp-overzicht-kiesraad-demo-ek27.docx"
+            "BRP_Overzicht_Kiesraad_Demo_EK27.docx"
         );
         assert_eq!(
             brp_overview_example_1().markdown_filename().to_string(),
-            "brp-overzicht-kiesraad-demo-ek27.md"
+            "BRP_Overzicht_Kiesraad_Demo_EK27.md"
+        );
+
+        // Appellation should be slugified
+        let mut overview = brp_overview_example_1();
+        overview.appellation = "Partij vóór Fryslân".to_string();
+        overview.election_code = "PS27_Fryslan".to_string();
+        assert_eq!(
+            overview.filename().to_string(),
+            "BRP_Overzicht_Partij_voor_Fryslan_PS27_Fryslan.pdf"
         );
     }
 

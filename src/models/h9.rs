@@ -1,7 +1,6 @@
 //! Model H 9: Instemmingsverklaring / Ynstimmingsferklearring. The document
 //! text lives in the `templates/h9.*.md` Markdown templates.
 
-use eks_utils::slugify_teletex;
 use textris_pdf::build::Textris;
 
 use super::{
@@ -35,9 +34,9 @@ impl Pdf for H9 {
 
     fn filename(&self) -> DownloadFileName {
         let stem = format!(
-            "h9-{}-{}",
+            "Model_H9_{}_{}",
             self.detailed_candidate.candidate.position,
-            slugify_teletex(&self.detailed_candidate.candidate.last_name, true),
+            eks_utils::slugify_teletex(&self.detailed_candidate.candidate.last_name)
         );
         DownloadFileName::new(&stem, FileType::Pdf)
     }
