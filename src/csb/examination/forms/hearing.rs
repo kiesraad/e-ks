@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// Number of signer inputs rendered on the form.
-const SIGNER_COUNT: usize = 10;
+pub const SIGNER_COUNT: usize = 10;
 const SIGNERS_PER_ROW: usize = 2;
 
 #[derive(Default, Clone)]
