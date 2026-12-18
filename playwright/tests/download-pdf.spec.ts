@@ -49,7 +49,7 @@ test.describe("download documents", async () => {
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toMatch(
-      /^Kiesraad_Demo_PS27_2_v\d+\.zip$/,
+      /^Kiesraad_Demo_PS27_Fryslan_v\d+\.zip$/,
     );
     expect((await stat(await download.path())).size).toBeGreaterThan(1024);
 
@@ -58,7 +58,7 @@ test.describe("download documents", async () => {
     const download2 = await downloadPromise2;
 
     expect(download2.suggestedFilename()).toMatch(
-      /^Kiesraad_Demo_PS27_2_v\d+\.zip$/,
+      /^Kiesraad_Demo_PS27_Fryslan_v\d+\.zip$/,
     );
     expect((await stat(await download2.path())).size).toBeGreaterThan(1024);
   });

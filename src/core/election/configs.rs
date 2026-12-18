@@ -150,13 +150,9 @@ impl ElectionConfig {
         }
     }
 
-    /// The election code and optional domain number for downloads, e.g. `EK27` or `PS27_1`.
+    /// Short election code and optional domain name for downloads, e.g. `EK27` or `PS27_Groningen`.
     pub fn filename_slug(&self) -> String {
-        let code = self.code();
-        match self.domain_number() {
-            Some(number) => format!("{code}_{number}"),
-            None => code.to_string(),
-        }
+        eks_utils::slugify_teletex(&self.label())
     }
 
     /// Parse a [`Self::stable_id`] string (e.g. `"EK27"`, `"PS27:prov1"`)
@@ -314,14 +310,14 @@ mod tests {
     }
 
     #[test]
-    fn filename_slug_uses_the_domain_number_when_present() {
+    fn filename_slug_uses_the_domain_name_when_present() {
         assert_eq!(ElectionConfig::EK27.filename_slug(), "EK27");
         let ps = ElectionConfig::PS27(Province::Groningen);
-        assert_eq!(ps.filename_slug(), "PS27_1");
+        assert_eq!(ps.filename_slug(), "PS27_Groningen");
         assert_eq!(ps.stable_id(), "PS27:prov1");
         assert_eq!(
             ElectionConfig::WS27(WaterCouncil::Fryslan).filename_slug(),
-            "WS27_2"
+            "WS27_Fryslan"
         );
     }
 

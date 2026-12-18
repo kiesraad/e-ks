@@ -328,29 +328,30 @@ mod tests {
         Ok(())
     }
 
-    fn assert_dutch_documents(entries: &[String], prefix: &str, candidates: usize) {
-        for name in [
+    fn assert_dutch_documents(entries: &[String], prefixes: &[&str], candidates_per_list: usize) {
+        let documents = [
             "Kandidatenlijst.eml.xml",
             "Model_H1_Kandidatenlijst.pdf",
             "Model_H3-1_Aanduiding.pdf",
             "Model_H4_Ondersteuningsverklaring.pdf",
             "Model_H9_Instemmingsverklaringen.pdf",
-        ] {
-            assert!(
-                entries.contains(&format!("{prefix}{name}")),
-                "missing {prefix}{name}"
-            );
-        }
-        let folder = format!("{prefix}Model_H9_Instemmingsverklaringen/");
+        ];
         assert_eq!(
-            entries
-                .iter()
-                .filter(|name| name.starts_with(&folder))
-                .count(),
-            candidates
+            entries.len(),
+            prefixes.len() * (documents.len() + candidates_per_list),
+            "unexpected ZIP contents: {entries:?}"
         );
-        for position in 1..=candidates {
-            assert!(entries.contains(&format!("{folder}Model_H9_{position}_Jansen.pdf")));
+        for prefix in prefixes {
+            for name in documents {
+                assert!(
+                    entries.contains(&format!("{prefix}{name}")),
+                    "missing {prefix}{name}"
+                );
+            }
+            let folder = format!("{prefix}Model_H9_Instemmingsverklaringen/");
+            for position in 1..=candidates_per_list {
+                assert!(entries.contains(&format!("{folder}Model_H9_{position}_Jansen.pdf")));
+            }
         }
     }
 
@@ -367,7 +368,7 @@ mod tests {
 
         assert_eq!(
             response.headers()[header::CONTENT_DISPOSITION],
-            format!(r#"attachment; filename="Kiesraad_Demo_PS27_2_v{version}.zip""#)
+            format!(r#"attachment; filename="Kiesraad_Demo_PS27_Fryslan_v{version}.zip""#)
         );
         let mut names = crate::test_utils::zip_entry_names(response).await;
         names.sort();
@@ -405,9 +406,7 @@ mod tests {
         assert_zip_response_headers(response.headers());
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        for folder in ["Kieskring_1/", "Kieskring_2/"] {
-            assert_dutch_documents(&entry_names, folder, 2);
-        }
+        assert_dutch_documents(&entry_names, &["Kieskring_1/", "Kieskring_2/"], 2);
 
         Ok(())
     }
@@ -427,12 +426,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert_dutch_documents(&entry_names, "", 2);
-        assert!(
-            entry_names
-                .iter()
-                .all(|name| !name.starts_with("Kieskring_"))
-        );
+        assert_dutch_documents(&entry_names, &[""], 2);
 
         Ok(())
     }
@@ -469,7 +463,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert_dutch_documents(&entry_names, "", 2);
+        assert_dutch_documents(&entry_names, &[""], 2);
 
         Ok(())
     }
@@ -498,7 +492,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert_dutch_documents(&entry_names, "", 1);
+        assert_dutch_documents(&entry_names, &[""], 1);
 
         Ok(())
     }

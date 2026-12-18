@@ -320,12 +320,13 @@ mod tests {
             "BRP_Overzicht_Kiesraad_Demo_EK27.md"
         );
 
+        // Appellation should be slugified
         let mut overview = brp_overview_example_1();
         overview.appellation = "Partij vóór Fryslân".to_string();
-        overview.election_code = "PS27_2".to_string();
+        overview.election_code = "PS27_Fryslan".to_string();
         assert_eq!(
             overview.filename().to_string(),
-            "BRP_Overzicht_Partij_voor_Fryslan_PS27_2.pdf"
+            "BRP_Overzicht_Partij_voor_Fryslan_PS27_Fryslan.pdf"
         );
     }
 

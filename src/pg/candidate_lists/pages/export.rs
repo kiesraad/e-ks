@@ -17,15 +17,15 @@ pub async fn export_candidate_list(
         return Err(AppError::GenericNotFound);
     }
 
-    let stem = if store.snapshot().get_candidate_list_count() > 1
-        && !full_list.list.electoral_districts.is_empty()
+    let stem = if full_list.list.electoral_districts.is_empty()
+        || full_list.list.contains_all_districts(&store.election)
     {
+        "Kandidatenlijst".to_string()
+    } else {
         format!(
             "Kandidatenlijst_Kieskring_{}",
             full_list.list.districts_codes()
         )
-    } else {
-        "Kandidatenlijst".to_string()
     };
     let file_name = DownloadFileName::new(&stem, FileType::Csv);
     let records = full_list
@@ -127,7 +127,7 @@ mod tests {
 
         assert_eq!(
             headers[header::CONTENT_DISPOSITION],
-            r#"attachment; filename="Kandidatenlijst.csv""#
+            r#"attachment; filename="Kandidatenlijst_Kieskring_7.csv""#
         );
         assert_eq!(
             headers
@@ -151,6 +151,29 @@ mod tests {
         .unwrap();
         assert_eq!(body, expected_csv);
 
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn export_filename_omits_districts_when_all_are_selected() -> Result<(), AppError> {
+        let store = PgStore::new_for_test();
+        let list_id = CandidateListId::new();
+        let mut list = sample_candidate_list(list_id);
+        list.electoral_districts = store
+            .election
+            .electoral_districts()
+            .iter()
+            .copied()
+            .collect();
+        list.create(&store).await?;
+
+        let full_list = FullCandidateList::get(&store.snapshot(), store.election, list_id)?;
+        let response =
+            export_candidate_list(export_path(&store, list_id), full_list, store).await?;
+        assert_eq!(
+            response.headers()[header::CONTENT_DISPOSITION],
+            r#"attachment; filename="Kandidatenlijst.csv""#
+        );
         Ok(())
     }
 
