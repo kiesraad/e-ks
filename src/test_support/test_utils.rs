@@ -173,7 +173,7 @@ pub fn sample_person(id: PersonId) -> Person {
             date_of_birth: Some("01-02-1990".parse::<DateOfBirth>().unwrap()),
             bsn: Some(BsnOrNoneConfirmed::NoneConfirmed),
             place_of_residence: Some(PlaceOfResidence::Known("Juinen".to_string())),
-            country: Some(parse_country_code("NL")),
+            country: parse_country_code("NL"),
         },
         address: sample_dutch_address("Juinen", "1234 AB", "10", "A", "Stationsstraat"),
         representative: None,
@@ -195,7 +195,7 @@ pub fn sample_person_from_brp() -> Person {
             bsn: Some("900194054".parse().unwrap()),
             date_of_birth: Some("11-12-1990".parse().unwrap()),
             place_of_residence: Some("Utrecht".parse().unwrap()),
-            country: Some("NL".parse().unwrap()),
+            country: "NL".parse().unwrap(),
         },
         address: DutchAddress {
             street_name: Some("Croeselaan".parse().unwrap()),

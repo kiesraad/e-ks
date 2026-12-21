@@ -449,7 +449,7 @@ mod tests {
 
         let data = store.snapshot();
         let mut international_candidate = data.get_person(list.candidates[1]).cloned()?;
-        international_candidate.personal_data.country = Some("BE".parse::<CountryCode>().unwrap());
+        international_candidate.personal_data.country = "BE".parse::<CountryCode>().unwrap();
         international_candidate.personal_data.bsn = Some(BsnOrNoneConfirmed::NoneConfirmed);
         international_candidate.representative = Some(Box::new(Representative::default()));
         international_candidate.update(&store).await?;

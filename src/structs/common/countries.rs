@@ -19,3 +19,5 @@ pub const COUNTRY_CODES: [&str; 242] = [
     "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA",
     "ZM", "ZW",
 ];
+
+pub const NL: &str = "NL";

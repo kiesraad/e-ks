@@ -14,6 +14,11 @@ impl FromStr for CountryCode {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         let trimmed_value = value.trim().to_uppercase();
 
+        // if empty, default to NL
+        if trimmed_value.is_empty() {
+            return Ok(CountryCode(super::NL.to_string()));
+        }
+
         if !super::COUNTRY_CODES.contains(&trimmed_value.as_str()) {
             return Err(ValidationError::InvalidValue);
         }
@@ -24,7 +29,7 @@ impl FromStr for CountryCode {
 
 impl CountryCode {
     pub fn is_nl(&self) -> bool {
-        self.0 == "NL"
+        self.0 == super::NL
     }
 }
 

@@ -27,7 +27,7 @@
         </td>
         <td class="truncate">
           {% if let Some(place_of_residence) = person.personal_data.place_of_residence %}{{ place_of_residence }}{% endif %}
-          {% if let Some(country) = person.personal_data.country && !person.lives_in_nl() %}({{ country }}){% endif %}
+          {% if !person.lives_in_nl() %}({{ person.personal_data.country }}){% endif %}
         </td>
         <td>
           {% if allow_add || added_candidates.contains_key(&person.id) %}

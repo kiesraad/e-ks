@@ -30,8 +30,8 @@
           {% if let Some(place_of_residence) = candidate.data.person.personal_data.place_of_residence %}
             {{ place_of_residence }}
           {% endif %}
-          {% if let Some(country) = candidate.data.person.personal_data.country && !candidate.data.person.lives_in_nl() %}
-            ({{ country }})
+          {% if !candidate.data.person.lives_in_nl() %}
+            ({{ candidate.data.person.personal_data.country }})
           {% endif %}
         </td>
         <td>

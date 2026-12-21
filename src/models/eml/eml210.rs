@@ -212,7 +212,7 @@ mod tests {
         let mut sample_person2 = sample_person(person_id2);
         sample_person2.name.last_name = "Candidate II".parse().unwrap();
         sample_person2.personal_data.bsn = Some("999995972".parse().unwrap());
-        sample_person2.personal_data.country = CountryCode::from_str("BE").ok();
+        sample_person2.personal_data.country = CountryCode::from_str("BE").unwrap();
         sample_person2.personal_data.gender = None;
 
         sample_person2.representative = Some(Box::new(Representative {

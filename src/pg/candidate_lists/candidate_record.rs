@@ -170,7 +170,7 @@ impl From<Person> for CandidateRecordCsv {
             woonplaats: candidate_personal_data
                 .place_of_residence
                 .to_string_or_default(),
-            landcode: candidate_personal_data.country.to_string_or_default(),
+            landcode: candidate_personal_data.country.to_string(),
             bsn: match candidate_personal_data.bsn {
                 Some(BsnOrNoneConfirmed::NoneConfirmed) => NO_BSN.to_string(),
                 Some(BsnOrNoneConfirmed::Bsn(bsn)) => bsn.to_exposed_string(),
@@ -312,10 +312,7 @@ mod tests {
             display_opt(&person.personal_data.place_of_residence).as_deref(),
             Some("Amsterdam")
         );
-        assert_eq!(
-            display_opt(&person.personal_data.country).as_deref(),
-            Some("NL")
-        );
+        assert_eq!(&person.personal_data.country.to_string(), "NL");
         assert_address(
             &person.address,
             "1234AB",
@@ -343,14 +340,7 @@ mod tests {
 
         let person = record.validate_create().unwrap();
 
-        assert_eq!(
-            person
-                .personal_data
-                .country
-                .as_ref()
-                .map(ToString::to_string),
-            Some("NL".to_string())
-        );
+        assert_eq!(person.personal_data.country.as_str(), "NL");
     }
 
     #[test]
@@ -379,10 +369,7 @@ mod tests {
         let person = record.validate_create().unwrap();
 
         assert_eq!(person.personal_data.gender, Some(Gender::Female));
-        assert_eq!(
-            display_opt(&person.personal_data.country).as_deref(),
-            Some("BE")
-        );
+        assert_eq!(person.personal_data.country.as_str(), "BE");
         assert_eq!(person.address, DutchAddress::default());
 
         let representative = person.representative.as_ref().unwrap();

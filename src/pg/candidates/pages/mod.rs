@@ -97,8 +97,7 @@ mod tests {
     fn candidate_after_create_path_depends_on_residence() {
         let list_id = CandidateListId::new();
         let mut dutch_person = sample_person(PersonId::new());
-        dutch_person.personal_data.country =
-            Some("NL".parse::<CountryCode>().expect("country code"));
+        dutch_person.personal_data.country = "NL".parse::<CountryCode>().expect("country code");
         let dutch_candidate = Candidate {
             list_id,
             position: 1,
@@ -106,8 +105,7 @@ mod tests {
         };
 
         let mut foreign_person = sample_person(PersonId::new());
-        foreign_person.personal_data.country =
-            Some("BE".parse::<CountryCode>().expect("country code"));
+        foreign_person.personal_data.country = "BE".parse::<CountryCode>().expect("country code");
         let foreign_candidate = Candidate {
             list_id,
             position: 1,
@@ -115,8 +113,7 @@ mod tests {
         };
 
         let mut caribbean_person = sample_person(PersonId::new());
-        caribbean_person.personal_data.country =
-            Some("NL".parse::<CountryCode>().expect("country code"));
+        caribbean_person.personal_data.country = "NL".parse::<CountryCode>().expect("country code");
         caribbean_person.personal_data.place_of_residence = Some(
             crate::structs::common::PlaceOfResidence::Known("Kralendijk".to_string()),
         );

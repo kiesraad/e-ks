@@ -27,7 +27,7 @@ pub struct PersonalDataFieldsForm {
     pub bsn: String,
     #[validate(parse = "PlaceOfResidence", optional)]
     pub place_of_residence: String,
-    #[validate(parse = "CountryCode", optional)]
+    #[validate(parse = "CountryCode")]
     pub country: String,
 }
 
@@ -73,7 +73,7 @@ impl From<PersonalData> for PersonalDataFieldsForm {
                 .map(|s| s.to_exposed_string())
                 .unwrap_or_default(),
             place_of_residence: personal_data.place_of_residence.to_string_or_default(),
-            country: personal_data.country.to_string_or_default(),
+            country: personal_data.country.to_string(),
         }
     }
 }
@@ -205,7 +205,7 @@ mod tests {
         current.personal_data.gender = Some(Gender::Female);
         current.personal_data.place_of_residence =
             Some(PlaceOfResidence::Known("Waterdam".to_string()));
-        current.personal_data.country = Some(parse_country_code("NL"));
+        current.personal_data.country = parse_country_code("NL");
         current.address = DutchAddress {
             locality: Some("Heemdamseburg".parse().expect("locality")),
             postal_code: Some("1234AB".parse().expect("postal code")),
@@ -268,10 +268,7 @@ mod tests {
             display_opt(&updated.personal_data.place_of_residence).as_deref(),
             Some("Waterdam")
         );
-        assert_eq!(
-            display_opt(&updated.personal_data.country).as_deref(),
-            Some("NL")
-        );
+        assert_eq!(updated.personal_data.country.as_str(), "NL");
         assert_eq!(
             display_opt(&updated.address.locality).as_deref(),
             Some("Heemdamseburg")

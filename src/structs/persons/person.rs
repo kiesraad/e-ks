@@ -433,13 +433,11 @@ mod tests {
     #[test]
     fn lives_in_nl_defaults_to_true_and_accepts_variants() {
         let mut person = sample_person(PersonId::new());
-        person.personal_data.country = None;
+
+        person.personal_data.country = parse_country_code("NL");
         assert!(person.lives_in_nl());
 
-        person.personal_data.country = Some(parse_country_code("NL"));
-        assert!(person.lives_in_nl());
-
-        person.personal_data.country = Some(parse_country_code("BE"));
+        person.personal_data.country = parse_country_code("BE");
         assert!(!person.lives_in_nl());
     }
 
@@ -501,7 +499,7 @@ mod tests {
     #[test]
     fn non_dutch_person_without_representative_produces_warning() {
         let mut person = sample_person(PersonId::new());
-        person.personal_data.country = Some("BE".parse().expect("country code"));
+        person.personal_data.country = "BE".parse().expect("country code");
         person.representative = None;
         assert!(
             person
@@ -534,7 +532,7 @@ mod tests {
     #[test]
     fn non_dutch_person_with_incomplete_representative_produces_wrapped_problems() {
         let mut person = sample_person(PersonId::new());
-        person.personal_data.country = Some("BE".parse().expect("country code"));
+        person.personal_data.country = "BE".parse().expect("country code");
         person.representative = Some(Box::new(Representative::default()));
         let problems = person.get_problems(ElectionConfig::EK27);
         assert!(
@@ -553,7 +551,7 @@ mod tests {
     #[test]
     fn non_dutch_person_with_representative_address_unknown_in_bag_produces_wrapped_problem() {
         let mut person = sample_person(PersonId::new());
-        person.personal_data.country = Some("BE".parse().expect("country code"));
+        person.personal_data.country = "BE".parse().expect("country code");
         let mut representative = complete_representative();
         representative.address.known_in_bag = Some(false);
         person.representative = Some(Box::new(representative));
@@ -609,7 +607,7 @@ mod tests {
     #[test]
     fn non_dutch_person_with_representative_does_not_check_address() {
         let mut person = sample_person(PersonId::new());
-        person.personal_data.country = Some("BE".parse().expect("country code"));
+        person.personal_data.country = "BE".parse().expect("country code");
         person.address = DutchAddress::default();
         person.representative = Some(Box::new(complete_representative()));
         let problems = person.get_problems(ElectionConfig::EK27);
@@ -631,7 +629,7 @@ mod tests {
     #[test]
     fn representative_is_complete_requires_name_and_address() {
         let mut person = sample_person(PersonId::new());
-        person.personal_data.country = CountryCode::from_str("NL").ok();
+        person.personal_data.country = CountryCode::from_str("NL").unwrap();
         let mut representative = complete_representative();
 
         assert!(
@@ -641,7 +639,7 @@ mod tests {
         );
 
         representative.address = DutchAddress::default();
-        person.personal_data.country = CountryCode::from_str("BE").ok();
+        person.personal_data.country = CountryCode::from_str("BE").unwrap();
         assert!(
             !Some(Box::new(representative))
                 .get_problems(&person)
@@ -667,7 +665,7 @@ mod tests {
         let mut person = sample_person(PersonId::new());
         assert!(person.is_representative_complete());
 
-        person.personal_data.country = Some("BE".parse().expect("country code"));
+        person.personal_data.country = "BE".parse().expect("country code");
         assert!(!person.is_representative_complete());
 
         person.representative = Some(Box::new(complete_representative()));
@@ -688,7 +686,7 @@ mod tests {
         let mut non_dutch_person = sample_person(PersonId::new());
         non_dutch_person.personal_data.bsn =
             Some(BsnOrNoneConfirmed::Bsn("999995972".parse().expect("bsn")));
-        non_dutch_person.personal_data.country = Some("BE".parse().expect("country code"));
+        non_dutch_person.personal_data.country = "BE".parse().expect("country code");
         non_dutch_person.address = DutchAddress::default();
         assert!(
             !non_dutch_person
