@@ -31,7 +31,7 @@ pub(super) async fn candidate_list_per_district_model<S: AppRequestState>(
     numbering.record_if_incomplete(main_store).await?;
 
     for (district, lists) in published_lists_by_district(registry, &election, &stream_ids).await? {
-        let eml_name = eml230b_filename(&election, Some(district))?;
+        let eml_name = eml230b_filename(&election, Some(district));
         let hash = eml230bs
             .iter()
             .find(|(name, _)| *name == eml_name)
@@ -42,7 +42,7 @@ pub(super) async fn candidate_list_per_district_model<S: AppRequestState>(
             election_date: election.election_date(),
             electoral_district: district.title().to_string(),
             lists,
-            file_stem: candidate_lists_stem(&election, Some(district))?,
+            file_stem: candidate_lists_stem(&election, Some(district)),
             hash,
         });
     }

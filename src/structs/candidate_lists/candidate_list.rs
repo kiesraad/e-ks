@@ -46,9 +46,9 @@ impl CandidateList {
     pub fn districts_codes(&self) -> String {
         self.electoral_districts
             .iter()
-            .map(|d| d.code().to_lowercase())
+            .map(|d| d.region_number().to_string())
             .collect::<Vec<_>>()
-            .join("-")
+            .join("_")
     }
 
     /// Every election district is on the list.
@@ -77,6 +77,21 @@ mod tests {
             electoral_districts: electoral_districts.into_iter().collect(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn districts_filename_slug_uses_ek_numbers_in_election_order() {
+        let list = base_candidate_list(ElectoralDistrict::ek_districts().to_vec());
+        assert_eq!(
+            list.districts_codes(),
+            "1_2_3_4_5_6_7_8_9_10_11_12_13_14_15_16"
+        );
+
+        let list = base_candidate_list(vec![
+            ElectoralDistrict::TkGroningen,
+            ElectoralDistrict::TkAssen,
+        ]);
+        assert_eq!(list.districts_codes(), "1_3");
     }
 
     #[tokio::test]

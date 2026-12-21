@@ -3,7 +3,6 @@
 //! numbered official model, but rendered in the same house style; Dutch-only,
 //! with the text in the `templates/omission-letter.md` Markdown template.
 
-use eks_utils::slugify_teletex;
 use jiff::civil::Date;
 use textris_pdf::build::Textris;
 
@@ -15,7 +14,7 @@ use super::{
 };
 use crate::{
     AppError,
-    core::{DownloadFileName, FileType, ModelLocale},
+    core::{DownloadFileName, ModelLocale},
 };
 
 #[derive(Debug)]
@@ -36,7 +35,7 @@ pub struct OmissionLetter {
     pub is_blank: bool,
     /// first candidate name to use in case of a blank list
     pub first_candidate_name: String,
-    /// Election code stamped into the filename, e.g. `ek27`.
+    /// Election code stamped into the filename, e.g. `EK27`.
     pub election_code: String,
     /// One section per set of districts. Empty: the letter reports that no
     /// omissions were found.
@@ -129,18 +128,7 @@ impl Pdf for OmissionLetter {
     }
 
     fn filename(&self) -> DownloadFileName {
-        // Slugifying drops the empty parts, so a blank list (no appellation)
-        // still gets a name.
-        let slug = slugify_teletex(
-            &format!("{} {}", self.appellation, self.election_code),
-            true,
-        );
-        let stem = if slug.is_empty() {
-            "verzuimbrief".to_string()
-        } else {
-            format!("verzuimbrief-{slug}")
-        };
-        DownloadFileName::new(&stem, FileType::Pdf)
+        super::group_document_filename("Verzuimbrief", &self.appellation, &self.election_code)
     }
 }
 

@@ -9,7 +9,7 @@ pub fn candidate_list_per_district_example_1() -> CandidateListPerDistrict {
         election_date: super::date(2027, 5, 27),
         electoral_district: "Groningen".to_string(),
         lists: vec![kiesraad_demo(1), correcte_partij(2), blanco_nagelhout(3)],
-        file_stem: "Kandidatenlijsten_EK2027_Groningen".to_string(),
+        file_stem: "Kandidatenlijsten_EK27_Groningen".to_string(),
         hash: Some("C0FF 33C0 FF33 CAFE C0FF 33C0 FF33 CAFE".to_string()),
     }
 }

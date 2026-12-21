@@ -121,7 +121,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert!(entry_names.contains(&"h3-2-samengevoegde-aanduiding.pdf".to_string()));
+        assert!(entry_names.contains(&"Model_H3-2_Samengevoegde_Aanduiding.pdf".to_string()));
 
         Ok(())
     }
@@ -147,7 +147,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert!(!entry_names.iter().any(|name| name.starts_with("h3")));
+        assert!(!entry_names.iter().any(|name| name.starts_with("Model_H3-")));
 
         Ok(())
     }
@@ -328,21 +328,72 @@ mod tests {
         Ok(())
     }
 
+    fn assert_dutch_documents(entries: &[String], prefixes: &[&str], candidates_per_list: usize) {
+        let documents = [
+            "Kandidatenlijst.eml.xml",
+            "Model_H1_Kandidatenlijst.pdf",
+            "Model_H3-1_Aanduiding.pdf",
+            "Model_H4_Ondersteuningsverklaring.pdf",
+            "Model_H9_Instemmingsverklaringen.pdf",
+        ];
+        assert_eq!(
+            entries.len(),
+            prefixes.len() * (documents.len() + candidates_per_list),
+            "unexpected ZIP contents: {entries:?}"
+        );
+        for prefix in prefixes {
+            for name in documents {
+                assert!(
+                    entries.contains(&format!("{prefix}{name}")),
+                    "missing {prefix}{name}"
+                );
+            }
+            let folder = format!("{prefix}Model_H9_Instemmingsverklaringen/");
+            for position in 1..=candidates_per_list {
+                assert!(entries.contains(&format!("{folder}Model_H9_{position}_Jansen.pdf")));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn gen_documents_frisian_filenames() -> Result<(), AppError> {
+        use axum::{http::header, response::IntoResponse};
+
+        let election = ElectionConfig::PS27(crate::Province::Fryslan);
+        let (store, _, context) = setup_documents_test_state(1, 1, true, true, election).await?;
+        let version = store.snapshot().last_event_id();
+        let response = gen_documents(download_path(&store, ModelLocale::Fry), store, context)
+            .await?
+            .into_response();
+
+        assert_eq!(
+            response.headers()[header::CONTENT_DISPOSITION],
+            format!(r#"attachment; filename="Kiesraad_Demo_PS27_Fryslan_v{version}.zip""#)
+        );
+        let mut names = crate::test_utils::zip_entry_names(response).await;
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "Kandidatenlijst.eml.xml",
+                "Model_H1_Kandidatelist.pdf",
+                "Model_H3-1_Oantsjutting.pdf",
+                "Model_H4_Stipeferklearring.pdf",
+                "Model_H9_Ynstimmingsferklearrings.pdf",
+                "Model_H9_Ynstimmingsferklearrings/Model_H9_1_Jansen.pdf",
+            ]
+        );
+        Ok(())
+    }
+
     #[tokio::test]
     async fn gen_documents_returns_zip_response() -> Result<(), AppError> {
         use axum::{http::StatusCode, response::IntoResponse};
 
         use crate::test_utils::assert_zip_response_headers;
 
-        let (store, list_ids, context) =
+        let (store, _, context) =
             setup_documents_test_state(2, 2, true, true, ElectionConfig::EK27).await?;
-        let expected_folders = list_ids
-            .iter()
-            .map(|&list_id| {
-                DocumentData::new(&store.snapshot(), &context, list_id, ModelLocale::Nl)
-                    .map(|bundle| bundle.folder_name.expect("folder name"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
         let response = gen_documents(
             download_path(&store, crate::core::ModelLocale::Nl),
             store,
@@ -355,34 +406,7 @@ mod tests {
         assert_zip_response_headers(response.headers());
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        for folder in expected_folders {
-            assert!(entry_names.contains(&format!("{folder}/eml210.eml.xml")));
-            assert!(
-                entry_names
-                    .iter()
-                    .any(|name| name == &format!("{folder}/h1-kandidatenlijst.pdf"))
-            );
-            assert!(
-                entry_names
-                    .iter()
-                    .any(|name| name == &format!("{folder}/h3-1-aanduiding.pdf"))
-            );
-            assert!(
-                entry_names
-                    .iter()
-                    .any(|name| name == &format!("{folder}/h4-ondersteuningsverklaring.pdf"))
-            );
-            assert_eq!(
-                entry_names
-                    .iter()
-                    .filter(|name| {
-                        name.starts_with(&format!("{folder}/h9-instemmingsverklaringen/"))
-                    })
-                    .count(),
-                2
-            );
-            assert!(entry_names.contains(&format!("{folder}/h9-instemmingsverklaringen.pdf")));
-        }
+        assert_dutch_documents(&entry_names, &["Kieskring_1/", "Kieskring_2/"], 2);
 
         Ok(())
     }
@@ -402,24 +426,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert!(entry_names.contains(&"eml210.eml.xml".to_string()));
-        assert!(entry_names.contains(&"h1-kandidatenlijst.pdf".to_string()));
-        assert!(entry_names.contains(&"h3-1-aanduiding.pdf".to_string()));
-        assert!(entry_names.contains(&"h4-ondersteuningsverklaring.pdf".to_string()));
-        assert_eq!(
-            entry_names
-                .iter()
-                .filter(|name| name.starts_with("h9-instemmingsverklaringen/"))
-                .count(),
-            2
-        );
-        assert!(entry_names.contains(&"h9-instemmingsverklaringen.pdf".to_string()));
-        assert!(
-            entry_names
-                .iter()
-                .all(|name| !name.starts_with("documents-")),
-            "did not expect a folder prefix for a single list: {entry_names:?}"
-        );
+        assert_dutch_documents(&entry_names, &[""], 2);
 
         Ok(())
     }
@@ -456,17 +463,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert!(entry_names.contains(&"eml210.eml.xml".to_string()));
-        assert!(entry_names.contains(&"h1-kandidatenlijst.pdf".to_string()));
-        assert!(entry_names.contains(&"h3-1-aanduiding.pdf".to_string()));
-        assert!(entry_names.contains(&"h4-ondersteuningsverklaring.pdf".to_string()));
-        assert_eq!(
-            entry_names
-                .iter()
-                .filter(|name| name.starts_with("h9-instemmingsverklaringen/"))
-                .count(),
-            2
-        );
+        assert_dutch_documents(&entry_names, &[""], 2);
 
         Ok(())
     }
@@ -495,17 +492,7 @@ mod tests {
         .into_response();
 
         let entry_names = crate::test_utils::zip_entry_names(response).await;
-        assert!(entry_names.contains(&"eml210.eml.xml".to_string()));
-        assert!(entry_names.contains(&"h1-kandidatenlijst.pdf".to_string()));
-        assert!(entry_names.contains(&"h3-1-aanduiding.pdf".to_string()));
-        assert!(entry_names.contains(&"h4-ondersteuningsverklaring.pdf".to_string()));
-        assert_eq!(
-            entry_names
-                .iter()
-                .filter(|name| name.starts_with("h9-instemmingsverklaringen/"))
-                .count(),
-            1
-        );
+        assert_dutch_documents(&entry_names, &[""], 1);
 
         Ok(())
     }

@@ -53,6 +53,6 @@ impl Pdf for I1 {
     }
 
     fn filename(&self) -> DownloadFileName {
-        DownloadFileName::new("i1-proces-verbaal", FileType::Pdf)
+        DownloadFileName::new("Model_I1_Proces_Verbaal", FileType::Pdf)
     }
 }

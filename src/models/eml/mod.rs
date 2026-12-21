@@ -230,7 +230,7 @@ impl TryFrom<ElectionConfig> for ElectionId {
                 "{}{}_{}",
                 category.to_eml_value(),
                 year,
-                slugify_teletex(domain, false)
+                slugify_teletex(domain)
             )
         } else {
             format!("{}{}", category.to_eml_value(), year)

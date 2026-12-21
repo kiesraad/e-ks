@@ -1,4 +1,4 @@
-use eks_utils::slugify_teletex;
+use eks_utils::{SLUG_SEPARATOR, slugify_teletex};
 use eml_nl::documents::master_election_tree::MetRegion;
 
 /// RegionNumber of the "NBSB" pseudo-municipality (Nationaal Brief Stembureau),
@@ -8,8 +8,8 @@ pub(crate) const NBSB_REGION_NUMBER: u16 = 9010;
 
 /// Convert a region name to a valid PascalCase Rust identifier
 pub(crate) fn to_ident(name: &str) -> String {
-    slugify_teletex(name, false)
-        .split('-')
+    slugify_teletex(name)
+        .split([SLUG_SEPARATOR, '-'])
         .filter(|s| !s.is_empty())
         .map(|s| {
             let mut chars = s.chars();

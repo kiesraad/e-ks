@@ -59,7 +59,7 @@ fn brp_overview_example(complete: bool, candidates: Vec<OverviewCandidate>) -> B
     BrpOverview {
         election_name: "de Eerste Kamer der Staten-Generaal".to_string(),
         appellation: "Kiesraad Demo".to_string(),
-        election_code: "ek27".to_string(),
+        election_code: "EK27".to_string(),
         date: date(2027, 4, 12),
         complete,
         candidates_without_brp_errors: if complete {

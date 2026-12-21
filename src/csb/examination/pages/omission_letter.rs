@@ -147,10 +147,8 @@ pub async fn gen_omission_letters_zip<S: AppRequestState>(
         letters.push(omission_letter_model(&data, election)?);
     }
 
-    let filename = DownloadFileName::new(
-        &format!("verzuimbrieven-{}", election.filename_slug()),
-        FileType::Zip,
-    );
+    let code = election.filename_slug();
+    let filename = DownloadFileName::new(&format!("Verzuimbrieven_{code}"), FileType::Zip);
     let headers = filename.attachment_headers()?;
 
     let (reader, writer) = duplex(64 * 1024);
@@ -191,13 +189,12 @@ async fn write_letters_zip(
     zipper.finish().await
 }
 
-/// `name`, made unique within the archive by appending `-2`, `-3`, … to its
-/// stem: groups can share a slug (two blank lists are both `verzuimbrief`).
-fn unique_name(used: &mut HashSet<DownloadFileName>, name: DownloadFileName) -> DownloadFileName {
+/// Number duplicate names so the archive also extracts on case-insensitive filesystems.
+fn unique_name(used: &mut HashSet<String>, name: DownloadFileName) -> DownloadFileName {
     let mut candidate = name.clone();
     let mut n = 2;
-    while !used.insert(candidate.clone()) {
-        candidate = name.with_suffix(&format!("-{n}"));
+    while !used.insert(candidate.to_string().to_ascii_lowercase()) {
+        candidate = name.with_suffix(&format!("_{n}"));
         n += 1;
     }
     candidate
@@ -334,7 +331,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"verzuimbrief-kiesraad-demo-ek27.pdf\""
+            "attachment; filename=\"Verzuimbrief_Kiesraad_Demo_EK27.pdf\""
         );
         assert_eq!(
             headers.get(header::CACHE_CONTROL).expect("cache control"),
@@ -375,7 +372,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"verzuimbrief-kiesraad-demo-ek27.docx\""
+            "attachment; filename=\"Verzuimbrief_Kiesraad_Demo_EK27.docx\""
         );
 
         // A .docx is a ZIP archive.
@@ -504,7 +501,7 @@ mod tests {
             headers
                 .get(header::CONTENT_DISPOSITION)
                 .expect("content disposition"),
-            "attachment; filename=\"verzuimbrieven-ek27.zip\""
+            "attachment; filename=\"Verzuimbrieven_EK27.zip\""
         );
 
         let mut names = zip_entry_names(response).await;
@@ -512,12 +509,12 @@ mod tests {
         assert_eq!(
             names,
             [
-                "verzuimbrief-kiesraad-demo-ek27-2.docx",
-                "verzuimbrief-kiesraad-demo-ek27-2.pdf",
-                "verzuimbrief-kiesraad-demo-ek27.docx",
-                "verzuimbrief-kiesraad-demo-ek27.pdf",
-                "verzuimbrief-nog-bezig-ek27.docx",
-                "verzuimbrief-nog-bezig-ek27.pdf",
+                "Verzuimbrief_Kiesraad_Demo_EK27.docx",
+                "Verzuimbrief_Kiesraad_Demo_EK27.pdf",
+                "Verzuimbrief_Kiesraad_Demo_EK27_2.docx",
+                "Verzuimbrief_Kiesraad_Demo_EK27_2.pdf",
+                "Verzuimbrief_Nog_Bezig_EK27.docx",
+                "Verzuimbrief_Nog_Bezig_EK27.pdf",
             ]
         );
 
@@ -547,6 +544,14 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn unique_name_preserves_case_when_numbering_duplicates() {
+        let mut used = HashSet::new();
+        unique_name(&mut used, DownloadFileName::new("Demo", FileType::Docx));
+        let second = unique_name(&mut used, DownloadFileName::new("DEMO", FileType::Docx));
+        assert_eq!(second.to_string(), "DEMO_2.docx");
+    }
+
     /// A suffix survives a name at the length limit, so deduplication ends.
     #[test]
     fn unique_name_keeps_its_suffix_at_the_length_limit() {
@@ -560,7 +565,7 @@ mod tests {
         assert_ne!(second, first);
         let pdf = second.with_file_type(FileType::Pdf).to_string();
         let second = second.to_string();
-        assert!(second.ends_with("a-2.docx"));
+        assert!(second.ends_with("a_2.docx"));
         assert_eq!(second.chars().count(), 100);
         assert_eq!(pdf.strip_suffix(".pdf"), second.strip_suffix(".docx"));
     }

@@ -1,11 +1,18 @@
+/// Separator between words in a Teletex slug
+pub const SLUG_SEPARATOR: char = '_';
+
 fn append_char(out: &mut String, c: char) {
     match c {
-        // ASCII letters/digits
-        'A'..='Z' | 'a'..='z' | '0'..='9' => out.push(c),
+        // ASCII letters, digits and literal hyphens
+        'A'..='Z' | 'a'..='z' | '0'..='9' | '-' => out.push(c),
 
-        // Separators to be normalized to '-'
-        ' ' | '-' | '_' | '/' | '\\' | ':' | ';' | ',' | '.' | '+' | '=' | '(' | ')' | '['
-        | ']' | '{' | '}' | '|' => out.push('-'),
+        // Collapse adjacent separators and skip leading ones
+        ' ' | '_' | '/' | '\\' | ':' | ';' | ',' | '.' | '+' | '=' | '(' | ')' | '[' | ']'
+        | '{' | '}' | '|' => {
+            if !out.is_empty() && !out.ends_with(SLUG_SEPARATOR) {
+                out.push(SLUG_SEPARATOR);
+            }
+        }
 
         // Latin-1 Supplement + Extended-A letters
         'À' | 'Á' | 'Â' | 'Ã' | 'Ä' | 'Å' | 'Ā' | 'Ă' | 'Ą' => out.push('A'),
@@ -86,23 +93,17 @@ fn append_char(out: &mut String, c: char) {
 
 /// Slugify a string to normalize all special characters.
 ///
-/// All characters are converted to letters, digits, and dashes to prevent issues with special characters in URLs and filenames.
-pub fn slugify_teletex(input: &str, only_lowercase: bool) -> String {
+/// All characters are converted to letters, digits, dashes and underscores to prevent issues with special characters in URLs and filenames.
+pub fn slugify_teletex(input: &str) -> String {
     let mut output = String::with_capacity(input.len());
-
-    // replace with normalized characters (letters, digits, and dashes)
-    input.chars().for_each(|c| append_char(&mut output, c));
-
-    // remove consecutive '-' characters
-    let output = output.split("-").filter(|s| !s.is_empty());
-    if only_lowercase {
-        output
-            .map(str::to_ascii_lowercase)
-            .collect::<Vec<_>>()
-            .join("-")
-    } else {
-        output.collect::<Vec<_>>().join("-")
+    for c in input.chars() {
+        append_char(&mut output, c);
     }
+    // remove final SLUG_SEPARATOR
+    if output.ends_with(SLUG_SEPARATOR) {
+        output.pop();
+    }
+    output
 }
 
 #[cfg(test)]
@@ -113,10 +114,18 @@ mod tests {
     fn test_slugify_teletex() {
         let input = "Héllo_Ŵörłð! \n\r\t Þis įŝ-å tésŧ.   ßlûğïfÿ/teletex: 123ħŕæĳœ--žĵçķĲ/þë-ñÊŵ?q=ĆÄÐŒÑĶÏĢŁØŰŔŽŤĤÆĴŸŞ";
 
-        let expected = "hello-world-this-is-a-test-sslugify-teletex-123hraeijoe-zjckij-the-newq-cadoenkiglourzthaejys";
-        assert_eq!(slugify_teletex(input, true), expected);
+        let expected = "Hello_World_THis_is-a_test_sslugify_teletex_123hraeijoe--zjckIJ_the-nEwq_CADOENKIGLOURZTHAEJYS";
+        assert_eq!(slugify_teletex(input), expected);
+    }
 
-        let expected = "Hello-World-THis-is-a-test-sslugify-teletex-123hraeijoe-zjckIJ-the-nEwq-CADOENKIGLOURZTHAEJYS";
-        assert_eq!(slugify_teletex(input, false), expected);
+    #[test]
+    fn preserves_literal_hyphens() {
+        assert_eq!(slugify_teletex("Noord-Holland Zuid"), "Noord-Holland_Zuid");
+    }
+
+    #[test]
+    fn trims_and_collapses_separators() {
+        assert_eq!(slugify_teletex(" _Van / der__Berg. "), "Van_der_Berg");
+        assert_eq!(slugify_teletex(" _/ "), "");
     }
 }

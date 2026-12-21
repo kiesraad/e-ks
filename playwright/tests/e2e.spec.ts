@@ -136,7 +136,9 @@ test.describe("End-to-end", () => {
     await new FinalisePage(page).linkDownloadNl.click();
     const download = await downloadPromise;
 
-    expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-v\d+\.zip$/);
+    expect(download.suggestedFilename()).toMatch(
+      /^Test_Partij_EK27_v\d+\.zip$/,
+    );
     expect((await stat(await download.path())).size).toBeGreaterThan(1024);
   });
 
