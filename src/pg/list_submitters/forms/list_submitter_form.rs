@@ -71,33 +71,6 @@ mod tests {
     use crate::{form::ValidationError, structs::common::Address};
 
     #[test]
-    fn validate_create_uses_dutch_address_when_country_is_empty() {
-        let form = ListSubmitterForm {
-            name: MinimalNameForm {
-                last_name: "Bos".to_string(),
-                last_name_prefix: String::new(),
-                initials: "E.F.".to_string(),
-            },
-            address: InternationalAddressForm {
-                country: String::new(),
-                locality: "Rotterdam".to_string(),
-                state_or_province: String::new(),
-                postal_code: "3011 CC".to_string(),
-                house_number: "5".to_string(),
-                house_number_addition: "B".to_string(),
-                street_name: "Coolsingel".to_string(),
-            },
-        };
-
-        let submitter: ListSubmitter = form
-            .validate_create_with_checks()
-            .expect("submitter")
-            .into();
-
-        assert!(matches!(submitter.address, Address::Dutch(_)));
-    }
-
-    #[test]
     fn validate_create_uses_international_address_when_country_is_foreign() {
         let form = ListSubmitterForm {
             name: MinimalNameForm {
@@ -125,7 +98,7 @@ mod tests {
             Address::International(address) => {
                 assert_eq!(
                     address.country,
-                    Some("BE".parse::<CountryCode>().expect("country"))
+                    "BE".parse::<CountryCode>().expect("country")
                 );
                 assert_eq!(
                     address

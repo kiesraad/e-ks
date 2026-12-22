@@ -31,6 +31,10 @@ impl CountryCode {
     pub fn is_nl(&self) -> bool {
         self.0 == super::NL
     }
+
+    pub fn nl() -> Self {
+        CountryCode(super::NL.to_string())
+    }
 }
 
 #[cfg(test)]

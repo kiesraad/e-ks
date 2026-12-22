@@ -21,3 +21,13 @@ pub const COUNTRY_CODES: [&str; 242] = [
 ];
 
 pub const NL: &str = "NL";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nl_is_contained_in_country_codes() {
+        assert!(COUNTRY_CODES.contains(&NL))
+    }
+}

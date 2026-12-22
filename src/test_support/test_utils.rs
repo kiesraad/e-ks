@@ -361,7 +361,7 @@ pub fn sample_list_submitter_form() -> ListSubmitterForm {
             initials: "E.F.".to_string(),
         },
         address: InternationalAddressForm {
-            country: String::new(),
+            country: "NL".to_string(),
             locality: "Rotterdam".to_string(),
             state_or_province: String::new(),
             postal_code: "3011 CC".to_string(),
