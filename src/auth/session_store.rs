@@ -12,7 +12,7 @@ use tracing::error;
 
 use crate::{
     AppError, ElectionConfig, Locale, Session, SessionUser, StreamId, auth::session::hash_token,
-    form::generate_csrf_token, utils::StorageScheme,
+    form::generate_csrf_token, store::StorePersistence,
 };
 
 #[cfg(feature = "database")]
@@ -35,20 +35,12 @@ impl Default for SessionStore {
 }
 
 impl SessionStore {
-    /// Construct a session store from `STORAGE_URL`.
-    pub fn from_storage_url(storage_url: &str) -> Result<Self, AppError> {
-        match StorageScheme::parse(storage_url)? {
-            StorageScheme::Memory => Ok(Self::default()),
-            StorageScheme::Postgres => {
-                #[cfg(feature = "database")]
-                {
-                    Ok(Self::Database(sqlx::PgPool::connect_lazy(storage_url)?))
-                }
-                #[cfg(not(feature = "database"))]
-                {
-                    Err(crate::utils::database_disabled_error())
-                }
-            }
+    /// Follow the event store's backend, sharing its connection pool.
+    pub fn from_persistence(persistence: &StorePersistence) -> Self {
+        match persistence {
+            StorePersistence::Memory(_) => Self::default(),
+            #[cfg(feature = "database")]
+            StorePersistence::Database(pool) => Self::Database(pool.clone()),
         }
     }
 
@@ -353,18 +345,10 @@ mod tests {
     }
 
     #[test]
-    fn from_storage_url_memory_is_in_memory() {
-        let store = SessionStore::from_storage_url("memory://").unwrap();
+    fn from_persistence_memory_is_in_memory() {
+        let persistence = StorePersistence::from_storage_url("memory://").unwrap();
+        let store = SessionStore::from_persistence(&persistence);
         assert!(matches!(store, SessionStore::InMemory(_)));
-    }
-
-    #[test]
-    fn from_storage_url_rejects_unsupported_scheme() {
-        match SessionStore::from_storage_url("s3://bucket") {
-            Err(AppError::ConfigLoadError(_)) => {}
-            Ok(_) => panic!("expected an error for unsupported scheme"),
-            Err(err) => panic!("unexpected error variant: {err:?}"),
-        }
     }
 
     /// A committee session for a security-key user named `username`.
