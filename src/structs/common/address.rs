@@ -154,7 +154,7 @@ pub struct InternationalAddress {
     /// International postal code with relaxed validation.
     pub postal_code: Option<InternationalPostalCode>,
     /// ISO 3166-1 alpha-2 country code.
-    pub country: Option<CountryCode>,
+    pub country: CountryCode,
 }
 
 // In the order of the address form.
@@ -177,7 +177,7 @@ impl InternationalAddress {
             && self.postal_code.is_empty_or_none()
             && self.locality.is_empty_or_none()
             && self.state_or_province.is_empty_or_none()
-            && self.country.is_empty_or_none()
+            && self.country.is_empty()
     }
 }
 
@@ -200,7 +200,7 @@ impl Problematic<Severity> for InternationalAddress {
             problems.push(EmptyAddressProblems::Locality);
         }
 
-        if self.country.is_empty_or_none() {
+        if self.country.is_empty() {
             problems.push(EmptyAddressProblems::Country);
         }
 
@@ -290,7 +290,7 @@ impl Address {
     pub fn country(&self) -> Option<String> {
         match self {
             Address::Dutch(_) => None,
-            Address::International(address) => address.country.as_ref().map(ToString::to_string),
+            Address::International(address) => Some(address.country.to_string()),
         }
     }
 
@@ -620,7 +620,7 @@ mod tests {
             locality: Some(Locality::from_str("London").unwrap()),
             state_or_province: Some(StateOrProvince::from_str("Greater London").unwrap()),
             postal_code: Some(InternationalPostalCode::from_str("SW1A 2AA").unwrap()),
-            country: Some(CountryCode::from_str("GB").unwrap()),
+            country: CountryCode::from_str("GB").unwrap(),
         }
     }
 
@@ -636,7 +636,7 @@ mod tests {
     #[test]
     fn international_address_requires_country_for_completeness() {
         let mut address = sample_international_address();
-        address.country = None;
+        address.country = CountryCode::default();
 
         assert!(!address.get_problems(Severity::Info).is_all_good());
     }
@@ -644,7 +644,7 @@ mod tests {
     #[test]
     fn international_address_adds_country_warning_when_country_missing() {
         let mut address = sample_international_address();
-        address.country = None;
+        address.country = CountryCode::default();
 
         let problems = address.get_problems(Severity::Error);
 
@@ -667,7 +667,7 @@ mod tests {
             locality: Some(Locality::default()),
             state_or_province: Some(StateOrProvince::default()),
             postal_code: Some(InternationalPostalCode::default()),
-            country: Some(CountryCode::default()),
+            country: CountryCode::default(),
         };
 
         assert!(address.is_empty());

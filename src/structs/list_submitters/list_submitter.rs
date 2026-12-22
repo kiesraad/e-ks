@@ -30,11 +30,7 @@ pub struct ListSubmitterData {
 
 impl From<ListSubmitterData> for ListSubmitter {
     fn from(value: ListSubmitterData) -> Self {
-        let is_dutch = value
-            .address
-            .country
-            .as_ref()
-            .is_none_or(CountryCode::is_nl);
+        let is_dutch = value.address.country.is_nl();
 
         let address = if is_dutch {
             try_into_dutch_address(&value.address)
@@ -67,7 +63,7 @@ impl From<ListSubmitter> for ListSubmitterData {
                         .parse::<InternationalPostalCode>()
                         .expect("dutch postal code must fit international postal code")
                 }),
-                country: None,
+                country: CountryCode::nl(),
             },
             Address::International(address) => address,
         };
@@ -278,7 +274,7 @@ mod tests {
                 locality: Some("London".parse().expect("locality")),
                 state_or_province: None,
                 postal_code: Some("SW1A 2AA".parse().expect("postal code")),
-                country: Some("GB".parse().expect("country code")),
+                country: "GB".parse().expect("country code"),
             },
         };
 

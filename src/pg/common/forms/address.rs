@@ -55,7 +55,7 @@ impl DutchAddressForm {
 #[validate(target = "InternationalAddress")]
 #[serde(default)]
 pub struct InternationalAddressForm {
-    #[validate(parse = "CountryCode", optional)]
+    #[validate(parse = "CountryCode")]
     pub country: String,
     #[validate(parse = "Locality", optional)]
     pub locality: String,
@@ -74,7 +74,7 @@ pub struct InternationalAddressForm {
 impl From<InternationalAddress> for InternationalAddressForm {
     fn from(address: InternationalAddress) -> Self {
         InternationalAddressForm {
-            country: address.country.to_string_or_default(),
+            country: address.country.to_string(),
             locality: address.locality.to_string_or_default(),
             state_or_province: address.state_or_province.to_string_or_default(),
             postal_code: address.postal_code.to_string_or_default(),

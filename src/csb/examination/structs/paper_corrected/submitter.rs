@@ -155,7 +155,7 @@ mod tests {
         let submitter = sample_list_submitter(ListSubmitterId::new());
         let mut corrected = submitter.clone();
         corrected.address = Address::International(InternationalAddress {
-            country: Some("BE".parse().unwrap()),
+            country: "BE".parse().unwrap(),
             state_or_province: Some("Antwerpen".parse().unwrap()),
             ..Default::default()
         });
@@ -221,7 +221,7 @@ mod tests {
         let store = CsbStore::new_for_test();
         let mut added = sample_list_submitter(ListSubmitterId::new());
         added.address = Address::International(InternationalAddress {
-            country: Some("BE".parse().unwrap()),
+            country: "BE".parse().unwrap(),
             state_or_province: Some("Antwerpen".parse().unwrap()),
             ..Default::default()
         });

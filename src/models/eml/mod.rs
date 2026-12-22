@@ -147,13 +147,10 @@ impl TryFrom<&PersonalData> for QualifyingAddress {
                 .as_ref()
                 .ok_or(AppError::IncompleteData("missing place of residence"))?
                 .to_string(),
-            match data
-                .country
-                .as_ref()
-                .ok_or(AppError::IncompleteData("missing country"))?
-            {
-                country if country.is_nl() => None,
-                country => Some(CountryNameCode::new(country.to_string())),
+            if data.country.is_nl() {
+                None
+            } else {
+                Some(CountryNameCode::new(data.country.to_string()))
             },
         ))
     }

@@ -67,9 +67,9 @@ mod tests {
     #[test]
     fn person_after_create_path_depends_on_residence() {
         let mut dutch = sample_person(PersonId::new());
-        dutch.personal_data.country = Some("NL".parse::<CountryCode>().expect("country code"));
+        dutch.personal_data.country = "NL".parse::<CountryCode>().expect("country code");
         let mut foreign = sample_person(PersonId::new());
-        foreign.personal_data.country = Some("BE".parse::<CountryCode>().expect("country code"));
+        foreign.personal_data.country = "BE".parse::<CountryCode>().expect("country code");
 
         let expected_dutch = format!("/persons/{}/address?&initial=true&success=true", dutch.id);
         let expected_foreign = format!(

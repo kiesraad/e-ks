@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ElectionConfig, OptionAsStrExt,
+    ElectionConfig,
     structs::{
         audit_log::audit_fields,
         common::{
@@ -19,7 +19,7 @@ pub struct PersonalData {
     pub date_of_birth: Option<DateOfBirth>,
 
     pub place_of_residence: Option<PlaceOfResidence>,
-    pub country: Option<CountryCode>,
+    pub country: CountryCode,
 }
 
 // In the order of the person form.
@@ -51,10 +51,6 @@ impl Problematic<ElectionConfig> for PersonalData {
             _ => {}
         }
 
-        if self.country.is_empty_or_none() {
-            potential_problems.push(PotentialProblems::NoCountryOfResidence);
-        }
-
         match &self.date_of_birth {
             None => potential_problems.push(PotentialProblems::NoDateOfBirth),
             Some(dob) => {
@@ -84,7 +80,7 @@ impl PersonalData {
     }
 
     pub fn lives_in_nl(&self) -> bool {
-        self.country.as_ref().is_none_or(CountryCode::is_nl)
+        self.country.is_nl()
     }
 
     pub fn show_unknown_place_of_residence_warning(&self) -> bool {
@@ -104,9 +100,7 @@ impl PersonalData {
 
     pub fn locality(&self) -> Option<String> {
         match (&self.place_of_residence, &self.country) {
-            (Some(place), Some(country)) if !country.is_nl() => {
-                Some(format!("{} ({})", place, country))
-            }
+            (Some(place), country) if !country.is_nl() => Some(format!("{} ({})", place, country)),
             (Some(place), _) => Some(place.to_string()),
             _ => None,
         }
@@ -125,7 +119,7 @@ mod tests {
             bsn: Some(BsnOrNoneConfirmed::NoneConfirmed),
             date_of_birth: Some("01-01-1990".parse().unwrap()),
             place_of_residence: Some("Amsterdam".parse().unwrap()),
-            country: Some("NL".parse().unwrap()),
+            country: "NL".parse().unwrap(),
         }
     }
 
@@ -141,10 +135,10 @@ mod tests {
         let mut data = complete_personal_data();
         assert!(!data.needs_representative());
 
-        data.country = Some("BE".parse().unwrap());
+        data.country = "BE".parse().unwrap();
         assert!(data.needs_representative());
 
-        data.country = Some("NL".parse().unwrap());
+        data.country = "NL".parse().unwrap();
         data.place_of_residence = Some(PlaceOfResidence::Known("Kralendijk".to_string()));
         assert!(data.needs_representative());
 
@@ -226,7 +220,7 @@ mod tests {
     fn unknown_place_of_residence_in_nl_produces_warning() {
         let mut data = complete_personal_data();
         data.place_of_residence = Some(PlaceOfResidence::Unknown("Faketown".to_string()));
-        data.country = Some("NL".parse().unwrap());
+        data.country = "NL".parse().unwrap();
         assert!(
             data.get_problems(ElectionConfig::EK27)
                 .potential_problems
@@ -238,7 +232,7 @@ mod tests {
     fn unknown_place_of_residence_outside_nl_does_not_warn() {
         let mut data = complete_personal_data();
         data.place_of_residence = Some(PlaceOfResidence::Unknown("Faketown".to_string()));
-        data.country = Some("DE".parse().unwrap());
+        data.country = "DE".parse().unwrap();
         assert!(
             !data
                 .get_problems(ElectionConfig::EK27)
@@ -251,7 +245,7 @@ mod tests {
     fn show_unknown_place_of_residence_warning_when_unknown_and_in_nl() {
         let mut data = complete_personal_data();
         data.place_of_residence = Some(PlaceOfResidence::Unknown("Leipzig".to_string()));
-        data.country = Some("NL".parse().unwrap());
+        data.country = "NL".parse().unwrap();
         assert!(data.show_unknown_place_of_residence_warning());
     }
 
@@ -265,7 +259,7 @@ mod tests {
     fn show_unknown_place_of_residence_warning_false_when_unknown_but_abroad() {
         let mut data = complete_personal_data();
         data.place_of_residence = Some(PlaceOfResidence::Unknown("Leipzig".to_string()));
-        data.country = Some("DE".parse().unwrap());
+        data.country = "DE".parse().unwrap();
         assert!(!data.show_unknown_place_of_residence_warning());
     }
 
@@ -274,16 +268,5 @@ mod tests {
         let mut data = complete_personal_data();
         data.place_of_residence = None;
         assert!(!data.show_unknown_place_of_residence_warning());
-    }
-
-    #[test]
-    fn missing_country_of_residence_produces_error() {
-        let mut data = complete_personal_data();
-        data.country = None;
-        assert!(
-            data.get_problems(ElectionConfig::EK27)
-                .potential_problems
-                .contains(&PotentialProblems::NoCountryOfResidence)
-        );
     }
 }

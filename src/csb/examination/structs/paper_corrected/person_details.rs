@@ -69,7 +69,7 @@ impl PaperCorrectedPersonDetails {
             house_number_addition: field(|p| opt_display(&p.address.house_number_addition)),
             postal_code: field(|p| opt_display(&p.address.postal_code)),
             locality: field(|p| opt_display(&p.address.locality)),
-            country: field(|p| opt_display(&p.personal_data.country)),
+            country: field(|p| p.personal_data.country.to_string()),
             has_representative: imported.is_some_and(|p| p.representative.is_some())
                 || corrected.is_some_and(|p| p.representative.is_some()),
             representative_name: representative_field(imported, corrected, |r| r.name.display()),

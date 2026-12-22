@@ -29,7 +29,7 @@ pub(crate) use constrained_string::constrained_strings;
 pub use constrained_string::{
     AuditLogSearch, CommitteeMemberName, FirstName, LegalName, StateOrProvince, StreetName,
 };
-pub use countries::COUNTRY_CODES;
+pub use countries::{COUNTRY_CODES, NL};
 pub use country_code::{CountryCode, RVIG_COUNTRY_CODES_URL};
 pub use date::{DATE_FORMAT_REGEX, DateOfBirth};
 pub use file_name::FileName;

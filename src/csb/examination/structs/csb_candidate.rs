@@ -154,9 +154,10 @@ fn residence_string(person: &Person) -> String {
         .map(ToString::to_string)
         .unwrap_or_default();
 
-    match &person.personal_data.country {
-        Some(country) if !person.lives_in_nl() => format!("{place} ({country})"),
-        _ => place,
+    if !person.lives_in_nl() {
+        format!("{place} ({})", person.personal_data.country)
+    } else {
+        place
     }
 }
 

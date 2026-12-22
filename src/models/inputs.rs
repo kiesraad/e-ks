@@ -385,7 +385,7 @@ mod tests {
     #[test]
     fn dutch_candidate_with_postal_address() {
         let mut candidate = sample_candidate(1);
-        candidate.person.personal_data.country = Some(CountryCode::from_str("NL").unwrap());
+        candidate.person.personal_data.country = CountryCode::from_str("NL").unwrap();
         let detailed_candidate = DetailedCandidate::try_from(&candidate, ModelLocale::Nl).unwrap();
 
         assert_eq!(
@@ -398,7 +398,7 @@ mod tests {
     #[test]
     fn non_dutch_candidate_with_representative() {
         let mut candidate = sample_candidate(1);
-        candidate.person.personal_data.country = Some(CountryCode::from_str("BE").unwrap());
+        candidate.person.personal_data.country = CountryCode::from_str("BE").unwrap();
         candidate.person.representative = Some(Box::new(Representative {
             name: FullName {
                 first_name: Some("Anne".parse().unwrap()),
@@ -433,7 +433,7 @@ mod tests {
     #[test]
     fn dutch_candidate_without_postal_address() {
         let mut candidate = sample_candidate(1);
-        candidate.person.personal_data.country = Some(CountryCode::from_str("NL").unwrap());
+        candidate.person.personal_data.country = CountryCode::from_str("NL").unwrap();
         candidate.person.address.street_name = None;
         let detailed_candidate = DetailedCandidate::try_from(&candidate, ModelLocale::Nl).unwrap();
         assert_eq!(
@@ -445,7 +445,7 @@ mod tests {
     #[test]
     fn non_dutch_candidate_without_representative() {
         let mut candidate = sample_candidate(1);
-        candidate.person.personal_data.country = Some(CountryCode::from_str("BE").unwrap());
+        candidate.person.personal_data.country = CountryCode::from_str("BE").unwrap();
         let detailed_candidate = DetailedCandidate::try_from(&candidate, ModelLocale::Nl).unwrap();
 
         assert!(detailed_candidate.needs_representative);

@@ -107,7 +107,7 @@ impl PersonRecord {
             place_of_residence: locality
                 .map(|value| Self::parse_value::<PlaceOfResidence>(value, "place of residence"))
                 .transpose()?,
-            country: Some(Self::parse_value::<CountryCode>("NL", "country code")?),
+            country: Self::parse_value::<CountryCode>("NL", "country code")?,
         })
     }
 

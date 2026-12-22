@@ -265,7 +265,7 @@ mod tests {
         let mut candidate2 = sample_person(PersonId::new());
         candidate2.name.last_name = "Candidate II".parse().unwrap();
         candidate2.personal_data.gender = None;
-        candidate2.personal_data.country = CountryCode::from_str("BE").ok();
+        candidate2.personal_data.country = CountryCode::from_str("BE").unwrap();
 
         let mut candidate3 = sample_person(PersonId::new());
         candidate3.name.last_name = "Candidate III".parse().unwrap();
