@@ -5,7 +5,7 @@
 
 use auth_service::PendingRequests;
 
-use crate::{AppError, utils::StorageScheme};
+use crate::store::StorePersistence;
 
 #[cfg(feature = "database")]
 use crate::auth::pending_request_db;
@@ -30,20 +30,12 @@ impl Default for PendingRequestStore {
 }
 
 impl PendingRequestStore {
-    /// Construct from `STORAGE_URL`. Same scheme rules as [`crate::SessionStore`].
-    pub fn from_storage_url(storage_url: &str) -> Result<Self, AppError> {
-        match StorageScheme::parse(storage_url)? {
-            StorageScheme::Memory => Ok(Self::default()),
-            StorageScheme::Postgres => {
-                #[cfg(feature = "database")]
-                {
-                    Ok(Self::Database(sqlx::PgPool::connect_lazy(storage_url)?))
-                }
-                #[cfg(not(feature = "database"))]
-                {
-                    Err(crate::utils::database_disabled_error())
-                }
-            }
+    /// Follow the event store's backend, sharing its connection pool.
+    pub fn from_persistence(persistence: &StorePersistence) -> Self {
+        match persistence {
+            StorePersistence::Memory(_) => Self::default(),
+            #[cfg(feature = "database")]
+            StorePersistence::Database(pool) => Self::Database(pool.clone()),
         }
     }
 
@@ -96,17 +88,9 @@ mod tests {
     }
 
     #[test]
-    fn from_storage_url_memory_is_in_memory() {
-        let store = PendingRequestStore::from_storage_url("memory://").unwrap();
+    fn from_persistence_memory_is_in_memory() {
+        let persistence = StorePersistence::from_storage_url("memory://").unwrap();
+        let store = PendingRequestStore::from_persistence(&persistence);
         assert!(matches!(store, PendingRequestStore::InMemory(_)));
-    }
-
-    #[test]
-    fn from_storage_url_rejects_unsupported_scheme() {
-        match PendingRequestStore::from_storage_url("s3://bucket") {
-            Err(AppError::ConfigLoadError(_)) => {}
-            Ok(_) => panic!("expected an error for unsupported scheme"),
-            Err(err) => panic!("unexpected error variant: {err:?}"),
-        }
     }
 }
