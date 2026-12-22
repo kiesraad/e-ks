@@ -161,6 +161,10 @@
   padding: calc(var(--space-1) + 1px) var(--space-3) calc(var(--space-1) - 1px);
   text-decoration: none;
 
+  &.unbreakable {
+    overflow-wrap: normal;
+  }
+
   &::before {
     background-color: currentColor;
     content: "";
@@ -395,6 +399,7 @@
       font-size: var(--font-size-sm);
       line-height: var(--leading-sm);
       margin: 0;
+      overflow-wrap: anywhere;
     }
   }
 }
