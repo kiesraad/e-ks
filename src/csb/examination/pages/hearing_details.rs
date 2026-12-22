@@ -4,7 +4,10 @@ use axum::response::{IntoResponse, Redirect, Response};
 use crate::{
     AppError, Context, CsbContext, CsbMainAction, CsbMainStore, ElectionConfig, Form, HtmlTemplate,
     csb::{
-        examination::{CsbFinishExaminationPath, CsbHearingDetailsPath, forms::HearingDetailsForm},
+        examination::{
+            CsbFinishExaminationPath, CsbHearingDetailsPath,
+            forms::{HearingDetailsForm, SIGNER_COUNT},
+        },
         finalise::CsbFinalisePath,
     },
     filters,
@@ -72,6 +75,9 @@ pub async fn hearing_details_submit(
         .into_response()),
         Ok(validated_target) => {
             let hearing_details = HearingDetails::from(validated_target);
+            if hearing_details.members.len() > SIGNER_COUNT {
+                return Err(AppError::UserError("Too many signers in form".to_string()));
+            }
             store
                 .update(CsbMainAction::UpdateHearingDetails(model, hearing_details))
                 .await?;
@@ -262,5 +268,40 @@ mod tests {
 
         submit(&store, HearingModel::I4).await;
         assert!(store.get_hearing_details(HearingModel::I4).is_some());
+    }
+
+    #[tokio::test]
+    async fn too_many_signers_in_form_gets_rejected() {
+        let store = CsbMainStore::new_for_test();
+        submit(&store, HearingModel::I1).await;
+        let before = store
+            .get_hearing_details(HearingModel::I1)
+            .expect("stored hearing details");
+
+        let form = HearingDetailsForm {
+            date_of_hearing: "01-01-2000".to_string(),
+            time_of_hearing: "09:00".to_string(),
+            chair: "Andere Voorzitter".to_string(),
+            signers: (0..=SIGNER_COUNT).map(|i| format!("Signer {i}")).collect(),
+        };
+        let response = hearing_details_submit(
+            CsbHearingDetailsPath {
+                model: HearingModel::I1,
+            },
+            store.clone(),
+            CsbContext::new_test(),
+            Form(form),
+        )
+        .await
+        .into_response();
+
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+        let after = store
+            .get_hearing_details(HearingModel::I1)
+            .expect("stored hearing details");
+        assert_eq!(after.date_time, before.date_time);
+        assert_eq!(*after.chair, *before.chair);
+        assert_eq!(after.members, before.members);
     }
 }
