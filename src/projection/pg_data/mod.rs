@@ -139,20 +139,7 @@ impl StoreData for PgStoreData {
             | PgEvent::DeleteSubstituteSubmitter { .. }) => self.apply_submitter_event(event),
 
             PgEvent::ImportCandidates(import) => {
-                let CandidateImport {
-                    list_id,
-                    created_persons,
-                    updated_persons,
-                    candidates,
-                    ..
-                } = *import;
-                self.apply_import_candidates_event(
-                    list_id,
-                    created_persons,
-                    updated_persons,
-                    candidates,
-                    event_time,
-                )
+                self.apply_import_candidates_event(*import, event_time)
             }
 
             // Only the serialized event is relevant for logging.
@@ -416,28 +403,24 @@ impl PgStoreData {
     }
 
     /// Apply an import-candidates event. Routed here exclusively by [`Self::apply`].
-    fn apply_import_candidates_event(
-        &mut self,
-        list_id: CandidateListId,
-        created_persons: Vec<Person>,
-        updated_persons: Vec<Person>,
-        candidates: Vec<PersonId>,
-        event_time: UtcDateTime,
-    ) {
-        for mut person in created_persons {
+    fn apply_import_candidates_event(&mut self, import: CandidateImport, event_time: UtcDateTime) {
+        for mut person in import.created_persons {
             person.updated_at = event_time;
             self.persons.insert(person.id, person);
         }
-        for mut person in updated_persons {
+        for mut person in import.updated_persons {
             person.updated_at = event_time;
             let person_id = person.id;
             self.persons.entry(person_id).and_modify(|existing| {
                 *existing = person;
             });
         }
-        self.candidate_lists.entry(list_id).and_modify(|existing| {
-            existing.candidates = candidates;
-        });
+        if let Some(list) = self.candidate_lists.get_mut(&import.list_id) {
+            list.candidates = import.candidates;
+            if let Some(districts) = import.electoral_districts {
+                list.electoral_districts = districts;
+            }
+        }
     }
 }
 
