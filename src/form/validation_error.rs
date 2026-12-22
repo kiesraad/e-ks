@@ -16,7 +16,6 @@ pub enum ValidationError {
     ValueTooShort(ActualLength, MinLength),
     InvalidChecksum,
     InvalidPlaceOfResidence,
-    StartsWithLastNamePrefix,
     TooManyInitials(ActualCount, MaxCount),
     InvalidPostalCode,
     NameAlreadyExists,
@@ -56,9 +55,6 @@ impl ValidationError {
             ValidationError::InvalidChecksum => trans!("validation.invalid_bsn", locale),
             ValidationError::InvalidPlaceOfResidence => {
                 trans!("validation.invalid_place_of_residence", locale)
-            }
-            ValidationError::StartsWithLastNamePrefix => {
-                trans!("validation.starts_with_last_name_prefix", locale)
             }
             ValidationError::TooManyInitials(actual, max) => {
                 trans!("validation.too_many_initials", locale, actual, max)
@@ -120,10 +116,6 @@ mod tests {
         assert_eq!(
             ValidationError::TooManyInitials(21, 20).message(Locale::En),
             "There are too many initials (21), maximum 20 initials allowed."
-        );
-        assert_eq!(
-            ValidationError::StartsWithLastNamePrefix.message(Locale::En),
-            "Please put the prefix in the correct field."
         );
         assert_eq!(
             ValidationError::NameAlreadyExists.message(Locale::En),

@@ -6,6 +6,7 @@ candidates_with_problems_one: 1 kandidaat met problemen
 duplicate_districts: Dubbele kieskringen
 duplicate_legal_names: Dubbele statutaire namen
 incomplete_address: Adres onvolledig
+last_name_with_prefix: Voorvoegsel in achternaam
 legend:
   error: Niet inleverbaar
   error_help: Vul de ontbrekende informatie aan. Pas daarna kunnen de documenten worden geprint.

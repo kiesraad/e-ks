@@ -6,6 +6,7 @@ candidates_with_problems_one: 1 candidate with problems
 duplicate_districts: Duplicate districts
 duplicate_legal_names: Duplicate statutory names
 incomplete_address: Address incomplete
+last_name_with_prefix: Prefix in last name
 legend:
   error: Not submittable
   error_help: Fill in the missing information. Only then can the documents be printed.

@@ -17,13 +17,16 @@ impl FromStr for LastName {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         let trimmed_value = validate_length(value, 1, 255)?;
         validate_teletex_chars(&trimmed_value)?;
-
-        if let Some((prefix, _)) = trimmed_value.split_once(' ')
-            && is_last_name_prefix(prefix)
-        {
-            return Err(ValidationError::StartsWithLastNamePrefix);
-        }
-
         Ok(LastName(trimmed_value))
+    }
+}
+
+impl LastName {
+    pub fn starts_with_prefix(&self) -> bool {
+        if let Some((prefix, _)) = self.split_once(' ') {
+            is_last_name_prefix(prefix)
+        } else {
+            false
+        }
     }
 }
