@@ -60,7 +60,7 @@
 {% endmacro status_buttons %}
 {% macro status_control(political_group, row, redirect, scope_list) %}
   {% if !row.omission.is_actionable() %}
-    <span class="restoration-tag restoration-tag-unrecoverable">{{ "csb.omission.overview.not_recoverable"|trans }}</span>
+    <span class="restoration-tag restoration-tag-unrecoverable unbreakable">{{ "csb.omission.overview.not_recoverable"|trans }}</span>
   {% else if !scope_list.is_empty() %}
     {{ status_buttons(political_group, row.omission, redirect, scope_list, part_field="candidate_list") }}
   {% else if row.parts.len() > 1 %}
