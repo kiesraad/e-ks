@@ -339,14 +339,10 @@ mod tests {
         };
 
         let errors = data.errors();
-        assert_eq!(errors.len(), 7);
+        assert_eq!(errors.len(), 6);
         assert!(errors.contains(&(
             "personal_data.gender".to_string(),
             ValidationError::InvalidValue
-        )));
-        assert!(errors.contains(&(
-            "name.last_name".to_string(),
-            ValidationError::StartsWithLastNamePrefix
         )));
         assert!(errors.contains(&(
             "name.last_name_prefix".to_string(),

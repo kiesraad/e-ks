@@ -320,6 +320,7 @@ pub enum InfoProblems {
     VeryOldDateOfBirth,
     NoInitials,
     NoLastName,
+    LastNameWithPrefix,
     IncompleteAddress { problems: Vec<EmptyAddressProblems> },
 }
 
@@ -328,6 +329,7 @@ impl InfoProblems {
         match self {
             InfoProblems::NoInitials => trans!("problems.no_initials", *locale),
             InfoProblems::NoLastName => trans!("problems.no_last_name", *locale),
+            InfoProblems::LastNameWithPrefix => trans!("problems.last_name_with_prefix", *locale),
             InfoProblems::VeryOldDateOfBirth => {
                 trans!(
                     "problems.very_old_date_of_birth",

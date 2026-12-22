@@ -111,6 +111,10 @@ impl Problematic<Severity> for FullName {
             }
         }
 
+        if self.last_name.starts_with_prefix() {
+            info_problems.push(InfoProblems::LastNameWithPrefix);
+        }
+
         Problems {
             potential_problems,
             info_problems,
@@ -175,5 +179,29 @@ mod tests {
                 .get_problems(Severity::Error)
                 .is_all_good()
         );
+    }
+
+    #[test]
+    fn last_name_starting_with_prefix_generates_info_warning() {
+        let name = FullName {
+            first_name: "Zoe".parse().ok(),
+            last_name: "Op de Berg".parse().expect("valid last name"),
+            last_name_prefix: "".parse().ok(),
+            initials: "Z.".parse().ok(),
+        };
+
+        for severity in [Severity::Info, Severity::Warn, Severity::Error] {
+            let problems = name.get_problems(severity);
+
+            assert_eq!(
+                problems.info_problems.len() + problems.potential_problems.len(),
+                1
+            );
+            assert!(
+                problems
+                    .info_problems
+                    .contains(&InfoProblems::LastNameWithPrefix)
+            )
+        }
     }
 }
