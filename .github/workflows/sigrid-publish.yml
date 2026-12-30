@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Sigrid CI
-        uses: Software-Improvement-Group/sigridci@3554975c3afe25d0cfd75d83bcd494c644aff53f # main
+        uses: Software-Improvement-Group/sigridci@4531baeef9621377075fbe445965bc708635c191 # main
         with:
           customer: kiesraad
           system: e-ks
