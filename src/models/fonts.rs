@@ -25,20 +25,25 @@ pub fn fonts() -> &'static Fonts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::form::is_teletex_char;
     use textris_pdf::fonts::Style;
 
     #[test]
-    fn fonts_load_and_cover_the_teletex_additions() {
-        let fonts = fonts();
-        // Widths must be positive for the glyphs patched into DM Sans.
+    fn dm_sans_has_a_glyph_for_every_teletex_char() {
         for style in [
             Style::Regular,
             Style::Bold,
             Style::Italic,
             Style::BoldItalic,
         ] {
-            let width = fonts.measure(style, "ĈĉĜĝĤĥĴĵĸŉŜŝŦŧß", 9.0);
-            assert!(width > 0.0);
+            for c in ('\0'..='\u{FFFF}').filter(|c| is_teletex_char(*c)) {
+                let shaped = fonts().shape(style, &c.to_string());
+                // A missing glyph is glyph 0, or a base letter plus a separate accent.
+                assert!(
+                    matches!(&*shaped.glyphs, [glyph] if glyph.glyph_id.to_u32() != 0),
+                    "{style:?} has no glyph for {c:?}"
+                );
+            }
         }
     }
 }
