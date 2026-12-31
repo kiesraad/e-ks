@@ -134,7 +134,7 @@ impl AppState {
             master.clone(),
         )
         .await?;
-        // The CSB registries reuse the PG registry's persistence backend
+        // Everything below shares this registry's persistence backend (one pool)
         let csb_store_registry =
             StoreRegistry::with_persistence(store_registry.persistence().clone(), master.clone());
         let pre_submission_store_registry = StoreRegistry::with_persistence_in_scope(
@@ -144,9 +144,8 @@ impl AppState {
         );
         let csb_main_store_registry =
             StoreRegistry::with_persistence(store_registry.persistence().clone(), master);
-        let sessions = SessionStore::from_storage_url(config.storage_url.expose_secret())?;
-        let pending_requests =
-            PendingRequestStore::from_storage_url(config.storage_url.expose_secret())?;
+        let sessions = SessionStore::from_persistence(store_registry.persistence());
+        let pending_requests = PendingRequestStore::from_persistence(store_registry.persistence());
         let id_deriver = IdDeriver::new(&config.id_derivation_key);
 
         let auth_service_state = match &config.auth {
@@ -159,7 +158,7 @@ impl AppState {
         let brp_client = BrpClient::new(&config.brp_client)?;
 
         #[cfg(feature = "acme")]
-        let acme_store = crate::AcmeStore::from_storage_url(config.storage_url.expose_secret())?;
+        let acme_store = crate::AcmeStore::from_persistence(store_registry.persistence());
 
         Ok(Self {
             config: Box::leak(Box::new(config)),
@@ -246,11 +245,6 @@ impl AppState {
     pub async fn new_for_tests_with_config(config: Config) -> Self {
         let id_deriver = IdDeriver::new(&config.id_derivation_key);
         let master = MasterKey::new(&config.master_encryption_key);
-        let sessions = SessionStore::from_storage_url(config.storage_url.expose_secret())
-            .expect("test SessionStore must initialize");
-        let pending_requests =
-            PendingRequestStore::from_storage_url(config.storage_url.expose_secret())
-                .expect("test PendingRequestStore must initialize");
         let auth_service_state = AuthServiceState::new_empty();
 
         let store_registry = StoreRegistry::new(
@@ -268,12 +262,13 @@ impl AppState {
         );
         let csb_main_store_registry =
             StoreRegistry::with_persistence(store_registry.persistence().clone(), master);
+        let sessions = SessionStore::from_persistence(store_registry.persistence());
+        let pending_requests = PendingRequestStore::from_persistence(store_registry.persistence());
 
         let brp_client = BrpClient::new(&config.brp_client).expect("test BrpClient must build");
 
         #[cfg(feature = "acme")]
-        let acme_store = crate::AcmeStore::from_storage_url(config.storage_url.expose_secret())
-            .expect("test AcmeStore must initialize");
+        let acme_store = crate::AcmeStore::from_persistence(store_registry.persistence());
 
         Self {
             store_registry,

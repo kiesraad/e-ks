@@ -7,7 +7,7 @@ use std::{collections::HashMap, sync::Arc};
 use parking_lot::RwLock;
 use tracing::error;
 
-use crate::{AppError, acme::acme_db, utils::StorageScheme};
+use crate::{AppError, acme::acme_db, store::StorePersistence};
 
 /// ACME challenge-token storage backend.
 #[derive(Clone)]
@@ -25,12 +25,11 @@ impl Default for AcmeStore {
 }
 
 impl AcmeStore {
-    /// Construct from `STORAGE_URL`; same scheme rules as
-    /// [`crate::SessionStore`].
-    pub fn from_storage_url(storage_url: &str) -> Result<Self, AppError> {
-        match StorageScheme::parse(storage_url)? {
-            StorageScheme::Memory => Ok(Self::default()),
-            StorageScheme::Postgres => Ok(Self::Database(sqlx::PgPool::connect_lazy(storage_url)?)),
+    /// Follow the event store's backend, sharing its connection pool.
+    pub fn from_persistence(persistence: &StorePersistence) -> Self {
+        match persistence {
+            StorePersistence::Memory(_) => Self::default(),
+            StorePersistence::Database(pool) => Self::Database(pool.clone()),
         }
     }
 
@@ -101,17 +100,10 @@ mod tests {
     }
 
     #[test]
-    fn from_storage_url_memory_is_in_memory() {
-        let store = AcmeStore::from_storage_url("memory://").unwrap();
+    fn from_persistence_memory_is_in_memory() {
+        let persistence = StorePersistence::from_storage_url("memory://").unwrap();
+        let store = AcmeStore::from_persistence(&persistence);
         assert!(matches!(store, AcmeStore::InMemory(_)));
-    }
-
-    #[test]
-    fn from_storage_url_rejects_unsupported_scheme() {
-        assert!(matches!(
-            AcmeStore::from_storage_url("s3://bucket"),
-            Err(AppError::ConfigLoadError(_))
-        ));
     }
 
     #[cfg_attr(not(feature = "db-tests"), ignore = "requires database")]

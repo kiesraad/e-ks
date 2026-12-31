@@ -17,6 +17,10 @@ use super::{
 #[cfg(feature = "database")]
 use super::database::{self, load_from_database, update_in_database};
 
+/// Size of the one pool shared by all stores, per app instance.
+#[cfg(feature = "database")]
+const MAX_DB_CONNECTIONS: u32 = 20;
+
 /// Everything a backend records when a stream is first created. Backends
 /// store `encrypted_key` as-is; wrapping and unwrapping stay in this module.
 #[cfg(feature = "database")]
@@ -66,7 +70,9 @@ impl StorePersistence {
             StorageScheme::Postgres => {
                 #[cfg(feature = "database")]
                 {
-                    let pool = sqlx::PgPool::connect_lazy(storage_url)?;
+                    let pool = sqlx::postgres::PgPoolOptions::new()
+                        .max_connections(MAX_DB_CONNECTIONS)
+                        .connect_lazy(storage_url)?;
                     Ok(StorePersistence::Database(pool))
                 }
                 #[cfg(not(feature = "database"))]
